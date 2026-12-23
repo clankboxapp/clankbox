@@ -1,0 +1,5 @@
+clankbox-letters.otf
+
+Two letters, a lowercase x and s, drawn from scratch for Clankbox. They are sized to sit beside Bowlby One, but no outlines were copied from it or any other font.
+
+This file is our own work. It is free to include, change and share under the project's MIT licence.

@@ -1,0 +1,8 @@
+name: Idea
+description: Something you wish it did
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes: {label: What would you like to do that you can't do now?}
+    validations: {required: true}

@@ -1,0 +1,387 @@
+// A short run of index.html, the file that ships. Nothing in it is changed:
+// the page is driven through its own buttons, from localhost and as a file.
+// It makes a song, saves it, reloads, opens it and exports. test.html then
+// exports the same song, and the two WAV files must agree.
+// node test/ship.mjs [--browser=chrome,edge,firefox]
+import {createServer} from 'node:http';
+import {createRequire} from 'node:module';
+import {spawn} from 'node:child_process';
+import {mkdirSync,mkdtempSync,readFileSync,writeFileSync} from 'node:fs';
+import {rm} from 'node:fs/promises';
+import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import {once} from 'node:events';
+import {pathToFileURL} from 'node:url';
+import {strict as assert} from 'node:assert';
+import {shownVersion} from '../build.mjs';
+import {executable} from './browser.mjs';
+import {createProject,makeChannel,newStep,pianoNote,samplerDefaults,toDocument} from '../src/core/project.js';
+import {makeLayer,makePad} from '../src/core/pads.js';
+import {PADS} from '../src/core/limits.js';
+
+// Runs inside the page and touches only what a person could.
+export async function drive(job){
+ const $=id=>document.getElementById(id),nap=ms=>new Promise(ok=>setTimeout(ok,ms)),errors=[];
+ const until=async(test,label)=>{
+  for(const end=performance.now()+20000;;await nap(20)){
+   const value=await test();if(value)return value;
+   if(performance.now()>end)throw Error('Timed out · '+label+' · '+$('toast').textContent);
+  }
+ };
+ const button=(text,box=$('dialog'))=>[...box.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith(text)&&!b.disabled);
+ const press=async(text,box)=>(await until(()=>button(text,box),'button '+text)).click();
+ addEventListener('error',e=>errors.push(e.message));addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+ // Without a save dialog the app falls back to a download. Keep its bytes.
+ const files=[],make=URL.createObjectURL;window.showSaveFilePicker=undefined;
+ URL.createObjectURL=blob=>{files.push(blob);return make.call(URL,blob);};
+ HTMLAnchorElement.prototype.click=function(){};
+ const result={line:$('startMsg').textContent,tests:!!(window.clankerTest||window.__testResults)};
+ // What stands behind the welcome screen as soon as anything does.
+ const behind=await until(()=>getComputedStyle($('studio')).visibility==='visible'&&$('projectName').textContent,'the studio');
+ if(!$('overlay').hidden){$('start').click();await until(()=>$('overlay').hidden,'audio');}
+ result.first=[behind,$('projectName').textContent,$('song').classList.contains('on')?'Song':'Pattern',$('time').textContent,$('play').classList.contains('on')].join();
+ // Someone who comes back is told where the saved songs are.
+ if(job.open)result.told=await until(()=>!$('toast').hidden&&$('toast').firstChild?.textContent,'where the saved songs are');
+ if(job.make){
+  result.told=$('toast').hidden?'':$('toast').textContent;$('newProject').click();await press('Blank Project');await until(()=>!$('dialog').open,'blank project');
+  const row=await until(()=>$('rows').querySelector('.row'),'first channel');
+  for(const i of [0,4,8,12])row.querySelector('[data-i="'+i+'"]').click();
+  for(const plugin of ['tripleOsc','fmDuo']){
+   $('add').click();(await until(()=>$('dialog').querySelector('[data-plugin='+plugin+']'),plugin)).click();await nap(200);
+   if($('dialog').open)$('closeDialog').click();
+   $('rows').lastElementChild.querySelector('[data-i="2"]').click();
+  }
+  $('saveNow').click();await until(()=>/^Saved .* in this browser/.test($('toast').textContent),'save');
+  $('saveFile').click();const song=await until(()=>files.find(f=>f.type.includes('json')),'project file');result.song=await song.text();
+ }
+ if(job.open){
+  $('openProject').click();(await until(()=>$('dialog').querySelector('.fileRow button'),'saved project')).click();
+  await until(()=>!$('dialog').open,'open');
+ }
+ if(job.song)await window.goldenHost.loadDocument(JSON.parse(job.song));
+ if(job.diagnostics){
+  let text;Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{text=t;}}});
+  $('projects').click();await press('Report a problem');await press('Copy');text=await until(()=>text,'report');result.version=JSON.parse(text.slice(text.lastIndexOf('--- DATA ---')+12)).Program['Clankbox version'];$('closeDialog').click();
+ }
+ $('exportNow').click();
+ $('dialog').querySelector('select').value='pattern';await press('Export WAV');
+ const wav=await until(()=>files.find(f=>f.type.includes('wav')),'WAV');
+ const bytes=new Uint8Array(await wav.arrayBuffer());let text='';
+ for(let i=0;i<bytes.length;i+=32768)text+=String.fromCharCode(...bytes.subarray(i,i+32768));
+ result.wav=btoa(text);result.channels=$('rows').children.length;result.errors=errors;
+ return JSON.stringify(result);
+}
+
+// A song with a recording, an import, a multisample and a pad kit, from the shipped page
+// alone: `save` makes it, saves it with its sounds and exports it, `open` opens the file
+// in a browser whose data was cleared and exports it again.
+export async function carry(job){
+ const $=id=>document.getElementById(id),nap=ms=>new Promise(ok=>setTimeout(ok,ms)),files=[],errors=[],make=URL.createObjectURL;
+ const until=async(test,label)=>{for(const end=performance.now()+20000;;await nap(20)){const value=await test();if(value)return value;if(performance.now()>end)throw Error('Timed out · '+label+' · '+$('toast').textContent);}};
+ addEventListener('error',e=>errors.push(e.message));addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+ window.showSaveFilePicker=undefined;URL.createObjectURL=blob=>{files.push(blob);return make.call(URL,blob);};HTMLAnchorElement.prototype.click=function(){};
+ const press=async(text,box=$('dialog'))=>(await until(()=>[...box.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith(text)),text)).click();
+ const text64=async blob=>{const b=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(s);};
+ const put=(input,...list)=>{const data=new DataTransfer();for(const f of list)data.items.add(f);$(input).files=data.files;$(input).dispatchEvent(new Event('change'));};
+ const name=()=>$('projectName').textContent;
+ if(!$('overlay').hidden){$('start').click();await until(()=>$('overlay').hidden,'audio');}
+ if(job.save){
+  const rate=48000,tone=freq=>{const n=rate*.3,v=new DataView(new ArrayBuffer(44+n*2));[...'RIFF'].forEach((c,i)=>v.setUint8(i,c.charCodeAt()));v.setUint32(4,36+n*2,true);[...'WAVEfmt '].forEach((c,i)=>v.setUint8(8+i,c.charCodeAt()));
+   v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);[...'data'].forEach((c,i)=>v.setUint8(36+i,c.charCodeAt()));v.setUint32(40,n*2,true);
+   for(let i=0;i<n;i++)v.setInt16(44+i*2,12000*Math.sin(2*Math.PI*freq*i/rate)*(1-i/n),true);return v.buffer;};
+  const ctx=new AudioContext(),out=ctx.createMediaStreamDestination(),osc=ctx.createOscillator(),chunks=[],rec=new MediaRecorder(out.stream);osc.connect(out);osc.start();
+  rec.ondataavailable=e=>chunks.push(e.data);const done=new Promise(ok=>{rec.onstop=ok;});rec.start();await nap(600);rec.stop();await done;await ctx.close();
+  const list=[new File(chunks,'Recording.'+(rec.mimeType.includes('ogg')?'ogg':'webm'),{type:rec.mimeType}),...[220,262,330,392].map(f=>new File([tone(f)],'Tone '+f+'.wav',{type:'audio/wav'}))];
+  put('audioFiles',...list);await until(()=>/^5 imported/.test($('toast').textContent),'import');
+  const hash=async f=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join('');
+  let doc=job.song;for(const [i,f] of list.entries())doc=doc.replaceAll('@hash'+i+'@',await hash(f)).replaceAll('"@size'+i+'@"',f.size);
+  put('loadProjectFile',new File([doc],'x.json'));
+ }else put('loadProjectFile',new File([Uint8Array.from(atob(job.file),c=>c.charCodeAt())],'My song.clankbox'));
+ await until(()=>name()==='Carried'||[...$('dialogFoot').querySelectorAll('button')].find(b=>b.textContent==='Discard')?.click(),'the song');
+ const result={said:$('dialog').open?$('dialog').textContent:''};if($('dialog').open)$('closeDialog').click();
+ if(!job.save){const f=await until(()=>[...$('folderView').options].some(o=>o.text==='Projects')&&$('folderView'),'the folder Projects');f.value=[...f.options].find(o=>o.text==='Projects').value;f.dispatchEvent(new Event('change'));await until(()=>document.querySelector('.sampleName'),'its sounds');}
+ result.names=[...document.querySelectorAll('.sampleName')].map(n=>n.textContent).filter(t=>/^(Tone|Recording)/.test(t)).sort();
+ if(job.save){
+  $('saveFile').click();await press('Song with sounds');await press('Continue',await until(()=>$('licenceReview'),'the review'));
+  result.file=await text64(await until(()=>files.find(f=>f.type==='application/octet-stream'),'the song file'));
+ }
+ $('exportNow').click();$('dialog').querySelector('select').value='pattern';await press('Export WAV');await press('Continue',await until(()=>$('licenceReview'),'the review of the export'));
+ result.wav=await text64(await until(()=>files.find(f=>f.type.includes('wav')),'WAV'));result.errors=errors;
+ return JSON.stringify(result);
+}
+// The song for it, written here. The page fills in what it recorded.
+function carriedSong(){
+ const p=createProject(true),q=p.patterns[0],ids=[0,1,2,3,4].map(i=>String(i).repeat(32));p.tempo=125;
+ const add=(c,notes)=>{p.channels.push(c);q.tracks[c.id]=Array.from({length:q.length},()=>newStep());q.notes[c.id]=notes;return c;};
+ const sampler=i=>Object.assign(makeChannel('sampler'),samplerDefaults({id:ids[i],name:'Sound '+i,duration:.3}));
+ add(sampler(0),[pianoNote(60,0,3)]);add(sampler(1),[pianoNote(60,4,3)]);
+ add(sampler(2),[pianoNote(50,8,2),pianoNote(74,10,2)]).zones=[{sampleId:ids[2],low:0,high:59,root:50},{sampleId:ids[3],low:60,high:127,root:72}];
+ const pads=makeChannel('drumPads');pads.kit={pads:Array.from({length:PADS},(_,i)=>makePad(i))};pads.kit.pads[0].layers=[makeLayer({id:ids[4],name:'Sound 4'})];
+ add(pads,[pianoNote(pads.kit.pads[0].key,12,2)]);
+ const samples=ids.map((id,i)=>({id,name:i?'Tone '+i:'Recording',author:'Someone',source:'A shed',licence:'CC-BY',tags:[],rootNote:null,hash:'@hash'+i+'@',size:'@size'+i+'@'}));
+ return JSON.stringify(toDocument(p,'Carried',samples));
+}
+// `emptied` is a second place whose storage holds nothing. The browser then forgets the first one too.
+// Your first beat, step by step with the words of Help. Then a browser without a drawing function that Clankbox needs,
+// a processor that stops, and the report about both. No request leaves the page.
+async function beatAndReport(){
+ const $=id=>document.getElementById(id),nap=ms=>new Promise(ok=>setTimeout(ok,ms));
+ const until=async(test,label)=>{for(const end=performance.now()+20000;;await nap(20)){const value=await test();if(value)return value;if(performance.now()>end)throw Error('Timed out · '+label+' · '+$('toast').textContent);}};
+ const seen=n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden',named=(text,box=document)=>[...box.querySelectorAll('button')].find(b=>seen(b)&&!b.disabled&&(b.querySelector('strong')?.textContent??b.textContent).trim()===text);
+ const press=async(text,box)=>(await until(()=>named(text,box),'button '+text)).click(),nodes=[],out={},opened=[];
+ const data=text=>JSON.parse(text.slice(text.lastIndexOf('\n--- DATA ---\n')+14)),report=async()=>{await until(()=>$('dialogTitle').textContent==='Report a problem'&&$('problemReport').value.startsWith('Clankbox report'),'the report');return $('problemReport').value;};
+ window.open=(...a)=>{opened.push(a);return null;};const Node=window.AudioWorkletNode;window.AudioWorkletNode=class extends Node{constructor(...a){super(...a);nodes.push([a[1],this]);}};
+ await until(()=>getComputedStyle($('studio')).visibility==='visible'&&$('projectName').textContent,'the studio');
+ // The sound cannot start.
+ const Context=window.AudioContext;window.AudioContext=class{constructor(){throw new TypeError('no device');}};
+ $('start').click();await until(()=>seen($('startReport')),'the button on the start screen');$('startReport').click();out.start=data(await report()).Errors.at(-1)?.Message;$('closeDialog').click();
+ window.AudioContext=Context;$('start').click();await until(()=>$('overlay').hidden,'audio');
+ // The report of a real fault, in the song that opens first.
+ const line=CanvasRenderingContext2D.prototype.roundRect;
+ $('play').click();await nap(700);const dead=nodes.findLast(([type])=>type==='clankerstudio-limiter2'||/limiter/.test(type))??nodes.at(-1);dead[1].onprocessorerror?.(new Event('processorerror'));$('toast').hidden=true;
+ delete CanvasRenderingContext2D.prototype.roundRect;
+ try{$('viewRoll').click();await nap(300);$('viewRack').click();await nap(300);$('pattern').selectedIndex=1;$('pattern').dispatchEvent(new Event('change',{bubbles:true}));await nap(400);}finally{Object.defineProperty(CanvasRenderingContext2D.prototype,'roundRect',{configurable:true,writable:true,value:line});}
+ $('stop').click();$('help').click();await press('Report a problem');await report();const [what,want]=$('dialog').querySelectorAll('.field textarea');
+ what.value='I changed the pattern while the song played. The notes in the Beat Grid vanished, and the song got louder.';want.value='To see the notes of the other pattern.';for(const n of [what,want])n.dispatchEvent(new Event('input',{bubbles:true}));
+ out.report=$('problemReport').value;out.data=data(out.report);$('closeDialog').click();
+ // The eight steps.
+ const row=name=>[...$('rows').children].find(r=>[...r.querySelectorAll('button')].some(b=>b.textContent.trim()===name)),box=(name,i)=>row(name).querySelector('[data-i="'+(i-1)+'"]').click();
+ await press('New Project');await press('Blank Project');await until(()=>$('projectName').textContent==='Untitled'||named('Discard'),'a blank song');named('Discard')?.click();await until(()=>$('projectName').textContent==='Untitled'&&!$('dialog').open,'a blank song');
+ for(const i of [1,5,9,13])box('Kick',i);for(const i of [5,13])box('Clap',i);for(let i=1;i<16;i+=2)box('Closed Hat',i);
+ document.body.dispatchEvent(new KeyboardEvent('keydown',{key:' ',code:'Space',bubbles:true,cancelable:true}));await until(()=>$('play').classList.contains('on'),'the beat');
+ // Only a real mouse and real keys show what a click does to the number.
+ const real=async(at,keys,dx=0,dy=0)=>{const r=at.getBoundingClientRect();window.realInput={x:r.left+r.width/2,y:r.top+r.height/2,dx,dy,keys};await until(()=>!window.realInput,'the real mouse');await nap(60);};
+ const tempo=$('tempo'),marked=()=>getSelection().toString();out.tempos=[];
+ for(const text of ['100','140','100']){await real(tempo,text+'\n');out.tempos.push(tempo.value);}
+ // A second click places the caret. A drag changes the number and leaves the box.
+ await real(tempo,'');out.marked=marked();await nap(600);await real(tempo,'');out.caret=marked();tempo.blur();
+ await real(tempo,'',0,-20);out.dragged=[Number(tempo.value)>100,document.activeElement===tempo].join();await real(tempo,'100\n');await press('Add Channel');await until(()=>$('dialog').open,'the choice');(await until(()=>$('dialog').querySelector('[data-plugin=fmDuo]'),'FM Duo')).click();await nap(200);if($('dialog').open)$('closeDialog').click();
+ for(const i of [1,4,7])box('FM Duo',i);out.beat=['Kick','Clap','Closed Hat','FM Duo'].map(name=>row(name).querySelectorAll('.step.active').length).join();out.tempo=$('tempo').value;
+ await press('Save in browser');await until(()=>/^Saved Untitled/.test($('toast').textContent),'the save');await press('Export');await until(()=>named('Export WAV'),'Export WAV');$('closeDialog').click();$('stop').click();
+ out.asked=performance.getEntriesByType('resource').map(e=>e.name).filter(n=>!/^(blob|data):/.test(n));out.opened=opened;return JSON.stringify(out);
+}
+async function reported(b,url,name){
+ await b.open('about:blank');await b.open(url);
+ // The page asks for the mouse, because it cannot move it.
+ let done=false;const running=b.call(beatAndReport).finally(()=>{done=true;});running.catch(()=>{});
+ while(!done){const job=JSON.parse(await b.evaluate('JSON.stringify(window.realInput??null)'));if(job){await b.hand(job);await b.evaluate('window.realInput=null');}await new Promise(ok=>setTimeout(ok,40));}
+ const r=JSON.parse(await running);
+ assert.equal(r.start,'TypeError · no device','the start screen reports why it could not start');
+ const {Errors:errors,Faults:faults,Sound:sound}=r.data;
+ assert(errors.some(e=>/roundRect/.test(e.Message)&&e.Calls.some(c=>/ · page \d+:\d+$/.test(c))),'the drawing error and its place · '+JSON.stringify(errors));
+ assert(faults['Stopped on this visit'].some(f=>/slot \d/.test(f)),'the effect that stopped · '+JSON.stringify(faults));assert.equal(typeof sound['Sample rate'],'number');
+ assert.equal(r.beat,'4,2,8,3','the first beat');assert.equal(r.tempo,'100');assert.deepEqual(r.tempos,['100','140','100'],'the tempo after one click and typing, as Help says');
+ assert.deepEqual([r.marked,r.caret,r.dragged],['100','','true,false'],'first click, second click, drag');assert.deepEqual(r.asked,[],'requests');assert.deepEqual(r.opened,[],'windows');
+ const example=process.argv.find(a=>a.startsWith('--example='));if(example)writeFileSync(example.slice(10),r.report);
+ console.log(name+' first beat, a report after a real error, no request');
+}
+async function carried(b,origin,name,emptied){
+ await b.open(origin);const made=JSON.parse(await b.call(carry,{save:true,song:carriedSong()}));
+ assert.deepEqual(made.errors,[]);assert.equal(made.said,'','the song with its sounds in the library');
+ await b.evaluate("(async()=>{const all=await indexedDB.databases();localStorage.clear();await Promise.all(all.map(({name})=>new Promise(ok=>{const r=indexedDB.deleteDatabase(name);r.onsuccess=r.onerror=r.onblocked=ok;})));})()");
+ for(const [place,url] of [['cleared',origin],['another address',emptied]]){
+  await b.open('about:blank');await b.open(url);const back=JSON.parse(await b.call(carry,{file:made.file}));
+  assert.deepEqual(back.errors,[]);assert.equal(back.said,'',place);assert.deepEqual(back.names.length,5,place+' sounds '+back.names);
+  compareWav(made.wav,back.wav,name+' '+place+' song with sounds');
+ }
+ console.log(name+': song with sounds passed. Its export is the same after the browser’s data was cleared and at another address.');
+}
+
+// A real drop, which only the browser itself can make: a sound, a wrong file and a folder.
+async function dropped(b,url,name,place){
+ const dir=mkdtempSync(join(tmpdir(),'clankbox-drop-')),folder=join(dir,'Folder'),wav=Buffer.alloc(44+8820);
+ // A tenth of a second in mono, 16 bits.
+ wav.write('RIFF',0);wav.writeUInt32LE(36+8820,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(44100,24);wav.writeUInt32LE(88200,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(8820,40);
+ for(let i=0;i<4410;i++)wav.writeInt16LE(Math.round(Math.sin(i/9)*13000),44+i*2);
+ mkdirSync(folder);writeFileSync(join(dir,'Dropped.wav'),wav);wav.writeInt16LE(99,44);writeFileSync(join(folder,'Inside.wav'),wav);writeFileSync(join(dir,'Letter.txt'),'Not a sound');
+ try{
+  await b.open('about:blank');await b.open(url);
+  await b.evaluate("(async()=>{const wait=async f=>{for(const end=performance.now()+20000;!f();)if(performance.now()>end)throw Error('no start');else await new Promise(ok=>setTimeout(ok,20));},$=id=>document.getElementById(id);await wait(()=>getComputedStyle($('studio')).visibility==='visible');$('start').click();await wait(()=>$('overlay').hidden);})()");
+  const said={};
+  for(const file of ['Dropped.wav','Letter.txt','Folder'])for(const target of ['browser','rack']){
+   if(target==='rack'&&file!=='Dropped.wav')continue;
+   await b.evaluate("document.getElementById('toast').hidden=true;document.getElementById('toast').textContent='';if(document.getElementById('dialog').open)document.getElementById('closeDialog').click()");
+   const spot=JSON.parse(await b.evaluate("(()=>{const r=document.getElementById('"+(target==='rack'?'rows':'library')+"').getBoundingClientRect();return JSON.stringify({x:r.left+r.width/2,y:r.top+Math.min(r.height,300)/2});})()"));
+   await b.drop(spot,join(dir,file));
+   // What failed is listed in a window of its own.
+   const read="(()=>{const t=document.getElementById('toast'),d=document.getElementById('dialog');if(d.open)return document.getElementById('dialogTitle').textContent+' · '+document.getElementById('content').textContent;return t.hidden||t.textContent.startsWith('Your saved songs')?'':t.textContent;})()";
+   for(const end=Date.now()+15000;!(said[file+' '+target]=await b.evaluate(read));await new Promise(ok=>setTimeout(ok,40)))if(Date.now()>end)throw Error(name+' '+place+': nothing was said about '+file+' on '+target);
+  }
+  await b.evaluate("if(document.getElementById('dialog').open)document.getElementById('closeDialog').click()");
+  const names=await b.evaluate("(async()=>{const f=document.getElementById('folderView');f.value='all';f.dispatchEvent(new Event('change'));await new Promise(ok=>setTimeout(ok,300));return [...document.querySelectorAll('.sampleName')].map(n=>n.textContent).join();})()");
+  const row=await b.evaluate("document.getElementById('rows').lastElementChild.textContent.includes('Dropped')"),all=JSON.stringify(said)+' '+names;
+  assert(!/URI|malformed|undefined/.test(all),name+' '+place+' '+all);
+  assert(/Dropped/.test(names)&&row,name+' '+place+' the sound is not there: '+all);
+  assert(/^1 imported/.test(said['Dropped.wav browser']),all);assert.equal(said['Letter.txt browser'].replace(/\s+/g,' '),'Import report · 0 imported · 1 failed Letter.txt — Audio could not be decoded. Try a valid PCM WAV or MP3.');
+  if(place==='file')assert.equal(said['Folder browser'],'A folder cannot be dropped when Clankbox runs from a file. Use the folder button in the Browser.');
+  else assert(/^1 imported/.test(said['Folder browser'])&&/Inside/.test(names),all);
+  return said;
+ }finally{await rm(dir,{recursive:true,force:true,maxRetries:20,retryDelay:250});}
+}
+
+// Two tabs of the shipped page. `step` names what one of them does.
+export async function second(step){
+ const $=id=>document.getElementById(id),nap=ms=>new Promise(ok=>setTimeout(ok,ms));
+ const until=async(test,label)=>{
+  for(const end=performance.now()+15000;;await nap(20)){
+   const value=await test();if(value)return value;
+   if(performance.now()>end)throw Error(step+' · timed out · '+label+' · '+$('toast').textContent+' · '+$('storageNotice').textContent);
+  }
+ };
+ const notice=()=>$('storageNotice').hidden?'':$('storageNotice').textContent;
+ const click=i=>$('rows').querySelector('[data-i="'+i+'"]').click();
+ const saved=async()=>{$('saveNow').click();await until(()=>/^Saved .* in this browser/.test($('toast').textContent),'save');$('toast').textContent='';};
+ const rows=async()=>{$('openProject').click();const n=(await until(()=>{const r=$('dialog').querySelectorAll('.fileRow button[title^="Open"],.fileRow button:first-child');return r.length&&r;},'projects')).length;$('closeDialog').click();return n;};
+ const enter=async()=>{if(!$('overlay').hidden){$('start').click();await until(()=>$('overlay').hidden,'audio');}};
+ if(step==='first'){await enter();await saved();return JSON.stringify({notice:notice(),rows:await rows()});}
+ if(step==='first saves'){click(5);await saved();return '{}';}
+ if(step==='first reloaded'){await enter();return JSON.stringify({notice:notice()});}
+ if(step==='second'){
+  const files=[],make=URL.createObjectURL;window.showSaveFilePicker=undefined;HTMLAnchorElement.prototype.click=function(){};
+  URL.createObjectURL=blob=>{files.push(blob);return make.call(URL,blob);};
+  await enter();$('openProject').click();(await until(()=>$('dialog').querySelector('.fileRow button'),'saved project')).click();await until(()=>!$('dialog').open,'open');
+  click(3);const said=notice();
+  $('toast').textContent='';$('saveNow').click();const refused=await until(()=>$('toast').textContent,'the answer to Save');
+  const button=$('storageNotice').querySelector('button');if(!button)return JSON.stringify({said,refused,button:null});
+  const label=button.textContent;button.click();const song=JSON.parse(await (await until(()=>files.find(f=>f.type.includes('json')),'project file')).text());
+  await nap(100);const leave=new Event('beforeunload',{cancelable:true});dispatchEvent(leave);
+  const p=song.project,track=p.patterns.find(q=>q.id===p.pattern).tracks[p.channels[0].id];
+  return JSON.stringify({said,refused,button:label,kept:track[3].on,warns:leave.defaultPrevented});
+ }
+ if(step==='second takes over'){
+  const button=await until(()=>[...$('storageNotice').querySelectorAll('button')].find(b=>b.textContent==='Take over saving'),'the offer');
+  // Save says the same as the bar, with the same button.
+  $('toast').textContent='';$('saveNow').click();const answer=await until(()=>$('toast').textContent,'the answer to Save'),offer=$('toast').querySelector('button');
+  const said=notice();if(answer!==said||offer?.textContent!=='Take over saving')throw Error('the bar says '+said+', Save says '+answer);offer.click();await until(()=>!/tab/.test(notice()),'taking over');const told=$('toast').textContent;await saved();return JSON.stringify({said,told,rows:await rows()});
+ }
+}
+async function twoTabs(b,url,name){
+ const say=async(page,step)=>JSON.parse(await page.evaluate('('+second+')('+JSON.stringify(step)+')'));
+ await b.open(url);const first=await say(b,'first'),other=await b.tab();
+ assert.equal(first.notice,'');await other.open(url);const two=await say(other,'second');
+ const message='This song is open in another tab, so this tab can’t save in the browser. Use Save to file to keep changes made here.';
+ assert(two.said.startsWith(message),'second tab says '+two.said);assert(two.refused.includes(message),'Save says '+two.refused);
+ assert.deepEqual([two.button,two.kept,two.warns],['Save to file',true,true],'second tab '+JSON.stringify(two));
+ // Reloading the first tab must not hand saving to the second.
+ await b.open(url);assert.equal((await say(b,'first reloaded')).notice,'','first tab after a reload');
+ await b.open('about:blank');await other.evaluate('new Promise(ok=>setTimeout(()=>ok(1),50))');
+ await b.open(url);await say(b,'first reloaded');await b.evaluate("(async()=>{document.getElementById('openProject').click();for(let r;!(r=document.querySelector('#dialog .fileRow button'));)await new Promise(ok=>setTimeout(ok,20));document.querySelector('#dialog .fileRow button').click();})()");
+ await b.evaluate("(async()=>{while(document.getElementById('dialog').open)await new Promise(ok=>setTimeout(ok,20));})()");
+ await say(b,'first saves');await b.open('about:blank');
+ const last=await say(other,'second takes over');
+ assert.equal(last.rows,first.rows+1,'the newer save of the first tab must stay: '+JSON.stringify(last));
+ await other.close();console.log(name+': second tab passed. It says so, saves to a file, warns before a reload and takes over saving.');
+}
+async function chromium(bin,name){
+ const {chromium}=createRequire(import.meta.url)('playwright');
+ const browser=await chromium.launch({executablePath:bin,headless:true,args:['--autoplay-policy=no-user-gesture-required']});
+ const context=await browser.newContext(),page=await context.newPage();
+ const tab=page=>({open:url=>page.goto(url),evaluate:text=>page.evaluate(text),close:()=>page.close()});
+ const cdp=await context.newCDPSession(page),drag=(type,{x,y},file)=>cdp.send('Input.dispatchDragEvent',{type,x,y,data:{items:[],files:[file],dragOperationsMask:1}});
+ const hand=async({x,y,dx,dy,keys})=>{const {mouse,keyboard}=page;await mouse.move(x,y);await mouse.down();if(dx||dy)await mouse.move(x+dx,y+dy,{steps:5});await mouse.up();for(const key of keys)await keyboard.press(key==='\n'?'Enter':key);};
+ return {...tab(page),hand,drop:async(at,file)=>{for(const type of ['dragEnter','dragOver','drop'])await drag(type,at,file);},call:(fn,job)=>page.evaluate('('+fn+')('+JSON.stringify(job)+')'),run:job=>page.evaluate('('+drive+')('+JSON.stringify(job)+')'),tab:async()=>tab(await context.newPage()),
+  hook:()=>page.waitForFunction(()=>window.goldenHost),close:()=>browser.close()};
+}
+// Stock Firefox speaks WebDriver BiDi, which also reaches file pages.
+async function firefox(bin){
+ const dir=mkdtempSync(join(tmpdir(),'clankerstudio-ship-'));
+ writeFileSync(join(dir,'user.js'),'user_pref("media.autoplay.default",0);\nuser_pref("browser.shell.checkDefaultBrowser",false);\nuser_pref("browser.startup.homepage_override.mstone","ignore");');
+ const child=spawn(bin,['-headless','-no-remote','-profile',dir,'--remote-debugging-port','0'],{windowsHide:true,stdio:['ignore','ignore','pipe']});
+ const close=async()=>{
+  if(child.exitCode===null){const gone=once(child,'exit');child.kill();await gone;}
+  await rm(dir,{recursive:true,force:true,maxRetries:20,retryDelay:250}).catch(error=>console.warn('Left behind: '+dir+' ('+error.code+')'));
+ };
+ try{
+  const address=await new Promise((ok,no)=>{
+   let text='';const timer=setTimeout(()=>no(Error('Firefox did not open its test port')),30000);
+   child.stderr.on('data',d=>{text+=d;const m=/listening on (ws:\S+)/.exec(text);if(m){clearTimeout(timer);ok(m[1]);}});
+  });
+  const socket=new WebSocket(address+'/session'),waiting=new Map();let id=0;
+  await new Promise((ok,no)=>{socket.onopen=ok;socket.onerror=()=>no(Error('Firefox refused the test connection'));});
+  socket.onmessage=({data})=>{const m=JSON.parse(data),w=waiting.get(m.id);if(w){waiting.delete(m.id);m.type==='error'?w.no(Error(m.error+' '+m.message)):w.ok(m.result);}};
+  const send=(method,params)=>new Promise((ok,no)=>{waiting.set(++id,{ok,no});socket.send(JSON.stringify({id,method,params}));});
+  await send('session.new',{capabilities:{}});
+  // On a busy machine the port answers before the first window has its name.
+  let context;
+  for(const end=Date.now()+20000;!context;await new Promise(ok=>setTimeout(ok,50))){
+   context=(await send('browsingContext.getTree',{})).contexts[0]?.context;
+   if(!context&&Date.now()>end)throw Error('Firefox opened no window');
+  }
+  const evaluateIn=async(context,expression)=>{
+   const r=await send('script.evaluate',{expression,awaitPromise:true,target:{context}});
+   if(r.type!=='success')throw Error(r.exceptionDetails.text);
+   return r.result.value;
+  };
+  const tab=context=>({open:url=>send('browsingContext.navigate',{context,url,wait:'complete'}),evaluate:text=>evaluateIn(context,text),
+   close:()=>send('browsingContext.close',{context})});
+  const evaluate=text=>evaluateIn(context,text);
+  const hand=({x,y,dx,dy,keys})=>{
+   const move=(a,b)=>({type:'pointerMove',x:Math.round(a),y:Math.round(b),duration:20}),slide=dx||dy?[1,2,3,4,5].map(i=>move(x+dx*i/5,y+dy*i/5)):[];
+   const mouse={type:'pointer',id:'mouse',parameters:{pointerType:'mouse'},actions:[move(x,y),{type:'pointerDown',button:0},...slide,{type:'pointerUp',button:0}]};
+   const typed={type:'key',id:'keys',actions:[...mouse.actions.map(()=>({type:'pause'})),...[...keys].flatMap(key=>['keyDown','keyUp'].map(type=>({type,value:key==='\n'?'\uE007':key})))]};
+   return send('input.performActions',{context,actions:[mouse,typed]});
+  };
+  return {...tab(context),hand,tab:async()=>tab((await send('browsingContext.create',{type:'tab'})).context),call:(fn,job)=>evaluate('('+fn+')('+JSON.stringify(job)+')'),run:job=>evaluate('('+drive+')('+JSON.stringify(job)+')'),
+   hook:()=>evaluate('new Promise(ok=>{const t=setInterval(()=>{if(window.goldenHost){clearInterval(t);ok(true);}},20);})'),close};
+ }catch(error){await close();throw error;}
+}
+// 24-bit stereo samples. A song render moves in its last float digit, because
+// browsers add parallel inputs in no fixed order, so one step is allowed.
+export function compareWav(a,b,label){
+ const [x,y]=[a,b].map(s=>Buffer.from(s,'base64'));
+ assert.equal(x.toString('latin1',0,4),'RIFF');assert.equal(x.readUInt16LE(34),24);assert.equal(x.length,y.length,label+' length');
+ assert(x.subarray(0,44).equals(y.subarray(0,44)),label+' header');
+ let peak=0,apart=0;
+ for(let i=44;i+2<x.length;i+=3){const v=x.readIntLE(i,3);peak=Math.max(peak,Math.abs(v));apart=Math.max(apart,Math.abs(v-y.readIntLE(i,3)));}
+ assert(peak>8388608/50,label+' is silent');assert(apart<=1,label+' differs by '+apart+' of 24 bits');
+ return apart;
+}
+export async function shipped(names){
+ const page=readFileSync('index.html'),version=shownVersion(JSON.parse(readFileSync('package.json')).version);
+ const mark='const base = projectDocument();',test=readFileSync('test.html','utf8').split(mark);
+ if(test.length!==2)throw Error('Missing test hook');
+ const hooked=test.join(mark+'window.goldenHost={loadDocument};await new Promise(()=>{});');
+ const server=createServer((req,res)=>{
+  const path=req.url.split('?')[0];
+  if(path!=='/'&&path!=='/test.html')return res.writeHead(204).end();
+  res.setHeader('Content-Type','text/html;charset=utf-8');res.end(path==='/'?page:hooked);
+ });
+ server.listen(0,'127.0.0.1');await once(server,'listening');
+ const origin='http://127.0.0.1:'+server.address().port+'/';
+ try{
+  for(const name of names){
+   const bin=executable(name);
+   if(!bin){console.log(name+': shipped file skipped (not installed)');continue;}
+   // Now and then Firefox starts without a window. Nothing was tested then, so it is started once more.
+   const b=name==='firefox'?await firefox(bin).catch(error=>{console.warn('firefox did not start, trying again: '+error.message);return firefox(bin);}):await chromium(bin,name),wavs=[];
+   try{
+    for(const [place,url] of [['localhost',origin],['file',pathToFileURL(resolve('index.html')).href]]){
+     await b.open(url+'?test');
+     const made=JSON.parse(await b.run({make:true,diagnostics:true}));
+     assert(made.line.includes('test.html'),'?test line: '+made.line);assert.equal(made.tests,false,'test code in the shipped page');
+     assert.equal(made.version,version,'version in the report');
+     await b.open(url);const back=JSON.parse(await b.run({open:true}));
+     assert.equal(back.channels,made.channels,'reopened channels');assert.deepEqual([...made.errors,...back.errors],[]);
+     // Phase 28.1: a new visitor gets Night Stocker. This one has a saved song and starts as before.
+     assert.equal(made.first,'Night Stocker,Night Stocker,Song,001:01:01,false','the first song');assert.equal(back.first,'Night Shift,Night Shift,Pattern,001:01:01,false','the start of someone with a saved song');
+     assert.deepEqual([made.told,back.told],['','Your saved songs are in Open Project.'],place+' the message at the start');
+     assert(!back.line.includes('test.html'),'test line without ?test');
+     compareWav(made.wav,back.wav,name+' '+place+' reopened');wavs.push([place,back.wav,made.song]);
+    }
+    await twoTabs(b,origin,name);
+    await reported(b,origin.replace('127.0.0.1','report.localhost'),name);
+    if(b.drop){
+     for(const [place,url] of [['localhost',origin.replace('127.0.0.1','drop.localhost')],['file',pathToFileURL(resolve('index.html')).href]])await dropped(b,url,name,place);
+     console.log(name+': a sound, a wrong file and a folder dropped, from localhost and as a file');
+    }
+    await carried(b,origin.replace('127.0.0.1','localhost'),name,origin.replace('127.0.0.1','carried.localhost'));
+    await b.open(origin+'test.html');await b.hook();
+    const other=JSON.parse(await b.run({song:wavs[0][2]}));
+    const apart=wavs.map(([place,wav])=>place+' '+compareWav(wav,other.wav,name+' '+place+' against the test page'));
+    console.log(name+': shipped file passed from localhost and as a file. Largest WAV difference from the test page, 24-bit steps: '+apart.join(', '));
+   }finally{await b.close();}
+  }
+ }finally{server.close();server.closeAllConnections();}
+}
+if(import.meta.url===pathToFileURL(process.argv[1]).href)
+ await shipped(process.argv.find(a=>a.startsWith('--browser='))?.split('=')[1].split(',')??['chrome','edge','firefox']);

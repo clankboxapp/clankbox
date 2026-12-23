@@ -1,0 +1,337 @@
+Clankbox report · 2026-12-23 14:21:22
+
+What happened?
+I changed the pattern while the song played. The notes in the Beat Grid vanished, and the song got louder.
+
+What did you expect?
+To see the notes of the other pattern.
+
+Program
+  Clankbox version: 1.0
+  File format version: 9
+  Opened: 2026-12-23 14:21:19
+  Minutes since then: 0
+
+Computer
+  Browser: Google Chrome 159.0.8154.113
+  System: Windows 11 · 19.0.0 · x86
+  Processor cores: 12
+  Window: 1280 × 720
+  Screen: 1280 × 720
+  Pixel ratio: 1
+  Zoom, about: 100%
+  Theme: Black Cherry
+  Open panels: Beat Grid, Browser, Master
+  Layout: single
+
+Sound
+  Audio: running
+  Sample rate: 48000
+  Base latency, ms: 10
+  Output latency, ms: 40
+  Transport: stopped
+  Mode: Song
+  Position: step 1 of 128
+  BPM: 144
+  Worst lateness, ms: 16.9
+  Late moments: 0
+  Voices sounding: 0
+  Limiter: active
+  Sound processors: ready
+  Not a number in: nothing
+  Mixer peaks:
+    Master: -3.1 dB now, -3.1 dB highest
+    Insert 1: -7.5 dB now, -7.5 dB highest
+    Insert 2: silent
+    Insert 3: silent
+    Insert 4: silent
+    Insert 5: silent
+    Insert 6: silent
+    Insert 7: silent
+    Insert 8: silent
+    Insert 9: silent
+    Insert 10: silent
+    Insert 11: silent
+    Insert 12: silent
+    Insert 13: silent
+    Insert 14: silent
+    Insert 15: silent
+    Insert 16: silent
+    Send A: -53.2 dB now, -53.2 dB highest
+    Send B: silent
+    Send C: silent
+    Send D: silent
+
+Faults
+  Not playing as set now:
+    limiter2 · Master · slot 3 · stopped working
+  Stopped on this visit:
+    14:21:20 · limiter2 · Master · slot 3
+
+Errors
+  14:21:20 · TypeError · no device · 2 times
+      (no name) · page 10:82
+      AudioEngine.unlock · page 8167:32
+      startAudio · page 17918:20
+      $.onclick · page 17994:34
+      (no name) · page 11:13
+      (no name) · page 388:23
+  14:21:20 · Limiter stopped processing. Replace the effect or reload.
+      processorStopped · page 4576:12
+      worklet.onprocessorerror · page 7938:40
+      (no name) · page 15:166
+      (no name) · page 388:23
+  14:21:21 · TypeError · g.roundRect is not a function
+      still · page 10695:11
+      drawView · page 10713:118
+      reflectNotes · page 11302:7
+      syncEditors · page 15569:5
+      renderRack · page 11381:5
+      pickPattern · page 14039:10
+      $.onchange · page 14147:36
+      (no name) · page 17:122
+
+Last actions
+  14:21:20 · Song opened
+  14:21:20 · Pressed · Enable audio for this session
+  14:21:20 · Pressed · Save a report about what went wrong
+  14:21:20 · Window opened · Report a problem
+  14:21:20 · Pressed · Close (Esc)
+  14:21:20 · Pressed · Enable audio for this session
+  14:21:20 · Song opened
+  14:21:20 · Pressed · Play or resume (Space)
+  14:21:20 · Play · playing
+  14:21:20 · Pressed · Piano Roll (F7)
+  14:21:21 · Pressed · Show the Beat Grid (F6)
+  14:21:21 · Chosen in a list · Select a pattern
+  14:21:22 · Pressed · Stop and rewind (Enter)
+  14:21:22 · Stop · stopped
+  14:21:22 · Pressed · Clankbox help and keyboard shortcuts (?)
+  14:21:22 · Window opened · Clankbox help
+  14:21:22 · Pressed · Save a report about what went wrong
+  14:21:22 · Window opened · Report a problem
+
+Song in numbers
+  Channels: 9
+  Patterns: 2
+  Clips: 2
+  Notes: 34
+  Steps: 178
+  Automation clips: 0
+  Instruments:
+    kick: 1
+    clap: 1
+    snare: 1
+    closed: 1
+    open: 1
+    perc: 1
+    bass: 1
+    synth: 2
+  Effects:
+    gain: 1
+    finisher: 1
+    limiter2: 1
+    drive: 1
+    highpass: 2
+    delay: 1
+    reverb: 1
+
+Storage
+  Available: true
+  Protected: denied
+  Used: 0.1 MB
+  Limit: 10240.1 MB
+  Tab: writer
+  Library sounds: 0
+  Decoded sounds: 0 MB
+  Undo history: 0 MB
+  Last save that worked: none on this visit
+  Last save that failed: none on this visit
+
+MIDI and microphone
+  MIDI: prompt
+  MIDI devices: not connected here
+  Microphone: prompt
+  Microphones: 1
+
+The song is not included.
+
+The same again for a program:
+--- DATA ---
+{
+ "report": 1,
+ "made": "2026-12-23T19:21:22.026Z",
+ "happened": "I changed the pattern while the song played. The notes in the Beat Grid vanished, and the song got louder.",
+ "expected": "To see the notes of the other pattern.",
+ "Program": {
+  "Clankbox version": "1.0",
+  "File format version": 9,
+  "Opened": "2026-12-23 14:21:19",
+  "Minutes since then": 0
+ },
+ "Computer": {
+  "Browser": "Google Chrome 159.0.8154.113",
+  "System": "Windows 11 · 19.0.0 · x86",
+  "Processor cores": 12,
+  "Window": "1280 × 720",
+  "Screen": "1280 × 720",
+  "Pixel ratio": 1,
+  "Zoom, about": "100%",
+  "Theme": "Black Cherry",
+  "Open panels": "Beat Grid, Browser, Master",
+  "Layout": "single"
+ },
+ "Sound": {
+  "Audio": "running",
+  "Sample rate": 48000,
+  "Base latency, ms": 10,
+  "Output latency, ms": 40,
+  "Transport": "stopped",
+  "Mode": "Song",
+  "Position": "step 1 of 128",
+  "BPM": 144,
+  "Worst lateness, ms": 16.9,
+  "Late moments": 0,
+  "Voices sounding": 0,
+  "Limiter": "active",
+  "Sound processors": "ready",
+  "Not a number in": "nothing",
+  "Mixer peaks": {
+   "Master": "-3.1 dB now, -3.1 dB highest",
+   "Insert 1": "-7.5 dB now, -7.5 dB highest",
+   "Insert 2": "silent",
+   "Insert 3": "silent",
+   "Insert 4": "silent",
+   "Insert 5": "silent",
+   "Insert 6": "silent",
+   "Insert 7": "silent",
+   "Insert 8": "silent",
+   "Insert 9": "silent",
+   "Insert 10": "silent",
+   "Insert 11": "silent",
+   "Insert 12": "silent",
+   "Insert 13": "silent",
+   "Insert 14": "silent",
+   "Insert 15": "silent",
+   "Insert 16": "silent",
+   "Send A": "-53.2 dB now, -53.2 dB highest",
+   "Send B": "silent",
+   "Send C": "silent",
+   "Send D": "silent"
+  }
+ },
+ "Faults": {
+  "Not playing as set now": [
+   "limiter2 · Master · slot 3 · stopped working"
+  ],
+  "Stopped on this visit": [
+   "14:21:20 · limiter2 · Master · slot 3"
+  ]
+ },
+ "Errors": [
+  {
+   "Time": "14:21:20",
+   "Message": "TypeError · no device",
+   "Times": 2,
+   "Calls": [
+    "(no name) · page 10:82",
+    "AudioEngine.unlock · page 8167:32",
+    "startAudio · page 17918:20",
+    "$.onclick · page 17994:34",
+    "(no name) · page 11:13",
+    "(no name) · page 388:23"
+   ]
+  },
+  {
+   "Time": "14:21:20",
+   "Message": "Limiter stopped processing. Replace the effect or reload.",
+   "Times": 1,
+   "Calls": [
+    "processorStopped · page 4576:12",
+    "worklet.onprocessorerror · page 7938:40",
+    "(no name) · page 15:166",
+    "(no name) · page 388:23"
+   ]
+  },
+  {
+   "Time": "14:21:21",
+   "Message": "TypeError · g.roundRect is not a function",
+   "Times": 1,
+   "Calls": [
+    "still · page 10695:11",
+    "drawView · page 10713:118",
+    "reflectNotes · page 11302:7",
+    "syncEditors · page 15569:5",
+    "renderRack · page 11381:5",
+    "pickPattern · page 14039:10",
+    "$.onchange · page 14147:36",
+    "(no name) · page 17:122"
+   ]
+  }
+ ],
+ "Last actions": [
+  "14:21:20 · Song opened",
+  "14:21:20 · Pressed · Enable audio for this session",
+  "14:21:20 · Pressed · Save a report about what went wrong",
+  "14:21:20 · Window opened · Report a problem",
+  "14:21:20 · Pressed · Close (Esc)",
+  "14:21:20 · Pressed · Enable audio for this session",
+  "14:21:20 · Song opened",
+  "14:21:20 · Pressed · Play or resume (Space)",
+  "14:21:20 · Play · playing",
+  "14:21:20 · Pressed · Piano Roll (F7)",
+  "14:21:21 · Pressed · Show the Beat Grid (F6)",
+  "14:21:21 · Chosen in a list · Select a pattern",
+  "14:21:22 · Pressed · Stop and rewind (Enter)",
+  "14:21:22 · Stop · stopped",
+  "14:21:22 · Pressed · Clankbox help and keyboard shortcuts (?)",
+  "14:21:22 · Window opened · Clankbox help",
+  "14:21:22 · Pressed · Save a report about what went wrong",
+  "14:21:22 · Window opened · Report a problem"
+ ],
+ "Song in numbers": {
+  "Channels": 9,
+  "Patterns": 2,
+  "Clips": 2,
+  "Notes": 34,
+  "Steps": 178,
+  "Automation clips": 0,
+  "Instruments": {
+   "kick": 1,
+   "clap": 1,
+   "snare": 1,
+   "closed": 1,
+   "open": 1,
+   "perc": 1,
+   "bass": 1,
+   "synth": 2
+  },
+  "Effects": {
+   "gain": 1,
+   "finisher": 1,
+   "limiter2": 1,
+   "drive": 1,
+   "highpass": 2,
+   "delay": 1,
+   "reverb": 1
+  }
+ },
+ "Storage": {
+  "Available": true,
+  "Protected": "denied",
+  "Used": "0.1 MB",
+  "Limit": "10240.1 MB",
+  "Tab": "writer",
+  "Library sounds": 0,
+  "Decoded sounds": "0 MB",
+  "Undo history": "0 MB",
+  "Last save that worked": "none on this visit",
+  "Last save that failed": "none on this visit"
+ },
+ "MIDI and microphone": {
+  "MIDI": "prompt",
+  "MIDI devices": "not connected here",
+  "Microphone": "prompt",
+  "Microphones": 1
+ }
+}

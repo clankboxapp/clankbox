@@ -1,0 +1,20 @@
+name: Something broke
+description: Tell us what went wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **First, save a report in Clankbox:** click **Help** at the top right, then **Report a problem**, then **Save report**. You get one text file with what we need to find the problem.
+
+        **This page is public.** Anyone can read what you write and open the files you add. If you ticked "Include this song", the file holds your whole song. Want to keep it private? Send the file to hello@clankbox.app instead.
+  - type: textarea
+    id: report
+    attributes: {label: Your report file, description: "Drag the Clankbox report file into this box. A screenshot helps too.", placeholder: "Drop the file here"}
+  - type: textarea
+    id: what
+    attributes: {label: What happened?, description: "What you did, what you expected and what you got. If you already wrote it in the report, one sentence is enough."}
+    validations: {required: true}
+  - type: input
+    id: browser
+    attributes: {label: Browser and computer, description: "Only if you couldn't save a report.", placeholder: "Chrome on Windows 11"}

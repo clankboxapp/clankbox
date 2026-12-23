@@ -1,0 +1,229 @@
+{
+  "browser": "159.0.8154.110",
+  "rate": 48000,
+  "tailSeconds": 0.5,
+  "rule": "Browser full songs including 0.5 s tail: identical stereo frame count and absolute peak / RMS tolerances below. Hash unstable across repeated Phase 13 runs. Node: exact SHA-256 over each worklet output including aligned dry and PCM bytes. Phase 9 lacks Tone.wav and uses normal missing-sample handling. phase16-eq was rendered by the archived Phase 16.1 page. Entries named after a processor plus a mode use the settings in golden.mjs. phase17-effects was rendered by the archived Phase 17 page. Phase 27.7 renewed the songs once, because every hit now starts on a whole sample, and hexa fm, because Hexa Synth mixes its seed first. Phase 27.8 renewed the songs once more, because every hit of a drum, a glide and FM Duo now starts with the same wave at every place in an audio block.",
+  "songs": {
+    "phase8": {
+      "frames": 779410,
+      "peak": 0.844053328037262,
+      "rms": 0.15641304395497554
+    },
+    "phase9": {
+      "frames": 779410,
+      "peak": 0.844053328037262,
+      "rms": 0.15641304380141147
+    },
+    "phase10": {
+      "frames": 779410,
+      "peak": 0.8228447437286377,
+      "rms": 0.15924081667017762
+    },
+    "phase11": {
+      "frames": 779410,
+      "peak": 0.8891433477401733,
+      "rms": 0.18207547074513136
+    },
+    "phase12": {
+      "frames": 779410,
+      "peak": 0.8411893844604492,
+      "rms": 0.2500835858382463
+    },
+    "phase13": {
+      "frames": 779410,
+      "peak": 0.7910418510437012,
+      "rms": 0.13173993267129527
+    },
+    "phase16": {
+      "frames": 229714,
+      "peak": 0.454921692609787,
+      "rms": 0.1151625979297243
+    },
+    "phase16-eq": {
+      "frames": 212852,
+      "peak": 0.8455292582511902,
+      "rms": 0.15267288376901425
+    },
+    "phase17": {
+      "frames": 212852,
+      "peak": 0.7935071587562561,
+      "rms": 0.11281107297366075
+    },
+    "phase17-effects": {
+      "frames": 212852,
+      "peak": 0.7452325224876404,
+      "rms": 0.15602051725576513
+    },
+    "phase18": {
+      "frames": 212852,
+      "peak": 0.9440608024597168,
+      "rms": 0.2144945102494445
+    },
+    "phase19": {
+      "frames": 216000,
+      "peak": 0.8117293119430542,
+      "rms": 0.1408833324544483
+    },
+    "phase19-1": {
+      "frames": 204000,
+      "peak": 0.1686887890100479,
+      "rms": 0.036573734994100604
+    },
+    "phase19-2": {
+      "frames": 209806,
+      "peak": 0.30293142795562744,
+      "rms": 0.05638579823126687
+    },
+    "night-stocker": {
+      "frames": 664000,
+      "peak": 0.8709635138511658,
+      "rms": 0.1688444496510563
+    },
+    "starter": {
+      "frames": 779410,
+      "peak": 0.844053328037262,
+      "rms": 0.15641304593754007
+    }
+  },
+  "worklets": {
+    "clankerstudio-pcm": {
+      "frames": 32768,
+      "peak": 1.600000023841858,
+      "sha256": "0213a56ae41ae677a6fc68ac33fa1746a5c540aef175d10e32b376836cda3b07"
+    },
+    "clankerstudio-crusher": {
+      "frames": 32768,
+      "peak": 1.59375,
+      "sha256": "4413c0f5abea0264e1dc1b791da0bec03a39c66bf44a55a5437d820b521027a1"
+    },
+    "clankerstudio-blend": {
+      "frames": 32768,
+      "peak": 1.3899999856948853,
+      "sha256": "c3657b1881490d71097718e2da06e48136b630d832cbb02f32e7ddb470a676ba"
+    },
+    "clankerstudio-eq7": {
+      "frames": 32768,
+      "peak": 2.238734722137451,
+      "sha256": "c0b6dba6e76c3392e7985f5ee1e34aeecb363c2343b6e67307382d640eb9982f"
+    },
+    "clankerstudio-limiter2": {
+      "frames": 32768,
+      "peak": 1.600000023841858,
+      "sha256": "1f912dfb8757b40ad821988e0cc5149ea43c44bd08109b2395ec4ed0859d460a"
+    },
+    "clankerstudio-hall": {
+      "frames": 32768,
+      "peak": 0.5522522926330566,
+      "sha256": "a50c4c6b5eba72e6449979b41eaf4b1a9f75b37615527351349bc81750981555"
+    },
+    "clankerstudio-shape": {
+      "frames": 32768,
+      "peak": 1.600000023841858,
+      "sha256": "25b49f33c2f31efb5fbdba33e377a6495eda1e44f15a379d1c746c00783bc576"
+    },
+    "clankerstudio-test-capture": {
+      "frames": 32768,
+      "peak": 1.600000023841858,
+      "sha256": "7fde9ec2d6772ab9eb19df4d358481f60fa1c86cd279c2265588d7b51367d272"
+    },
+    "clankerstudio-compressor2": {
+      "frames": 32768,
+      "peak": 1.600000023841858,
+      "sha256": "78247b6bd53a6f52a39e373c2f36cc291631fe7d09150d16400f025d623f376f"
+    },
+    "clankerstudio-gate": {
+      "frames": 32768,
+      "peak": 1.600000023841858,
+      "sha256": "195e6570c4495dae7abfae0dd6c965f110a661e555c2012b592df85db0d519fd"
+    },
+    "clankerstudio-eq7 types": {
+      "frames": 32768,
+      "peak": 0.3443797528743744,
+      "sha256": "b050fe90bbe9575ea3f5787e128f414418e215bd5ff1d87f75f85153189bd734"
+    },
+    "clankerstudio-eq7 solo": {
+      "frames": 32768,
+      "peak": 2.238734722137451,
+      "sha256": "c0b6dba6e76c3392e7985f5ee1e34aeecb363c2343b6e67307382d640eb9982f"
+    },
+    "clankerstudio-compressor2 keyed": {
+      "frames": 32768,
+      "peak": 1.600000023841858,
+      "sha256": "2febd08ef36f5b519d88e7830a8c996b32d58c752e6291efcca32d62adbbba58"
+    },
+    "clankerstudio-gate half": {
+      "frames": 32768,
+      "peak": 1.600000023841858,
+      "sha256": "8e4e7749ceb1d8beac15fd54779a34b90fac61110425294315105b67e5e3cb81"
+    },
+    "clankerstudio-finisher": {
+      "frames": 32768,
+      "peak": 1.600000023841858,
+      "sha256": "5de51dda57a8775d27bcbe0b761b9e1b0f7114804eb50aab64e8fcbdcb97c631"
+    },
+    "clankerstudio-hall dense": {
+      "frames": 32768,
+      "peak": 0.4309070408344269,
+      "sha256": "dff4bf7e95ff1217fc6e97f75f872b5b70b4940d34b01a1909e3d776808e8175"
+    },
+    "clankerstudio-hall sparse": {
+      "frames": 32768,
+      "peak": 0.6247086524963379,
+      "sha256": "1b7d90b7d578f6e657949f046ed5e2442d8aa34b757ef6537ee91603c13ad556"
+    },
+    "clankerstudio-finisher loud": {
+      "frames": 32768,
+      "peak": 1.600000023841858,
+      "sha256": "5906547ff5252fd8abeda7625c5f3c33946f40c00993143b835f5ffcdd1d8a2f"
+    },
+    "clankerstudio-raw Sine": {
+      "frames": 32768,
+      "peak": 0.8526401519775391,
+      "sha256": "e027a2a7fa3f83f18ab4b595b7c9a59a13db3b4d07a7a49c463c9e729e3a5626"
+    },
+    "clankerstudio-raw Triangle": {
+      "frames": 32768,
+      "peak": 0.8526138663291931,
+      "sha256": "2b194aa8f7be4a056913b252d53aca5c2c4d668f791d68c1d89bb76129c795fc"
+    },
+    "clankerstudio-raw Square": {
+      "frames": 32768,
+      "peak": 0.8526401519775391,
+      "sha256": "b2e58046d6bb145494c6019219b7c7155e3a3138a48b6bc2348e5940271322ef"
+    },
+    "clankerstudio-raw Saw": {
+      "frames": 32768,
+      "peak": 0.8525252342224121,
+      "sha256": "6d40650dec83ee5b29e75c1a83305594b8e7e925d33f0d5e6511d9a91bb4b99b"
+    },
+    "clankerstudio-raw Rounded saw": {
+      "frames": 32768,
+      "peak": 0.7808082699775696,
+      "sha256": "64654ff485ecf2a6c21ecdf2dade479119566ed08ad63244d14a87f3f6c140dd"
+    },
+    "clankerstudio-raw Noise": {
+      "frames": 32768,
+      "peak": 0.8526156544685364,
+      "sha256": "accf05bfc3f411f22155e8250f4088c3179f1e142f744e64bb2360fa48282d5a"
+    },
+    "clankerstudio-raw AM": {
+      "frames": 32768,
+      "peak": 0.42858973145484924,
+      "sha256": "59c29454d265ceb3d7520285adb64e8d885c297975166071ab58f6f5a58c428c"
+    },
+    "clankerstudio-hexa strings": {
+      "frames": 32768,
+      "peak": 0.357542484998703,
+      "sha256": "fd87c8366c84251818f44e092c308c3be6e52e1e037aef960b19f0ebb9c15df2"
+    },
+    "clankerstudio-hexa fm": {
+      "frames": 32768,
+      "peak": 1.0750051736831665,
+      "sha256": "02c30fbdfc76540ab1c075fc0215ca2ab67f37e1fea3a40f5f7020580ba52f65"
+    }
+  },
+  "tolerance": {
+    "peak": 0.000002,
+    "rms": 1e-7
+  }
+}

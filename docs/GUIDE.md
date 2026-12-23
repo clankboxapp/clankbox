@@ -1,0 +1,287 @@
+# The Clankbox guide
+
+The long version of Help. The website guide at `https://clankbox.app/guide/` is
+made from this file, one page or section per heading. Help in the app keeps only
+the basics and links there. Names in **bold** are written on the screen exactly
+like that. `test/guide.test.js` looks for each of them in the app, so change a
+name here when it changes there.
+
+## Your first beat
+
+The same steps are in Help.
+
+1. Click **New Project** at the top left, then **Blank Project**. The **Beat Grid** shows one row for each drum, with 16 boxes. If you don’t see it, press F6.
+2. In the row **Kick**, click the boxes 1, 5, 9 and 13. That is the pulse.
+3. In the row **Clap**, click the boxes 5 and 13.
+4. In the row **Closed Hat**, click every second box: 1, 3, 5 and so on.
+5. Press Space. Your beat plays round and round. Click more boxes while it plays, and right-click a box to clear it.
+6. Click the big number beside **BPM**, type 100 and press Enter. Now it is slower. Try 140.
+7. Click **Add Channel**, then **FM Duo**. Close its window and click a few boxes in the new row: a melody sound joins in.
+8. Click **Save in browser**. For a sound file to send to a friend, click **Export**, then **Export WAV**.
+
+## Finding your way around
+
+Click to start the audio. Press Space to play and pause. Enter stops and goes back to the start.
+
+The first time you hear Night Stocker, a song you can change as you like. You can open it again from **Open Project**.
+
+- F6 opens the **Beat Grid**, F5 the **Timeline**, F7 the **Piano Roll**, F8 the **Browser** and F9 the **Mixer**.
+- **Pattern** plays the pattern you are working on. **Song** plays the whole arrangement in the **Timeline**.
+- Double-click a pattern in the **Timeline** for its notes, or an audio clip to fit it to the tempo.
+
+## Working with the keyboard alone
+
+- Tab moves through the screen and Shift + Tab goes back. A ring shows where you are.
+- Enter presses the button you moved to. When no button has been reached with Tab, Enter stops the song, and Space always plays or pauses.
+- Arrow keys turn a focused knob or fader, and move between the choices of a group of buttons.
+- Resizing panels and drawing in the graphs needs a mouse. The values can be typed instead: focus a knob and press Enter.
+
+## Make a sound from nothing
+
+From **Blank Project** choose **Add Channel**, then **Triple Osc**, pick a preset and draw notes. The arrows beside the preset go through its sounds. Then click **Piano Roll**, draw and press Space.
+
+### Drawing notes
+
+- A new note is as long as the last one you drew.
+- **Snap** on **Line** follows the finest grid line at the current zoom, so zoom in for shorter notes. Hold Alt to place notes freely.
+- **Paint** repeats notes and **Chord** puts several at once.
+- Double-click a note to change its start, length, MIDI key, velocity or pan.
+- You can zoom out to 16 bars. Drawing in the dim area on the right makes the pattern longer, up to 256 steps.
+
+### Playing a part of the song
+
+Click or drag anywhere on the ruler of the **Timeline** to play from there. Hold Shift and drag at least a beat to loop a region, or use the region controls. Click the **Loop region on ×** button in the top bar to return to the whole song with Loop still on.
+
+## Steps and notes
+
+A channel uses steps or notes in each pattern.
+
+- With notes, the **Beat Grid** shows a strip with a bar for each note. A thin line marks every four steps. Click the strip to open the **Piano Roll**.
+- Adding a note to a channel with steps turns the steps into notes, and asks first when one would sound different.
+- “Steps + notes” marks a channel of an older song that uses both. Both play. Click those words, or right-click the channel, to convert either way.
+- Drum pads always use notes.
+
+The **Piano Roll** also shows the channel’s steps in the **Beat Grid**, as outlines marked “step”. Select, move, transpose, delete or change their velocity there. The drawn length is how long a step sounds, and a dashed outline has a probability below 100%.
+
+**Convert steps to notes** in the menu **Edit** replaces them with notes you can resize. **Convert notes to steps** goes back when every note fits the grid. A preset that starts at a random phase draws a new phase for a converted note, so its first moment can sound a little different.
+
+Every key of the **Piano Roll** shows its name. Middle C, MIDI note 60, is shown as C5. Some programs call it C3 or C4.
+
+## Drum pads
+
+**Add Channel**, then **Drum pads**. Press **Starter beat** for a ready-made pattern, or draw your own. Adding pads never writes notes.
+
+- Click a pad to play and select it. Right-click only plays it.
+- Drag sounds from **Browser**, **Sounds**, onto a pad. On a filled pad the upper half replaces the sound and the lower half adds a layer.
+- Each pad has its own **Play key**, and the **Piano Roll** shows pad names on those keys.
+- To let a closed hat stop an open hat, give both the same **Cut** and **By** number under **Choke group**.
+- **Output** sends a pad to its own mixer insert. Channel volume, pan and mute still apply to it.
+- **Advanced** holds velocity layers for soft and hard hits, **Random layers** and a volume envelope. With the envelope off a pad plays its whole sound.
+- The arrows change kits, and **Save kit** adds yours to the list in this browser.
+- A ⚠ pad has lost its sound. Drop another one on it, or restore your library backup and reopen the song.
+
+## Sampler
+
+Click **Add Channel**, then **Sampler**, or drag a sound into the **Beat Grid**.
+
+- Changing the speed of a sound also changes its pitch, like a record that turns faster. That goes for **Speed** in the **Sampler** and for **Clip tempo** in the **Timeline**.
+- A **Sampler** can hold a different recording for each range of keys. To try it, add Bowed string · Multi to the **Beat Grid** and open **Multisample zones** to edit the low, high and root MIDI keys. Choose **Apply zones** to save.
+- Layer assignments and sample trim markers stay in the song.
+
+## Triple Osc
+
+You find it in **Essentials**. Three oscillators sound together.
+
+- Click a Shape button of an oscillator, or use the arrow keys.
+- **Mix level** of oscillator 3 is its share of the whole mix. For oscillator 2 it is the share of what 3 leaves, and 1 gets the rest. The bar below shows all three.
+- **Detune** and **Phase offset** are off in the middle. Above the middle they move the right side up or ahead, and below it the left.
+- **AM from osc 3** uses oscillator 3 to pulse the first two, with its **Mix level** setting the depth.
+- **Channel settings**, in the window header, holds the volume envelope, the filter, the cutoff and pitch envelopes, **Mono** and **Slide**. Switch on **Volume envelope** or **Filter** to use them. Older songs and presets open with both on and sound the same.
+
+### Your own shape
+
+**Custom** under Shape replaces the wave of that oscillator with a shape of your own. Pick a built-in one, or load a sound: the whole sound is squeezed into one cycle and repeated at the pitch you play, so you hear its outline as a tone and not the recording. Files that hold a single cycle work best. Silence at the start is skipped, and then only the first part up to the next silence is used. The shape is saved inside the song, so it needs no library backup.
+
+## Hexa Synth
+
+**Add Channel**, **Synths**, **Hexa Synth**. Start from **String ensemble**: **Mod X** on **Main** opens the filter and **Mod Y** adds vibrato. Raise **Voices** under **Unison** for a bigger section and **Detune** for a wider one.
+
+- Six operators each draw a shape from 128 harmonics. Then **Morph**, **Tension**, **Skew**, **Fold**, **Darken** and **Noise** bend it.
+- **Connections** decides what you hear: an operator plays From its column Into the row, the Filter 1 row sends to the filter, and nothing sounds without Out or FX. Point at a knob to see a zero.
+- Each operator has Pan, Volume, Pitch and Phase articulations with an envelope, an LFO and six mappings. Click **Envelope**, **LFO** or a mapping, switch on **Use this curve** and drag its points. Right-click an envelope point to move the S marker.
+
+## FM Duo
+
+Choose **FM Duo** in **Essentials** for bells, keys and bass.
+
+- **Wave** brightens the modulator. **Pass-through** mixes in the modulator.
+- Try the preset **Init** for a bright attack and **Sustain** for a lasting edge.
+- **Velocity sensitivity** gives harder strikes more bite.
+
+## Which instrument settings can move during a song
+
+**Triple Osc** and **FM Duo** both support automation of channel volume and pan. **Triple Osc** can also move **Cutoff** and **Resonance**, and **FM Duo** its **Wave**. A change of another setting is heard from the next note on.
+
+## Layout and themes
+
+- **Layout** lets you stack two panels, place them side by side or use a single panel. Drag the divider, or focus it and press arrow keys. The browser remembers the layout when storage is available.
+- The panel marked **Shortcuts here** gets the keyboard. Click another one, or press Tab until you are in it, to move the mark.
+- With **Pattern** on, press **Loop this pattern** in the **Piano Roll**. The pattern repeats and you hear a change on the next round.
+- **Layout** also has seven themes under **Glow**. A theme changes the colours of Clankbox at once, also while a song plays. It never changes a song or its own colours, and this browser remembers it.
+
+## Mixer and effects
+
+An insert is a strip of the **Mixer** with its own effects.
+
+- Press **FX** on a playing channel, then route it to a free insert if needed. Click an empty slot and search for **Delay**. While its **Sync** is on, **Time** is dimmed and has no effect.
+- If all inserts are busy, share an output from the **Beat Grid**. When you add an effect this way, the Mixer names the other channels on that insert.
+- F9 and an empty effect slot open the studio effects: **Finisher**, **Compressor**, **Gate**, **Studio EQ**, **Limiter**, **Reverb** and **Soft clipper / shaper**. Select an effect to edit it or to load a preset.
+- These effects need a part of the browser called AudioWorklet. If it is missing, or an effect stops, the badge at the bottom of the **Master** panel counts the faults. Click it for the list, which the Mixer and the **Export** panel show too. If AudioWorklet is missing, try clankbox.app, or a newer browser.
+
+### Compressor: make a bass pump with the kick
+
+Open the **Mixer** (F9), select the insert of the bass or pad, add **Compressor** and choose the **Kick sidechain** preset. **Sidechain** picks which insert controls the level. It listens after that insert’s effects and before its fader and mute, so a muted kick still works.
+
+If other sounds share the kick’s insert, a line under the presets names them. Its button moves the kick to a free insert, without the effects of the shared one, and points **Sidechain** there. Choices that would cause feedback are not listed.
+
+### Gate
+
+**Gate** turns a sound down while it stays below **Threshold**. **Closed level** sets how much still passes, and 100% means no gating. Its lamp shows when it is open.
+
+### Finisher: louder and fuller
+
+Select the **Master** in the **Mixer**, add **Finisher** after the other effects and turn up **Amount**. Its modes are **Clean**, **Warm**, **Loud** and **Bright**. 0% changes nothing. Lower **Amount** if the mix sounds flat or distorted.
+
+**Loud** and **Bright** can go over the ceiling of −0.5 dB between two samples of the file. In the test songs **Loud** reached up to +0.5 dB there and **Bright** up to +0.8 dB. A player or a streaming service can distort on such a peak. To stay clear of it, turn the **Master** fader down by 2 dB before you export.
+
+### Studio EQ
+
+Drag a numbered point for frequency and level. Turn the wheel over it for width, right-click it for the band type, Alt-click it to reset and Shift-click it to hear the band alone. The graph shows the actual seven-band response.
+
+### Limiter
+
+**Lookahead** adds 0–10 ms (4 ms to begin with). **Auto makeup** is off to begin with. It is on in instances converted from version 6 songs. With it off, the lower of **Threshold** and **Ceiling** limits the peaks.
+
+### Reverb
+
+Open **Advanced** for **High-cut**, which darkens the tail, and **Diffusion**, which runs from separate echoes to a dense wash.
+
+### Shaper, and what delays do to timing
+
+The 2× mode of the **Soft clipper / shaper** adds 15 frames of delay. The Shaper and the **Limiter** both align dry and wet paths inside the slot. Parallel strips can differ in time.
+
+### Effects from older versions
+
+**Kick ducking**, **Classic compressor** and **Classic limiter** are in **Legacy** and sound the same as before.
+
+## Macro knobs
+
+A macro knob moves several other knobs at once. Right-click a channel in the **Beat Grid**, then **Macro knobs**, **Add macro**, **Map target**.
+
+- Each of four knobs can drive eight destinations.
+- **Min** and **Max** are percentages of knob travel. **Invert** reverses it.
+- Right-click the macro knob to automate it.
+- A continuous destination can be mapped only once across all macros. Loops between macros are not possible.
+- Cloning a channel copies the mappings local to it and leaves shared destinations with the original.
+- Targets that are missing remain saved.
+
+## Timeline automation
+
+Automation moves a knob by itself while the song plays.
+
+Right-click a channel level or pan, the filter of **Triple Osc**, **Advanced Synth** or **Sampler**, **Wave** of **FM Duo**, a mixer fader, pan or send, the master level or a supported effect knob. Choose **Create automation clip** to place one bar in the **Timeline**. The tempo stays the same for the whole song.
+
+- Double-click the clip to edit it. Click to add a point, drag to move it, hold Shift for fine control and right-click to delete it.
+- Select the left point of a line to switch it between **Segment · Linear** and **Segment · Hold**.
+- Where two clips overlap, the one that starts later wins.
+- When you stop, every knob goes back to the value in the song.
+- WAV files of the song and of a region include automation. WAV files of a pattern leave it out.
+- If the target is missing, the clip keeps its points.
+
+## New, open and switch songs
+
+- **New Project** offers **Blank Project** (120 BPM, 4/4) or **Starter Demo** (Night Shift). A blank song has no reverb sends. Click a step in its **Beat Grid** to add your first sound.
+- **Open Project** lists recent saves and the example songs Night Stocker and Night Shift. **Open file** opens a song file, and you can also drop one on the window. Your library stays either way.
+- When you switch, **Save** keeps your changes in this browser first, **Discard** continues without saving and **Cancel** stays in the open song.
+- Recovered work counts as unsaved until you save it. The window behind the name of your song lists earlier unsaved work under **Unsaved work kept for recovery**, until you save or discard it.
+- Finish imports and exports and turn recording off before switching.
+- A saved song that is damaged stays in the list with its name and can be saved to a file. It never hides the others.
+
+## Saving
+
+**Save in browser** (Ctrl+S) keeps the song in this browser on this computer, in a store called IndexedDB. Always open Clankbox the same way, at clankbox.app or from the same downloaded file, or your songs will not be there. Deleting the browser’s site data deletes your songs too.
+
+**Save to file** writes a file you can keep or send. It opens a window to choose the place where the browser has one. Otherwise the download setting of your browser decides where the file goes.
+
+- A song of built-in sounds is always complete as a small JSON file.
+- If the song uses sounds you imported or recorded, choose **Song with sounds**. The `.clankbox` file holds them too and sounds the same on another computer. When someone opens it, the sounds go into their library, and a sound that is already there is not added twice.
+- **Song only** leaves those sounds out. They are silent on another computer.
+- A damaged or incomplete file is refused, and nothing in your song or library changes.
+
+A browser cannot confirm a download. **Save in browser** therefore gets a blue edge with a ring, and the song still counts as unsaved. Library backups work the same way.
+
+**Export library backup**, in the menu of the **Browser**, saves all your sounds at once. When the backup has reached your disk, press **The file arrived** in the notice to record it. Song files that leave the sounds out need this backup.
+
+### Sounds that are missing
+
+A sound that cannot be found by its content is muted, never swapped for another file with the same name. Choose **Replace…** in the message, or later click the name of your song and then **Check sounds**. Deleting a library sound first lists the projects, recovery copies and kits that use it.
+
+## Presets and plugins
+
+**Save preset** stores the settings of an instrument or effect in this browser. Choose a starred preset to recall it. **Plugins**, in the menu of the **Browser**, lists IDs, versions and availability of everything that is built in.
+
+## Sounds and licences
+
+- **Browser**, **Sounds** searches names and tags and filters by licence. Click a sound to hear it, or drag it to a **Sampler**, the **Beat Grid** or the **Timeline**.
+- The 19 own / CC0 starter sounds are generated at 24 kHz.
+- The menu beside a sound renames imports and sets author, source, licence, tags and root note. Choose CC0, CC-BY, own or unknown. If you did not make a sound yourself, note where it is from.
+- Before a WAV, a library backup or a song with sounds is written, Clankbox lists the CC-BY and unknown items for review. Continue or cancel.
+- Royalty-free does not mean that you may pass the sound itself on. Only generated or CC0 sounds may be bundled with Clankbox.
+
+## Playback and export
+
+**Export** starts on **Full song** when the Timeline has clips, and shows the length beside the range.
+
+- A loop region exports its first pass, which plays the same as those bars in the full song.
+- **Export** shows the estimated memory for the WAV. At 512 MB or more, consider shorter loop regions. Firefox may schedule the entire selection before it starts to render.
+- Layers play at note starts. A region that begins midway through a layer note skips that note.
+- Trimming the left half of split audio moves the right half to its new end. Moving either half alone or deleting the left releases the link.
+
+## Knobs, faders and typed values
+
+- **Master** in the top bar is the level of the whole song. It is the same control as the **Master** fader. It reads as a share of full level: a new song starts at 80%. Type 65% or a level such as −6 dB.
+- Click the number of a knob, fader or slider to type a value, or focus the control and press Enter. Type in the displayed unit, such as 1.2k for Hz or −6 dB for level. Enter applies one edit and Escape cancels. A value outside the range becomes the nearest one that is allowed.
+- Drag a knob vertically, or drag a fader along its track. Shift slows dragging. Double-click resets.
+- Wheel up increases and wheel down decreases. Hold Shift for fine steps, or Ctrl or Alt for coarse ones.
+- Frequency-like controls move by ratios. Whole-number controls such as **Hold** round to whole values.
+
+## Undo
+
+Lasting changes to sound settings can be undone. A burst of the wheel is one edit. The history keeps up to 128 edits or 40 MB. Point at the undo count to see how much is used. While you type in a text field, its own editing shortcuts apply.
+
+## Keyboard shortcuts
+
+Help in the app lists all of them.
+
+## Coming from another program
+
+- F4 opens **Keys** and F8 the **Browser** here.
+- Ctrl-drag copies notes and clips. Ctrl+B repeats them to the right.
+- Glide is set per instrument, not per note.
+
+<a id="report"></a>
+## Report a problem
+
+When something goes wrong, open **Help** and choose **Report a problem**. The button is also on the first screen when Clankbox cannot start, and under the name of your song.
+
+1. Write what you did and what you expected. A sentence is enough.
+2. Look at what the file will hold. All of it is shown before you save.
+3. Choose **Save report**. Nothing is sent by itself.
+4. Send it as shown on the website. **Where to send it**, in the same window, opens that place. A screenshot helps.
+
+- In the file: the version of Clankbox, your browser and system, the sound and storage state, the shape of the song in numbers, levels, effects that stopped, the last errors and the last things you pressed.
+- Not in the file: the names of your songs, channels and sounds, your files and folders, and any sound. Your song goes in only if you tick **Include this song**, and then with its names and notes.
+
+## Fonts and logo
+
+The text is set in Figtree and the titles in Bowlby One, both under the SIL Open Font License 1.1. The letters x and s in the titles and the logo are our own, under the MIT licence of Clankbox. The full licence texts are in Help, under Sounds and licences.

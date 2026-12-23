@@ -1,0 +1,131 @@
+import * as limits from '../core/limits.js';
+import {Project,sampleRefs,selectedPattern} from '../core/project.js';
+import {library,projectSamples} from '../storage/library.js';
+import {checkExport,encodeWav,patternMidi,renderAudio,renderSeconds} from '../engine/export.js';
+import {engine} from '../engine/audio-engine.js';
+import {$,btn,el,options} from './dom.js';
+import {historyButtons,waitingForSamples} from './history.js';
+import {fileName,projectBusy,rendering,sessionName,setRendering,switchingProject} from './projects.js';
+import {download,friendly,importing,micSession,safe} from './browser.js';
+import {field,modal} from './controls.js';
+import {playbackIssues} from './status.js';
+import {reviewBefore} from './storage.js';
+import {applyTyping} from './typing.js';
+
+let activeExport=null;
+// Budget the stereo float render, encoded PCM and a second PCM copy for Blob
+// assembly. Sample buffers, browser internals and DSP nodes can add more.
+const exportWarning=limits.EXPORT_WARNING_MIB*limits.MiB,inMB=(bytes,digits=0)=>(bytes/limits.MiB).toFixed(digits)+' MB';
+function exportMemory(frames,bits){
+ const bytes=Math.ceil(frames*(8+2*bits/4)/limits.MiB)*limits.MiB;
+ return {bytes,warn:bytes>=exportWarning};
+}
+function exportPanel(){
+ applyTyping();
+ const box=modal('Export audio & MIDI'),scope=field(box,'Range',el('select')),depth=field(box,'Stereo WAV',el('select'));
+ options(scope,[['song','Full song'],['region','Loop region'],['pattern',selectedPattern().name]],Project.playlist.clips.length?'song':'pattern');
+ const span=el('output');span.id='exportLength';scope.before(span);
+ options(depth,[[24,'24-bit PCM'],[16,'16-bit PCM']],24);
+ const tail=field(box,'Extra time for tails',el('select'));
+ options(tail,[[0,'None'],[1,'1 second'],[3,'3 seconds'],[6,'6 seconds'],[12,'12 seconds']],0);
+ const details=el('p','infoLine'),status=el('p','infoLine'),bar=el('progress');
+ bar.style.width='100%';bar.max=1;bar.value=0;bar.hidden=true;bar.setAttribute('aria-label','WAV export progress');
+ const memory=el('p','infoLine');
+ memory.id='exportMemory';memory.setAttribute('aria-live','polite');
+ const continuous=typeof OfflineAudioContext.prototype.suspend!=='function'||typeof OfflineAudioContext.prototype.resume!=='function';
+ function info(){
+  const range=renderSeconds(scope.value),duration=range+Number(tail.value),tenths=Math.round(duration*10);
+  span.textContent=Math.floor(tenths/600)+' min '+tenths%600/10+' s';
+  const {bytes,warn}=exportMemory(Math.round(duration*engine.ctx.sampleRate),Number(depth.value));
+  memory.className=warn?'warning':'infoLine';
+  memory.textContent='Estimated audio buffers · '+inMB(bytes)+', plus samples and effects.'+
+   (continuous?' This browser renders continuously and schedules the entire selection in memory.':'')+
+   (warn?' High memory use (≥ '+inMB(exportWarning)+'). The tab may run out of memory. Export shorter loop regions.':'');
+  details.textContent=engine.ctx.sampleRate+' Hz · '+inMB(duration*engine.ctx.sampleRate*Number(depth.value)/4,1);
+ }
+ for(const input of [scope,depth,tail])input.onchange=info;
+ info();box.append(details,memory);
+ const missing=[...sampleRefs(Project)].filter(id=>!library.cache.get(id)?.normal);
+ if(missing.length)box.append(el('p','warning','Missing audio will be silent • '+missing.map(id=>Project.samples.find(s=>s.id===id)?.name||id).join(', ')));
+ const faults=playbackIssues();if(faults)box.append(faults);
+ box.append(el('p','infoLine','WAV includes the mixer, sends and master effects. MIDI contains the selected pattern’s steps and notes, including muted parts. It leaves out audio and effects.'),bar,status);
+ const clock=el('p','infoLine');
+ clock.hidden=true;box.append(clock);
+ const strip=el('div');strip.id='cancelStrip';strip.hidden=true;strip.setAttribute('role','alert');
+ const keep=btn('Keep rendering','Continue the current export',()=>{strip.hidden=true;cancel.focus();});
+ const discard=btn('Discard export','Cancel export and close the panel',()=>{activeExport?.abort();$('dialog').close();},'danger');
+ strip.append(el('span','grow','Discard unfinished audio?'),keep,discard);box.append(strip);
+ const cancel=btn('Cancel','Cancel this export and discard its audio',()=>activeExport?.abort(),'danger');
+ cancel.id='cancelExport';cancel.hidden=true;cancel.disabled=true;
+ const midi=btn('Pattern MIDI','Download '+selectedPattern().name+' as MIDI',safe(()=>{
+  download(patternMidi(),fileName(sessionName+' - '+selectedPattern().name)+'.mid');
+ }));
+ const wav=btn('Export WAV','Render and download the mix',safe(async()=>{
+  if(rendering||projectBusy||waitingForSamples||importing||micSession)throw new Error('Finish the current operation before exporting.');
+  const controls=[midi,wav,scope,depth,tail];
+  const controller=new AbortController(),job={signal:controller.signal,bits:Number(depth.value),parts:[]};
+  const start=performance.now();
+  const stamp=seconds=>Math.floor(seconds/60)+'m '+String(Math.floor(seconds%60)).padStart(2,'0')+'s';
+  const tick=()=>{
+   const elapsed=(performance.now()-start)/1000;
+   const eta=elapsed*(1-bar.value)/Math.max(.001,bar.value);
+   clock.textContent='Elapsed '+stamp(elapsed)+' · '+(bar.value>=.03&&elapsed>.25?'Estimated remaining '+stamp(Math.ceil(eta)):'Estimating time remaining…');
+  };
+  const progress=(amount,label)=>{
+   bar.value=amount;status.textContent=label+' · '+Math.floor(100*amount)+'%';tick();
+  };
+  const timer=setInterval(tick,250);
+  try{
+   engine.halt();setRendering(true);activeExport=controller;
+   bar.hidden=clock.hidden=cancel.hidden=cancel.disabled=false;
+   for(const c of controls)c.disabled=true;
+   const audio=await renderAudio(scope.value,Number(tail.value),progress,job);
+   checkExport(job);
+   const blob=await encodeWav(audio,job.bits,progress,job);
+   checkExport(job);
+   const label=scope.value==='pattern'?selectedPattern().name:scope.value;
+   if(!$('dialog').open)controller.abort();checkExport(job);
+   download(blob,fileName(sessionName+' - '+label)+'.wav');
+   progress(1,'WAV ready');
+  }catch(error){
+   bar.hidden=true;status.textContent=job.signal.aborted?'Export cancelled. No file was saved.':'Export failed. '+friendly(error)+
+    (error.name==='PartStopped'?' No file was saved. Replace that part or reload the page, then export again.':' Try a shorter loop region.');
+  }finally{
+   clearInterval(timer);job.parts.length=0;
+   clock.textContent='Elapsed '+stamp((performance.now()-start)/1000);
+   strip.hidden=cancel.hidden=cancel.disabled=true;
+   setRendering(false);activeExport=null;
+   for(const c of controls)c.disabled=false;
+   historyButtons();
+  }
+ }),'primary','download');
+ for(const button of [midi,wav]){
+  const proceed=button.onclick;
+  button.onclick=()=>reviewBefore(projectSamples(Project),proceed);
+ }
+ $('dialogFoot').append(cancel,midi,wav);
+}
+function closePanel(){
+ if(switchingProject)return;
+ if(!activeExport){$('dialog').close();return;}
+ const strip=$('cancelStrip');
+ if(!strip){activeExport.abort();$('dialog').close();return;}
+ strip.hidden=false;strip.querySelector('button').focus();
+}
+
+function installExport(){
+ $('dialog').addEventListener('cancel',e=>{
+  if(switchingProject){e.preventDefault();return;}
+  if(!activeExport)return;
+  e.preventDefault();
+  const strip=$('cancelStrip');
+  if(strip&&!strip.hidden){strip.hidden=true;$('cancelExport').focus();}
+  else closePanel();
+ });
+ $('dialog').addEventListener('close',()=>{
+  if(!$('dialog').open)activeExport?.abort();
+ });
+ $('exportNow').onclick=exportPanel;
+}
+
+export {activeExport,closePanel,exportPanel,installExport};

@@ -1,0 +1,207 @@
+import {workletCode} from '../src/engine/worklet-source.js';
+import {createHash} from 'node:crypto';
+import {runInNewContext} from 'node:vm';
+import {readFileSync} from 'node:fs';
+import {strict as assert} from 'node:assert';
+import {rawRow} from './raw.mjs';
+import {hexaDefaults,hexaInstrument} from '../src/core/hexa.js';
+import {hexaVoiceOptions} from '../src/core/hexa-voice.js';
+import {compareTrace,compareTraces,mixedSong,readTraces} from './trace.mjs';
+import {pluginAudio} from '../src/plugins/find.js';
+
+export const fixtures=()=>Object.fromEntries([8,9,10,11,12,13,16,'16-eq',17,'17-effects',18,19,'19-1','19-2'].map(i=>['phase'+i,JSON.parse(readFileSync('test/fixtures/phase'+i+'.json'))]).concat([['night-stocker',JSON.parse(readFileSync('src/songs/Night Stocker.json'))]]));
+// One song of every format before v9. No build that wrote format 1 is left, so
+// that one is reconstructed: format 2 without what the first migration adds,
+// and with the spare steps that builds of its time kept after a short pattern.
+export function oldSongs(){
+ const f=fixtures(),one=structuredClone(f.phase8);delete one.samples;Object.assign(one,{format:'Pulse Studio',version:1,name:'Format 1, reconstructed'});
+ for(const p of one.project.patterns)for(const list of Object.values(p.tracks))while(list.length<64)list.push({on:true,velocity:1,pitch:0,chance:1});
+ for(const c of one.project.playlist.clips)if(c.type==='audio'){delete c.syncTempo;delete c.sourceBpm;}
+ return {'v1 phase8':one,...Object.fromEntries(Object.entries({2:'phase8',3:'phase9',4:'phase10',5:'phase11',6:'phase12',7:'phase13',8:'phase16'}).map(([v,id])=>['v'+v+' '+id,f[id]]))};
+}
+export async function renderSongs({base,loadDocument,projectDocument,renderAudio,traced,ready},docs,extra={},starter=true,older={}){
+ if(!ready)throw Error('AudioWorklet required');
+ const traces={};
+ async function render(doc,id){
+  await loadDocument(doc);
+  const {result:buffer,rows}=await traced(()=>renderAudio('song',.5));
+  if(id)traces[id]=rows;
+  if(buffer.sampleRate!==48000)throw Error('Browser golden comparison requires a 48 kHz context');
+  const data=new Float32Array(buffer.length*2);
+  for(let c=0;c<2;c++)data.set(buffer.getChannelData(c),c*buffer.length);
+  const digest=await crypto.subtle.digest('SHA-256',data);
+  let peak=0,sum=0;
+  for(const x of data){peak=Math.max(peak,Math.abs(x));sum+=x*x;}
+  if(!(peak>0&&Number.isFinite(sum)))throw Error('Invalid render');
+  return {frames:buffer.length,peak,rms:Math.sqrt(sum/data.length),
+   sha256:Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')};
+ }
+ const songs={};
+ for(const [id,doc] of Object.entries(starter?{...docs,starter:base}:docs))songs[id]=await render(doc,id);
+ // Traced only. These have no audio reference.
+ for(const [id,doc] of Object.entries(extra))await render(doc,id);
+ // Older formats: open, save as v9, open that, and hear the same.
+ for(const [id,doc] of Object.entries(older)){
+  const name=id.split(' ').at(-1),first=await render(doc,id),saved=projectDocument();
+  if(saved.version!==9||saved.madeBy!=='format '+doc.version)throw Error(id+' is saved as '+saved.version+', made by '+saved.madeBy);
+  const again=await render(JSON.parse(JSON.stringify(saved)),id+' v9');
+  for(const key of ['frames','peak','rms'])if(Math.abs(again[key]-first[key])>1e-6)throw Error(id+' sounds different as v9: '+key+' '+first[key]+' → '+again[key]);
+  if(JSON.stringify(traces[id])!==JSON.stringify(traces[id+' v9']))throw Error(id+' plays other notes as v9');
+  songs[id]={...first,like:name};
+ }
+ if(!starter)return {songs,traces};
+ const altered=structuredClone(base);altered.project.master.volume*=.5;
+ const control=await render(altered);
+ if(control.sha256===songs.starter.sha256||control.rms>=.95*songs.starter.rms)throw Error('Golden failed to detect halved master level');
+ return {songs,control,traces};
+}
+// The Triple Osc generator needs rows and a note instead of an input signal.
+const rawRuns=['Sine','Triangle','Square','Saw','Rounded saw','Noise'].map(shape=>
+ ['clankerstudio-raw '+shape,{rows:[rawRow({shape,weight:1,cents:9,offset:90,pan:-.3,start:.37})]}]);
+// Hexa Synth voices play notes, so they run apart from the effects. The second
+// patch covers feedback, ring modulation, Random, unison and every filter stage.
+const hexaFm=()=>{
+ const c={...hexaDefaults(),uniOrd:5,random:'On',f1Type:'Band pass',f1Bw:'x3',f1Res:.6,fxOrd:3};
+ c.fm=c.fm.slice();c.fm[0]=.4;c.fm[1]=.3;c.rm=c.rm.slice();c.rm[2]=.5;c.op2Ratio=2.01;c.op3Ratio=.5;c.op2Sh=.8;
+ c.send=[1,0,0,0,0,0];c.mout=[.3,0,0,0,0,0,1];c.mfx=[0,0,0,0,0,0,.5];
+ c.op1ArtPitch={...c.op1ArtPitch,rand:{on:true,y:[-.2,-.1,0,.1,.2]}};return c;
+};
+const hexaRuns=[['clankerstudio-hexa strings',{...hexaDefaults(),...structuredClone(hexaInstrument.factoryPresets['String ensemble'])},60],['clankerstudio-hexa fm',hexaFm(),45]];
+rawRuns.push(['clankerstudio-raw AM',{am:true,rows:[rawRow({weight:.6}),rawRow({shape:'Square',weight:.4,tune:12.07,invert:true}),rawRow({shape:'Sine',weight:.8,tune:-12})]}]);
+export function renderWorklets(code){
+ const rate=48000,frames=32768,output={},classes=new Map();
+ class Host{
+  constructor(){this.messages=[];this.port={postMessage:data=>this.messages.push(data)};}
+ }
+ const scope={sampleRate:rate,currentTime:0,AudioWorkletProcessor:Host,registerProcessor:(name,ctor)=>classes.set(name,ctor)};
+ runInNewContext(code,scope);
+ const stereo=()=>[new Float32Array(128),new Float32Array(128)];
+ // Same input, other settings. These cover the modes that defaults leave off.
+ // The Gate case also keeps a quiet tone after the loud half, to hear it closed.
+ const raw=classes.get('clankerstudio-raw');
+ const hexa=classes.get('clankerstudio-hexa');
+ // The census of the checks counts processors and makes no sound.
+ const runs=[...classes].filter(([id,Ctor])=>Ctor!==raw&&Ctor!==hexa&&!id.endsWith('-test-census')).map(([id,Ctor])=>[id,id,Ctor,{},0]);
+ for(const [name,id,edits,rest=0] of [
+  ['clankerstudio-eq7 types','clankerstudio-eq7',{b0Type:3,b0Slope:1,b1Type:4,b2Type:2,b3Type:2,b3Slope:1,b4Type:1,b5Type:0,b6Type:1,b6Slope:1}],
+  ['clankerstudio-eq7 solo','clankerstudio-eq7',{b1Gain:6,solo:4}],
+  ['clankerstudio-compressor2 keyed','clankerstudio-compressor2',{sidechain:1,threshold:-40,ratio:12,knee:2,mainDelay:96}],
+  ['clankerstudio-hall dense','clankerstudio-hall',{diffusion:.9,highcut:3000}],
+  ['clankerstudio-hall sparse','clankerstudio-hall',{diffusion:.1}],
+  ['clankerstudio-finisher loud','clankerstudio-finisher',{amount:1,mode:2}],
+  ['clankerstudio-gate half','clankerstudio-gate',{threshold:-12,release:20,closed:.5},.1]
+ ])runs.push([name,id,classes.get(id),edits,rest]);
+ for(const [name,id,Ctor,edits,rest] of runs){
+  const processor=new Ctor({processorOptions:{bits:24,frames}});
+  // The recorder of the live checks is told at which frame of the audio clock to start.
+  // The other references were made without a clock, and Hexa Synth reads it.
+  const clocked=id.endsWith('-test-capture');delete scope.currentFrame;
+  if(clocked){scope.currentFrame=0;processor.port.onmessage({data:0});}
+  const hash=createHash('sha256'),params={};
+  const values={b3Gain:8,mix:.35,threshold:-10,drive:15};
+  for(const p of Ctor.parameterDescriptors||[])params[p.name]=Float32Array.of(edits[p.name]??values[p.name]??p.defaultValue);
+  let peak=0,sum=0,seed=239;
+  for(let frame=0;frame<frames;frame+=128){
+   const input=stereo(),second=stereo(),outputs=[stereo(),stereo()];
+   for(let i=0;i<128;i++){
+    const t=frame+i;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    if(t<frames/2){
+     input[0][i]=.78*Math.sin(2*Math.PI*997*t/rate)+.2*(seed/2**31-1);
+     input[1][i]=t%1024===0?1.6:.3*Math.cos(2*Math.PI*433*t/rate);
+    }
+    else if(rest)input[0][i]=input[1][i]=rest*Math.sin(2*Math.PI*433*t/rate);
+    second[0][i]=second[1][i]=t<128?1:-.2;
+   }
+   if(clocked)scope.currentFrame=frame;
+   processor.process([input,second],outputs,params);
+   const blocks=id.endsWith('-test-capture')?processor.messages.splice(0):outputs[0];
+   // Capture reports its render quantum once. Verify that control message
+   // separately so the original hash still covers every audio byte.
+   if(id.endsWith('-test-capture')&&frame===0){
+    const ready=blocks.shift();
+    assert(ready?.ready===true&&ready.frames===128,'capture handshake');
+   }
+   if(id.endsWith('-pcm'))blocks.push(...processor.messages.splice(0));
+   if(['clankerstudio-limiter2','clankerstudio-shape','clankerstudio-compressor2','clankerstudio-gate','clankerstudio-finisher'].includes(id))blocks.push(...outputs[1]);
+   for(const block of blocks){
+    hash.update(block);
+    if(block.BYTES_PER_ELEMENT===4)for(const x of block){sum+=x*x;peak=Math.max(peak,Math.abs(x));}
+   }
+  }
+  assert(peak>0&&Number.isFinite(sum),id);
+  output[name]={frames,peak,sha256:hash.digest('hex')};
+ }
+ delete scope.currentFrame;
+ for(const [name,processorOptions] of rawRuns){
+  const processor=new raw({processorOptions}),hash=createHash('sha256');let peak=0;
+  for(let frame=0;frame<frames;frame+=128){
+   const out=stereo(),gate=Float32Array.from({length:128},(_,i)=>frame+i>=100&&frame+i<30000?1:0);
+   const detune=Float32Array.from({length:128},(_,i)=>Math.max(0,1200-(frame+i)/4));
+   processor.process([[gate]],[out],{frequency:Float32Array.of(997),detune});
+   for(const block of out){hash.update(block);for(const x of block)peak=Math.max(peak,Math.abs(x));}
+  }
+  assert(peak>.1&&Number.isFinite(peak),name);output[name]={frames,peak,sha256:hash.digest('hex')};
+ }
+ for(const [name,c,note] of hexaRuns){
+  const hz=440*2**((note-69)/12),processor=new hexa({processorOptions:hexaVoiceOptions(c,note,.8,1234,rate,hz)}),hash=createHash('sha256');let peak=0;
+  const params={frequency:Float32Array.of(hz),detune:Float32Array.of(0)};
+  for(const p of hexa.parameterDescriptors)params[p.name]??=Float32Array.of(c[p.name]);
+  for(let frame=0;frame<frames;frame+=128){
+   const out=stereo(),gate=Float32Array.from({length:128},(_,i)=>frame+i>=100&&frame+i<24000?1:0);
+   processor.process([gate.some(Boolean)?[gate]:[]],[out],params);
+   for(const block of out){hash.update(block);for(const x of block)peak=Math.max(peak,Math.abs(x));}
+  }
+  assert(peak>.01&&Number.isFinite(peak),name);output[name]={frames,peak,sha256:hash.digest('hex')};
+ }
+ assert(classes.size>=13);
+ return output;
+}
+
+export function compareSongs(songs,expected){
+ assert.deepEqual(Object.keys(songs),Object.keys(expected.songs));
+ for(const [id,s] of Object.entries(songs)){
+  const ref=expected.songs[id];
+  assert.equal(s.frames,ref.frames,id);
+  for(const key of ['peak','rms']){
+   const delta=s[key]-ref[key];
+   console.log(id,key,'delta',delta);
+   assert(Math.abs(delta)<=expected.tolerance[key],id+' '+key+' outside tolerance');
+  }
+ }
+}
+// Every song renders on its own, so the pages share them out. The comparison
+// then sees all of them at once, in the order of the reference file.
+export async function compareGolden(pages){
+ const expected=JSON.parse(readFileSync('test/golden.json'));
+ const old=oldSongs(),docs=fixtures(),order=[...Object.keys(docs),'starter'],last=pages.length-1;
+ const parts=await Promise.all(pages.map((page,i)=>{
+  const share=Object.fromEntries(Object.entries(docs).filter((_,n)=>n%last===i));
+  return page.evaluate('('+renderSongs+')(window.goldenHost,'+[share,i===last?mixedSong():{},i===last,Object.fromEntries(Object.entries(old).filter((_,n)=>n%pages.length===i))].map(x=>JSON.stringify(x))+')');
+ }));
+ const all=Object.assign({},...parts.map(p=>p.songs)),traces=Object.assign({},...parts.map(p=>p.traces)),{control}=parts[last];
+ const songs=Object.fromEntries(order.map(id=>[id,all[id]]));
+ // Formats 2 to 8 are among the songs above and have their references. Format 1
+ // came from the format 2 song, so it has to match that one.
+ const {columns,songs:known}=readTraces();
+ for(const id of Object.keys(old)){
+  const like=all[id].like,ref=expected.songs[like];compareTrace(id,traces[id],known[like],columns);
+  for(const key of ['peak','rms'])assert(Math.abs(all[id][key]-ref[key])<=expected.tolerance[key],id+' '+key+' outside tolerance');
+  delete traces[id];delete traces[id+' v9'];
+ }
+ compareSongs(songs,expected);compareTraces(traces);
+ console.log('Older formats: one song each of 1 to 8 opened, matched its trace, was saved as format 9 and sounds the same.');
+ assert(Math.abs(control.rms-expected.songs.starter.rms)>expected.tolerance.rms);
+ console.log('Golden renders: '+Object.keys(songs).length+' songs and negative control passed.');
+}
+export function compareWorklets(){
+ const expected=JSON.parse(readFileSync('test/golden.json'));
+ const code=workletCode(readFileSync('src/engine/processors.worklet.js','utf8'),pluginAudio())+readFileSync('src/checks/capture.worklet.js','utf8');
+ const made=renderWorklets(code);
+ // A new plugin has no reference yet. Name it, and hold every known one.
+ for(const id of Object.keys(made).filter(id=>!expected.worklets[id])){
+  console.log('No reference yet for '+id+': '+JSON.stringify(made[id]));delete made[id];
+ }
+ assert.deepEqual(made,expected.worklets);
+ console.log('Golden worklets: '+Object.keys(expected.worklets).length+' exact hashes passed.');
+}

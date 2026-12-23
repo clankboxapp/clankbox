@@ -1,0 +1,102 @@
+import bowlbyLicence from '../brand/Bowlby-One-OFL.txt';
+import figtreeLicence from '../brand/Figtree-OFL.txt';
+import {build} from '../core/format.js';
+import {$,btn,el} from './dom.js';
+import {openGuide} from './guide.js';
+import {modal} from './controls.js';
+import {showReport} from './problems.js';
+
+// Help holds the basics, in at most 600 words. Everything deeper is in docs/GUIDE.md,
+// from which the guide on the website is made.
+const shortcuts=[
+ ['Start audio from the welcome screen','Enter · Space also plays'],
+ ['Save in this browser','Ctrl / Cmd + S'],
+ ['Undo','Ctrl / Cmd + Z'],['Redo','Ctrl / Cmd + Y or Ctrl / Cmd + Shift + Z'],
+ ['Play or pause','Space'],['Stop and rewind','Enter'],['Press the button you moved to','Tab, then Enter'],['Arm recording','R'],
+ ['Toggle loop','L'],['Metronome','M'],['Play channels','1–8'],
+ ['Keyboard and MIDI','F4'],['Timeline','F5'],['Beat Grid','F6'],
+ ['Piano Roll','F7'],['Browser','F8'],['Mixer','F9'],
+ ['Step graph','Shift + G'],['Channel settings','I'],['Delete channel','Delete'],
+ ['Play selected instrument','A W S E D F T G Y H U J K'],
+ ['Lower or raise keyboard octave','Z / X'],['Play focused on-screen key','Enter'],
+ ['Zoom horizontally','+ or = / −'],
+ ['Select all, copy, paste notes or clips','Ctrl / Cmd + A, C, V'],
+ ['Duplicate notes or clips','Ctrl / Cmd + drag'],['Duplicate clips','Ctrl / Cmd + D'],
+ ['Repeat notes or clips to the right','Ctrl / Cmd + B'],
+ ['Toggle selection','Shift + click'],['Delete notes, clips or mixer effect','Delete / Backspace'],
+ ['Transpose notes by semitone','↑ / ↓'],['Transpose by octave','Shift + ↑ / ↓'],
+ ['Quantize notes','Q'],['Set loop region','Shift + drag ruler'],
+ ['Type control value','Click its number, or Enter'],['Apply / cancel typed value','Enter / Escape'],
+ ['Bypass Piano Roll snap','Hold Alt'],['Note properties','Double-click note'],
+ ['Erase steps, notes or clips','Right-click / drag'],['Reset graph value','Right-click'],
+ ['Adjust value','Wheel ↑ / ↓'],['Fine / coarse wheel','Shift / Ctrl or Alt + wheel'],
+ ['Fine drag / reset','Shift + drag / double-click'],
+ ['Adjust focused knob or fader','Arrow keys · Home / End for limits'],
+ ['Linear arrows, ten steps','Shift + arrow'],
+ ['Log arrows, fine / coarse','Shift / Ctrl or Alt + arrow'],
+ ['Scroll across canvas','Shift + wheel'],['Zoom canvas','Ctrl + wheel'],
+ ['Apply or revert BPM','Enter / Esc'],['Close menu or dialog','Esc'],
+ ['Show export cancellation choices','Esc during export'],['Return to export','Esc again'],
+ ['Help and shortcuts','?']
+];
+
+// Steps for someone who has never made a beat. ship.mjs follows them on the shipped page.
+const firstBeat=[
+ 'Click {New Project} at the top left, then {Blank Project}. The {Beat Grid} shows one row for each drum, with 16 boxes. If you don’t see it, press F6.',
+ 'In the row {Kick}, click the boxes 1, 5, 9 and 13. That is the pulse.',
+ 'In the row {Clap}, click the boxes 5 and 13.',
+ 'In the row {Closed Hat}, click every second box: 1, 3, 5 and so on.',
+ 'Press Space. Your beat plays round and round. Click more boxes while it plays, and right-click a box to clear it.',
+ 'Click the big number beside {BPM}, type 100 and press Enter. Now it is slower. Try 140.',
+ 'Click {Add Channel}, then {FM Duo}. Close its window and click a few boxes in the new row: a melody sound joins in.',
+ 'Click {Save in browser}. For a sound file to send to a friend, click {Export}, then {Export WAV}.'
+];
+// {Name} marks what is written on the screen. test/help.test.js looks for each of them there.
+function say(text,tag='p',css='infoLine'){
+ const line=el(tag,css);line.append(...text.split(/\{([^}]+)\}/).map((part,i)=>i%2?el('b','',part):part));return line;
+}
+const screens=[
+ '{Browser} holds the sounds you can use, built in and your own.',
+ '{Beat Grid} is where you make a pattern, one row for each sound.',
+ '{Piano Roll} is where you draw melodies and chords.',
+ '{Timeline} puts patterns one after another, so that they become a song.',
+ '{Mixer} sets how loud each sound is and adds effects.'
+];
+const saving=[
+ 'Clankbox keeps a copy of unsaved work in this browser about every half minute, to bring it back after a crash. That is a safety net. Your song is saved only when you click {Save in browser}.',
+ 'Saved songs stay in this browser on this computer. Deleting the browser’s site data deletes them too. For the songs you care about, click the name of your song, then {Save to file}.',
+ 'If a song uses sounds you recorded or imported, choose {Song with sounds}. Then it plays on another computer too.',
+ 'For a sound file, click {Export}, then {Export WAV}.'
+];
+const silent=[
+ 'Is something playing? Press Space. {Pattern} plays only the pattern you see, {Song} plays the {Timeline}.',
+ 'Is it turned down? Look at {Master} at the top, at the volume of your computer and at the browser tab, which can be muted.',
+ 'Is a channel muted? A lit {M} silences a row. A lit {S} silences all the others.',
+ 'Do the bars in the {Master} panel move, but you hear nothing? Then the sound goes to other speakers. Check the sound output of your computer.'
+];
+function list(lines,tag='ul'){
+ const box=el(tag,'helpList');for(const line of lines)box.append(say(line,'li',''));return box;
+}
+function fold(title,...parts){
+ const box=el('details');box.append(el('summary','',title),...parts);return box;
+}
+const licence=(title,text)=>fold(title,el('div','licence',text));
+function installHelp(){
+ $('help').onclick=()=>{
+  const box=modal('Clankbox help'),more=el('div','helpMore');
+  more.append(btn('Full guide','Open the full guide in a new tab',()=>openGuide()),el('span','grow','The full guide needs the internet.'),
+   btn('Report a problem','Save a report about what went wrong',showReport));
+  box.append(more,el('h3','','Your first beat'),list(firstBeat,'ol'),
+   el('h3','','What each screen is for'),list(screens),
+   el('h3','','Save and export'),list(saving),
+   el('h3','','No sound?'),list(silent),
+   fold('Keyboard shortcuts',...shortcuts.map(([name,key])=>{const row=el('div','line');row.append(el('span','grow',name),el('kbd','',key));return row;})),
+   fold('Sounds and licences',
+    say('The built-in sounds are our own and free to use (CC0). Music you make with them is yours. If you add a sound you did not make, keep its author and licence with it. Royalty-free does not mean that you may pass the sound itself on.'),
+    say('The text is set in Figtree and the titles in Bowlby One, both under the SIL Open Font License 1.1. The letters x and s in the titles and the logo are our own, under the MIT licence of Clankbox.'),
+    licence('Licence of Figtree',figtreeLicence),licence('Licence of Bowlby One',bowlbyLicence)),
+   el('p','infoLine','This is Clankbox '+build+'.'));
+ };
+}
+
+export {installHelp};

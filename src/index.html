@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="{{NIGHT}}">
+<link rel="icon" type="image/svg+xml" href="{{PAGE_ICON}}">
+<title>Clankbox • Night Shift</title>
+<style>
+/* CLANKBOX_STYLE */
+</style>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('clankerstudio.dock.theme')??''}catch{}</script>
+</head>
+<body>
+<div id="studio">
+<header class="topbar">
+ <div class="brand">{{LOGO}}<span class="logoName">Clankbox</span></div>
+ <div class="sep"></div><div class="group">
+  <button id="newProject" data-icon="plus" title="Start a blank project or load the starter demo">New Project</button>
+  <button id="openProject" data-icon="folder" title="Open a saved song or a song file">Open Project</button>
+  <button id="projects" data-icon="tools" title="Projects and song files"><span id="projectName">Night Shift</span></button>
+  <button id="saveNow" data-icon="save" title="Save in this browser on this device (Ctrl+S)">Save in browser</button>
+  <button id="saveFile" data-icon="download" title="Save the song as a file, with its own sounds if it has any">Save to file</button>
+  <button id="exportNow" data-icon="sampler" title="Export WAV or MIDI">Export</button>
+ </div>
+ <div class="group historyTools"><button class="icon" data-history="Undo" data-icon="undo" disabled></button><span id="historyCount">0</span><button class="icon" data-history="Redo" data-icon="redo" disabled></button></div>
+ <div class="grow"></div>
+ <div id="micPanel" class="flex" hidden><span id="micTime" role="status"></span><button id="micStop" class="flat icon" data-icon="stop" title="Stop and save microphone recording" aria-label="Finish recording"></button><button id="micDiscard" class="flat icon" data-icon="close" title="Discard recording" aria-label="Discard recording"></button></div>
+ <nav class="tabs">
+  <button id="layoutSwitch" title="Layout · Choose one or two docked panels" aria-label="Layout" data-icon="layout">Layout</button>
+  <button id="viewBrowser" title="Toggle the sound browser (F8)" data-icon="library">Browser <kbd>F8</kbd></button>
+  <button class="always" id="viewPlaylist" title="Timeline (F5)" aria-label="Timeline" data-icon="playlist">Timeline <kbd>F5</kbd></button>
+  <button class="always" id="viewRack" title="Show the Beat Grid (F6)" data-icon="rack">Beat Grid <kbd>F6</kbd></button>
+  <button class="always" id="viewRoll" title="Piano Roll (F7)" data-icon="piano">Piano Roll <kbd>F7</kbd></button>
+  <button class="always" id="viewMixer" title="Toggle mixer and effects (F9)" data-icon="levels">Mixer <kbd>F9</kbd></button>
+  <button id="viewLive" title="Live keyboard, MIDI and recording options (F4)" data-icon="keyboard">Keys <kbd>F4</kbd></button>
+  <button id="viewMaster" title="Toggle the master strip" data-icon="speaker">Master</button>
+ </nav>
+ <div class="sep"></div><button class="flat" id="help" title="Clankbox help and keyboard shortcuts (?)" aria-label="Help and shortcuts">Help</button>
+</header>
+<div id="storageNotice" role="status" hidden></div>
+<section class="toolbar" aria-label="Transport">
+ <div class="segment" id="mode"><button id="pat" title="Play the selected pattern">Pattern</button><button id="song" title="Play the song sequence">Song</button></div>
+ <div class="group transport">
+  <button id="play" title="Play or resume (Space)" data-icon="play" aria-label="Play">Play</button>
+  <button id="pause" title="Pause and keep position (Space)" data-icon="pause" aria-label="Pause"></button>
+  <button id="stop" title="Stop and rewind (Enter)" data-icon="stop" aria-label="Stop"></button>
+  <button id="record" title="Arm live recording (R). Open Keys for MIDI and count-in." data-icon="record" aria-label="Record"><span class="said">Recording</span></button>
+ </div>
+ <div class="group">
+  <button id="loop" data-icon="loop" title="Loop pattern or song (L)" aria-label="Loop"></button>
+  <button id="clearRegion" hidden title="Play the whole song again. Keep Loop on.">Loop region on ×</button>
+  <button id="metro" data-icon="metro" title="Metronome (M)" aria-label="Metronome"></button>
+  <div id="metroLevel"></div>
+ </div>
+ <div class="sep"></div>
+ <div class="flex">
+  <div class="lcd"><input type="number" id="tempo" min="{{TEMPO_MIN}}" max="{{TEMPO_MAX}}" step="1" aria-label="Tempo" title="Type, drag or scroll for tempo · Shift fine · Ctrl/Alt coarse scroll"><span id="bpmLabel" class="caps" title="Drag or scroll to change tempo">BPM</span></div>
+  <button id="tap" title="Tap in time to set tempo">Tap</button>
+ </div>
+ <select id="signature" title="Time signature. Each step remains a sixteenth note" aria-label="Time signature"></select>
+ <div id="swing" class="control barControl"></div>
+ <div id="masterLevel" class="control barControl"></div>
+ <button id="faults" class="flat" title="Something is not playing as set. Click for the list" hidden></button>
+ <div class="grow"></div>
+ <div id="position" class="lcd" title="Bar, beat and sixteenth within the beat"><div id="time">001:01:01</div><span id="timeLabel" class="small">bar : beat : step</span></div>
+</section>
+<main id="layout">
+ <section id="mixer" class="panel" hidden>
+  <div class="heading">
+   <h2><span data-icon="levels"></span>Mixer</h2><div class="sep"></div>
+   <div id="mixJump" class="segment">
+    <button data-track="0" title="Show master">Master</button>
+    <button data-track="1" title="Jump to Insert 1">1 to 8</button>
+    <button data-track="9" title="Jump to Insert 9">9 to {{LAST_INSERT}}</button>
+    <button data-track="{{FIRST_RETURN}}" title="Jump to the four send returns">Sends</button>
+   </div>
+   <span class="grow"></span><span id="mixHelp">Peak and RMS. Select a strip to edit effects</span>
+   <button id="resetHolds" title="Reset all peak holds" data-icon="reset">Peaks</button>
+   <button id="closeMixer" class="icon flat" title="Close mixer" aria-label="Close mixer" data-icon="close"></button>
+  </div>
+  <div id="mixBody">
+   <div id="mixBank"><div id="mixMaster"></div><div id="mixScroll" title="Scroll horizontally for all inserts and sends"></div></div>
+   <div id="mixGrip" class="resize" title="Resize effect panel"></div>
+   <div id="mixDetail"></div>
+  </div>
+ </section>
+ <aside class="panel" id="browser">
+  <div class="heading"><h2 class="grow"><span data-icon="library"></span>Browser</h2><button class="flat icon" id="hideBrowser" data-icon="collapse" title="Hide browser (F8)" aria-label="Hide browser"></button></div>
+  <div id="importBar" class="flex">
+   <button class="grow" id="importAudio" data-icon="plus" title="Import audio files into this library">Import</button>
+   <button class="icon" id="importFolder" data-icon="folder" title="Import an audio folder" aria-label="Import folder"></button>
+   <button class="icon" id="mic" data-icon="mic" title="Record microphone into the library" aria-label="Record microphone"></button>
+   <button class="icon" id="libraryMenu" data-icon="more" title="Organize samples, back up or restore the library" aria-label="Library actions"></button>
+  </div>
+  <input type="file" hidden multiple accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a,.aac,.opus,.webm" id="audioFiles">
+  <input type="file" hidden multiple webkitdirectory id="audioFolder">
+  <input type="file" hidden accept=".clankerbank" id="bankFile">
+  <label id="searchBox"><span data-icon="search"></span><input type="text" id="search" placeholder="Find a sound" aria-label="Search sounds" title="Search sounds and tags in the current folder"></label>
+  <div id="folderRow" class="flex"><select id="folderView" title="Browse sounds by folder" aria-label="Library folder"></select><button class="icon flat" id="newFolder" data-icon="plus" title="Create a sample folder" aria-label="New sample folder"></button></div>
+  <div id="soundTools" class="flex"><button id="soundsTab" title="Browse generated and imported sounds">Sounds</button><select id="licenceFilter" title="Filter sounds by licence" aria-label="Filter sounds by licence" hidden></select></div>
+  <div id="kitHeading" class="flex"><span data-icon="folder"></span><span class="grow" id="libraryHeading">Built-in drums</span><small id="count"></small></div>
+  <div id="library"></div>
+  <div id="libraryStatus" role="status"></div>
+  <div id="previewBox" class="flex"><span data-icon="speaker"></span>Preview</div>
+ </aside>
+ <div id="browserGrip" class="resize" title="Drag to resize the browser"></div>
+ <div id="dock" data-mode="single"><div id="dockDivider" hidden role="separator" tabindex="0" title="Drag or use arrow keys to resize the panels" aria-label="Resize panels"></div></div>
+ <section class="panel" id="arrange" hidden>
+  <div class="heading">
+   <h2><span data-icon="playlist"></span>Timeline</h2>
+   <select id="clipPattern" title="Pattern to paint" aria-label="Pattern to paint"></select>
+   <button id="clipPatterns" data-icon="more" class="flat icon" title="Create, rename, duplicate, delete or recolor patterns" aria-label="Manage patterns"></button>
+   <div id="clipTools" class="segment">
+    <button id="clipDraw" title="Paint pattern clips on empty track space">Paint</button>
+    <button id="clipSelect" title="Select clips with a box">Select</button>
+    <button id="clipSplit" title="Split clips at the clicked time">Split</button>
+    <button id="clipErase" title="Drag to remove clips">Erase</button>
+   </div>
+   <div class="grow"></div>
+   <button id="clipTempo" disabled title="Fit the selected audio clips to the tempo. Their speed and pitch change together">Clip tempo</button>
+   <button id="clipActions" title="Select, copy, paste, duplicate and delete clips">Edit</button>
+   <button id="closePlaylist" class="icon flat" data-icon="close" title="Close Timeline" aria-label="Close Timeline"></button>
+  </div>
+  <div class="flex" id="arrangeTools">
+   <label>Snap <select id="clipSnap" title="Timeline grid resolution"><option value="bar" selected>Bar</option><option value="beat">Beat</option><option value="2">1/8</option><option value="1">1/16</option></select></label>
+   <button id="regionBtn" data-icon="loop" title="Loop between the markers in Song mode">Region</button>
+   <button id="regionSet" class="flat" title="Set loop range from selected clips or the full song">Set range</button>
+   <div class="grow"></div><span id="songDuration" class="small"></span>
+   <div class="group"><button id="plZoomOut" title="Zoom out (−)">−</button><button id="plFit" title="Fit the full song">Fit</button><button id="plZoomIn" title="Zoom in (+)">+</button></div>
+  </div>
+  <div id="songStage">
+   <div id="plLabels"><div id="plHeader">Tracks <span>{{TRACKS}}</span></div><div id="trackTitles"></div></div>
+   <div id="plView"><canvas id="plCanvas" title="Drag a sample here or paint a pattern. Click or drag the ruler to seek. Shift-drag at least one beat to set loop markers."></canvas><canvas id="plHead"></canvas></div>
+   <div id="plVert" title="Scroll tracks"><div></div></div>
+  </div>
+  <div id="plHorz" title="Scroll timeline"><div></div></div>
+  <div id="plBottom" class="flex"><span class="grow" id="plHint">Drag to move · Ctrl-drag to copy · Drag the right edge to resize</span><span id="clipStat"></span></div>
+ </section> <section id="rack" class="panel">
+  <div class="heading" id="rackHead">
+   <h2><span data-icon="rack"></span>Beat Grid</h2>
+   <div class="sep optional"></div>
+   <div class="group"><select id="pattern" aria-label="Pattern" title="Select a pattern"></select><button id="patterns" class="flat icon" data-icon="more" title="Manage patterns and song order" aria-label="Manage patterns"></button></div>
+   <button id="add" data-icon="plus" title="Search instruments and add a channel">Add Channel</button>
+   <button id="tools" data-icon="tools" title="Edit the selected channel's steps">Tools</button>
+   <span id="songOrder" class="small"></span>
+   <div class="grow"></div>
+   <span class="caps optional">Steps</span><div class="segment" id="lengths"></div>
+   <button id="graphBtn" class="icon" data-icon="graph" title="Toggle the step editor (Shift+G)" aria-label="Toggle graph"></button>
+   <button id="toRoll" class="icon" data-icon="piano" title="Open selected channel in Piano Roll (F7)" aria-label="Piano Roll"></button>
+  </div>
+  <div id="rackScroller">
+   <div id="grid">
+    <div id="ruler" class="row"><div class="left"><span>M</span><span>S</span><span>Vol</span><span>Pan</span><span>FX</span><span class="channelTitle">Channel</span></div><div class="steps" id="marks"></div></div>
+    <div id="rows"></div>
+   </div>
+  </div>
+  <div id="laneGrip" title="Drag to resize the step editor"></div>
+  <div id="lane">
+   <div id="laneHead" class="flex">
+    <span data-icon="graph"></span><select id="laneMode" aria-label="Step property" title="Choose which step property to draw"><option value="velocity">Velocity</option><option value="pitch">Pitch</option><option value="chance">Probability</option></select>
+    <span id="laneName"></span><div class="grow"></div><span id="value" class="small">Drag to edit</span>
+    <button id="resetGraph" class="flat icon" data-icon="reset" title="Reset this parameter for all visible steps" aria-label="Reset graph"></button>
+   </div>
+   <div id="graphBox"><canvas id="graph" data-wheel title="Drag across steps or scroll to edit. Right-click to reset a value"></canvas></div>
+  </div>
+ </section>
+ <section id="roll" class="panel" hidden>
+  <div class="heading">
+   <h2><span data-icon="piano"></span>Piano Roll</h2>
+   <select id="rollChannel" aria-label="Piano Roll channel" title="Select a channel"></select>
+   <button id="editSound" class="icon" data-icon="tools" title="Instrument settings (I)" aria-label="Instrument settings"></button>
+   <select id="rollPattern" aria-label="Pattern" title="Choose the pattern to edit"></select>
+   <button id="loopPattern" title="Repeat the current pattern while editing (L)" data-icon="loop">Loop this pattern</button>
+   <div class="grow"></div>
+   <label>Scale <select id="scaleRoot" title="Scale root"></select><select id="scaleMode" title="Highlight scale tones"></select></label>
+   <label class="switch" title="Snap the drawn or moved root to the nearest scale tone"><input id="magnet" type="checkbox">In scale</label>
+   <label class="switch" title="Show notes from other channels"><input id="ghosts" type="checkbox" checked>Ghosts</label>
+   <div class="group zoomGroup"><button id="zoomOut" title="Zoom out horizontally (−)">−</button><span class="small">Time</span><button id="zoomIn" title="Zoom in horizontally (+)">+</button></div>
+   <div class="group zoomGroup"><button id="zoomDown" title="Shorter key rows">−</button><span class="small">Keys</span><button id="zoomUp" title="Taller key rows">+</button></div>
+   <button id="closeRoll" class="flat icon" data-icon="close" title="Close Piano Roll" aria-label="Close Piano Roll"></button>
+  </div>
+  <div class="rollTools">
+   <div id="noteTools" class="segment"><button id="drawNotes" title="Draw notes or drag existing ones">Draw</button><button id="paintNotes" title="Stamp notes across the grid in one drag">Paint</button><button id="selectNotes" title="Select notes with a box or Shift-click">Select</button><button id="eraseNotes" title="Drag to remove notes">Erase</button></div>
+   <label>Snap <select id="noteSnap" title="Piano Roll snap and record quantization. Line follows the finest grid line shown at this zoom."></select></label>
+   <label>Chord <select id="chord" title="Draw intervals above the clicked root"></select></label>
+   <button id="quantize" title="Quantize selected notes (Q)">Quantize</button>
+   <button id="repeatNotes" title="Repeat the selection, or all notes, to the right (Ctrl+B)">Repeat</button>
+   <button id="human" title="Vary selected timing and velocity">Humanize</button>
+   <button id="rollActions" title="Clipboard, selection, transpose and delete" data-icon="more">Edit</button>
+   <div class="group transpose"><span class="small">Transpose</span>
+   <button id="transposeDown" title="Transpose down a semitone (↓)">−1</button>
+   <button id="transposeUp" title="Transpose up a semitone (↑)">+1</button>
+   <button id="octDown" title="Transpose down an octave (Shift+↓)">−12</button>
+   <button id="octUp" title="Transpose up an octave (Shift+↑)">+12</button></div>
+  </div>
+  <div id="rollMain">
+   <div id="rollSurface"><canvas id="pianoCanvas" aria-label="Piano Roll grid" title="Draw or move notes. Alt bypasses snap. Double-click to edit. Drag the right edge to resize. Right-click to erase."></canvas><canvas id="rollCursor"></canvas></div>
+   <div id="pitchScroll" title="Scroll pitches"><div></div></div>
+  </div>
+  <div id="timeScroll" title="Scroll time"><div></div></div>
+  <div id="rollGrip" title="Drag to resize the note lane"></div>
+  <div id="rollLane"><select id="noteProperty" title="Note property" aria-label="Note property"><option value="velocity">Vel.</option><option value="pan">Pan</option></select><canvas id="noteLane" title="Drag the individual bars to adjust notes. Chord tones run low to high. Right-click to reset."></canvas></div>
+  <div id="rollInfo"><span id="rollTip" class="grow">Draw a note · Drag the right edge to resize · Ctrl-drag to copy · Alt bypasses snap</span><span id="rollStat"></span></div>
+ </section>
+ <div id="rackClosed"><button id="restoreRack" data-icon="rack" title="Show Beat Grid (F6)">Show Beat Grid</button></div>
+ <div id="masterGrip" class="resize" title="Drag to resize the master strip"></div>
+ <aside class="panel" id="master">
+  <div class="heading"><h2><span data-icon="levels"></span>Master</h2><button id="clip" title="Output peak in dBFS. Red warns of overload before the limiter. Click to clear">−∞</button></div>
+  <div id="masterBody">
+   <div class="scope"><div class="caps">Waveform</div><canvas id="scope" title="Master waveform"></canvas></div>
+   <div class="scope"><div class="caps">Spectrum</div><canvas id="spectrum" title="Master frequency spectrum"></canvas></div>
+   <div id="meterBox"><canvas id="meters" title="Left and right output levels in dBFS"></canvas></div>
+   <div id="masterRead" class="flex"><span class="caps">Volume</span><output id="gainRead"></output></div>
+   <div id="masterPitch" class="control"></div>
+   <button id="limiter" class="flat" title="Playback status"><span data-icon="shield"></span>Audio off</button>
+  </div>
+ </aside>
+</main>
+<section class="panel" id="livePanel" hidden>
+ <div class="inputControls">
+  <span data-icon="piano"></span><select id="liveChannel" aria-label="Live channel" title="Route computer keyboard and MIDI to this channel"></select>
+  <div class="group"><button id="keyDown" title="Lower octave (Z)">−</button><span id="octave" data-wheel title="Scroll to change the keyboard octave"></span><button id="keyUp" title="Raise octave (X)">+</button></div>
+  <div id="noteVelocity"></div>
+  <label title="Play one bar of clicks before recording"><input type="checkbox" id="preRoll">Count-in</label>
+  <label title="Snap recordings to the Piano Roll Snap setting · Line snaps to steps at most"><input type="checkbox" id="recordSnap" checked>Quantize</label>
+  <div class="grow"></div>
+  <button id="midiConnect" title="Request MIDI input access and discover keyboards">Enable MIDI</button>
+  <select id="midiIn" title="MIDI input device" aria-label="MIDI input" hidden></select>
+  <button id="panic" title="Release held notes and reset MIDI controllers">All notes off</button>
+  <button id="closeLive" class="icon flat" data-icon="close" title="Hide live keyboard (F4)" aria-label="Hide keyboard"></button>
+ </div>
+ <div id="liveKeys"></div>
+</section>
+<footer class="foot"><span id="status"></span><span id="hint" class="grow">Click or drag steps to paint · Right-click to erase</span><span id="latency"></span></footer>
+</div>
+<input type="file" accept=".clankbox,.json,application/json" hidden id="loadProjectFile">
+<div id="overlay"><div id="wake"><div class="brand">{{LOGO}}<span class="logoName">Clankbox</span></div><button id="start" class="primary" data-icon="speaker" title="Enable audio for this session">Click to start audio</button><span id="startMsg">Then press Space to play</span><small id="startVersion">Clankbox {{VERSION}}</small><div id="storageWake" hidden></div><button id="recover" hidden title="Open your last automatic save">Recover last session</button><button id="startReport" hidden title="Save a report about what went wrong">Report a problem</button></div></div>
+<div id="menu" hidden></div><div id="toast" role="status" hidden></div><div id="tip" hidden></div><div id="filesHint" hidden></div>
+<dialog id="dialog" aria-labelledby="dialogTitle"><div class="flex">{{LOGO}}<h2 id="dialogTitle" class="grow"></h2><button class="icon flat" data-history="Undo" data-icon="undo" disabled></button><button class="icon flat" data-history="Redo" data-icon="redo" disabled></button><button class="flat icon" id="closeDialog" data-icon="close" title="Close (Esc)" aria-label="Close"></button></div><div id="content"></div><div id="dialogFoot" class="flex"></div></dialog>
+<!-- CLANKER_BUNDLE -->
+</body>
+</html>

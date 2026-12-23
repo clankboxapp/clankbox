@@ -1,0 +1,19 @@
+{
+  "name": "clankbox",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node --test test/*.test.js",
+    "test:browser": "node build.mjs && node test/browser.mjs",
+    "test:perf": "node build.mjs && node test/browser.mjs --record",
+    "test:all": "node build.mjs && node test/all.mjs",
+    "test:milestone": "node build.mjs && node test/all.mjs --milestone"
+  },
+  "peerDependencies": { "playwright": ">=1.50.0 <2" },
+  "peerDependenciesMeta": { "playwright": { "optional": true } },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
