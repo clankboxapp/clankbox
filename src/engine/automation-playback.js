@@ -29,6 +29,24 @@ function destinations(engine,t,info){
  return effect.bindings.get(key)??[];
 }
 
+// What was set for each control, so that a change can go on with it up to its own time. No line means a fixed value.
+const lines=new WeakMap();
+function note(param,time,line=null){
+ const list=lines.get(param)??[];lines.set(param,list);
+ while(list[1]?.time<time-limits.SETTLE_SECONDS)list.shift();
+ list.push({time,...line});
+}
+// Only for live changes. cancelScheduledValues takes a whole fade away when it ends after `time`, and the
+// control would stand where the fade began until then. So the same fade goes on to a sample before `time`.
+function cancelFrom(param,time){
+ param.cancelScheduledValues(time);
+ const list=lines.get(param),until=time-limits.LIVE_GAP;
+ while(list?.at(-1)?.time>=until)list.pop();
+ const line=list?.at(-1);
+ if(!line?.at||line.end<=until)return;
+ const value=line.at(clamp((until-line.start)/(line.end-line.start),0,1));
+ if(line.exponential)param.exponentialRampToValueAtTime(value,until);else param.linearRampToValueAtTime(value,until);
+}
 // Interpolate on the knob axis. Positive log ranges and dB-to-gain
 // conversions are exponential. A shifted log range (zero allowed) uses
 // small linear spans to avoid illegal exponential endpoints at zero.
@@ -39,9 +57,10 @@ function schedule(binding,segment,time){
  const fraction=end>start?time-start>limits.FADE_GAP?clamp((time-start)/(end-start),0,1):0:1;
  const u=from+(to-from)*fraction,a=at(u),b=at(to);
  param.setValueAtTime(a,time);
- if(time>=end||a===b)return;
- const mid=at((u+to)*.5);
- if(a>0&&b>0&&Math.abs(mid-Math.sqrt(a*b))<1e-7*Math.max(1,mid))
+ if(time>=end||a===b){note(param,time);return;}
+ const mid=at((u+to)*.5),exponential=a>0&&b>0&&Math.abs(mid-Math.sqrt(a*b))<1e-7*Math.max(1,mid);
+ note(param,time,{start,end,exponential,at:f=>at(from+(to-from)*f)});
+ if(exponential)
   param.exponentialRampToValueAtTime(b,end);
  else if(Math.abs(mid-(a+b)*.5)<1e-8)param.linearRampToValueAtTime(b,end);
  else for(let i=1;i<=limits.AUTOMATION_SEGMENTS;i++)param.linearRampToValueAtTime(at(u+(to-u)*i/limits.AUTOMATION_SEGMENTS),time+(end-time)*i/limits.AUTOMATION_SEGMENTS);
@@ -57,8 +76,9 @@ export class AutomationPlayback{
   const previous=smooth?new Map([...this.nodes.keys()].map(p=>[p,p.value])):null;
   for(const [param,{target,convert}] of this.nodes){
    const info=targetInfo(target,Project);
-   param.cancelScheduledValues(time);
+   cancelFrom(param,time);
    if(info)param.setValueAtTime(convert(info.value),time);
+   note(param,time);
    this.transitions.delete(param);
   }
   for(const voice of this.engine.voices){
@@ -67,8 +87,9 @@ export class AutomationPlayback{
     const t={kind:'channel',pluginId:voice.channel.pluginId,id:voice.channel.id,key};
     if(!this.voices.has(targetId(t)))continue;
     const info=targetInfo(t,Project);
-    param.cancelScheduledValues(time);
+    cancelFrom(param,time);
     if(info)param.setValueAtTime(info.value,time);
+    note(param,time);
    }
   }
   this.nodes.clear();this.voices.clear();

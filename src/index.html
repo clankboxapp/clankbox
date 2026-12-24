@@ -116,6 +116,7 @@
     <button id="clipSelect" title="Select clips with a box">Select</button>
     <button id="clipSplit" title="Split clips at the clicked time">Split</button>
     <button id="clipErase" title="Drag to remove clips">Erase</button>
+    <button id="clipMove" data-icon="hand" title="Drag to move the view. No clip changes (V)">Move</button>
    </div>
    <div class="grow"></div>
    <button id="clipTempo" disabled title="Fit the selected audio clips to the tempo. Their speed and pitch change together">Clip tempo</button>
@@ -181,7 +182,7 @@
    <button id="closeRoll" class="flat icon" data-icon="close" title="Close Piano Roll" aria-label="Close Piano Roll"></button>
   </div>
   <div class="rollTools">
-   <div id="noteTools" class="segment"><button id="drawNotes" title="Draw notes or drag existing ones">Draw</button><button id="paintNotes" title="Stamp notes across the grid in one drag">Paint</button><button id="selectNotes" title="Select notes with a box or Shift-click">Select</button><button id="eraseNotes" title="Drag to remove notes">Erase</button></div>
+   <div id="noteTools" class="segment"><button id="drawNotes" title="Draw notes or drag existing ones">Draw</button><button id="paintNotes" title="Stamp notes across the grid in one drag">Paint</button><button id="selectNotes" title="Select notes with a box or Shift-click">Select</button><button id="eraseNotes" title="Drag to remove notes">Erase</button><button id="moveNotes" data-icon="hand" title="Drag to move the view. No note changes (V)">Move</button></div>
    <label>Snap <select id="noteSnap" title="Piano Roll snap and record quantization. Line follows the finest grid line shown at this zoom."></select></label>
    <label>Chord <select id="chord" title="Draw intervals above the clicked root"></select></label>
    <button id="quantize" title="Quantize selected notes (Q)">Quantize</button>
@@ -195,7 +196,7 @@
    <button id="octUp" title="Transpose up an octave (Shift+↑)">+12</button></div>
   </div>
   <div id="rollMain">
-   <div id="rollSurface"><canvas id="pianoCanvas" aria-label="Piano Roll grid" title="Draw or move notes. Alt bypasses snap. Double-click to edit. Drag the right edge to resize. Right-click to erase."></canvas><canvas id="rollCursor"></canvas></div>
+   <div id="rollSurface"><canvas id="pianoCanvas" aria-label="Piano Roll grid" title="Draw or move notes. Alt bypasses snap. Double-click to edit. Drag the right edge to resize. Right-click to erase. The middle button moves the view."></canvas><canvas id="rollCursor"></canvas></div>
    <div id="pitchScroll" title="Scroll pitches"><div></div></div>
   </div>
   <div id="timeScroll" title="Scroll time"><div></div></div>

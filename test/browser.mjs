@@ -79,7 +79,7 @@ async function firefoxRun(bin,url,result,limit,running){
  const dir=mkdtempSync(join(tmpdir(),'clankerstudio-firefox-'));
  let child,timer,silent;
  try{
-  writeFileSync(join(dir,'user.js'),'user_pref("media.autoplay.default",0);\nuser_pref("browser.shell.checkDefaultBrowser",false);\nuser_pref("browser.startup.homepage_override.mstone","ignore");');
+  writeFileSync(join(dir,'user.js'),'user_pref("media.autoplay.default",0);\nuser_pref("browser.shell.checkDefaultBrowser",false);\nuser_pref("browser.startup.homepage_override.mstone","ignore");\nuser_pref("media.volume_scale","0.0");');
   child=spawn(bin,['-headless','-no-remote','-profile',dir,url],{windowsHide:true,stdio:'ignore'});
   return await Promise.race([result,once(child,'exit').then(()=>{throw Error('Firefox closed early');}),
    // In a milestone two of nine browsers started and never opened the page. That gets the second try.

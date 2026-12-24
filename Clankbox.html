@@ -69,6 +69,7 @@
  --row:29px;
  --row-notes:60px;
  --row-both:84px;
+ --row-back:26px;
  --step:23px;
  --preview:54px;
  --note-box:54px;
@@ -497,6 +498,8 @@ output .valueEdit.invalid{border-color:var(--error);outline:1px solid var(--erro
 .lane{position:relative;flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:center}
 .lane>.steps{flex:none;width:100%;height:var(--row)}
 .row[data-kind=notes]{height:var(--row-notes)}.row[data-kind=both]{height:var(--row-both)}
+/* The button has a line of its own, so it covers no note, and stays in view in a long pattern. */
+.row.turned{height:calc(var(--row-notes) + var(--row-back))}
 .row[data-kind=both] .lane{justify-content:flex-start}
 .step{position:relative;height:var(--step);border:1px solid var(--line);border-radius:var(--corner-step);background:var(--step-off)}
 .step:hover{background:var(--hover);border-color:var(--text)}
@@ -510,6 +513,7 @@ output .valueEdit.invalid{border-color:var(--error);outline:1px solid var(--erro
 .step:focus-visible{outline:2px solid var(--text);outline-offset:1px}
 .noteBox,.notePreview{position:relative;flex:none;width:calc(100% - 11px);padding:0;overflow:hidden;border:1px solid var(--line);border-radius:var(--corner-step);background:var(--night)}
 .noteBox{height:var(--note-box);min-height:0}
+.boxesBack{position:sticky;left:calc(var(--labels) + 4px);flex:none;align-self:flex-start;height:22px;margin-top:4px;padding:0 8px;font-size:var(--text-small)}
 .noteBox:hover,.row.selected :is(.noteBox,.notePreview){border-color:var(--text)}
 .notePreview{height:var(--preview)}
 .noteBox canvas,.notePreview canvas{display:block;width:100%;height:100%;pointer-events:none}
@@ -1133,6 +1137,8 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
 .layerList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 14px;max-height:240px;overflow:auto;padding:3px}
 #content .layerList .line{gap:8px;padding:3px 0;border:0}.layerList span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Smaller windows. Labels go first, and every button keeps its name and tooltip. */
+/* At 1366 the hand alone keeps the tools of the Piano Roll in one line. */
+@container(max-width:1070px){#moveNotes{width:var(--control);padding:0;font-size:0;gap:0}.transpose button{width:36px}}
 @container(max-width:1010px){#loopPattern{width:var(--control);padding:0;font-size:0;gap:0}}
 @container(max-width:560px){
  #mixBody{flex-direction:column}
@@ -1143,7 +1149,12 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
  #plLabels{max-width:38%}
 }
 @media(max-width:1340px){.topbar{gap:4px}.topbar .group{gap:4px}.brand{margin-right:2px}}
-@media(max-width:1290px){#newProject,#openProject,#saveNow,#saveFile,#exportNow{width:var(--control);padding:0;font-size:0;gap:0}}
+/* The names go in steps, and those of Save in browser and Export last. */
+@media(max-width:1320px){#newProject,#openProject{width:var(--control);padding:0;font-size:0;gap:0}}
+@media(max-width:1190px){#saveFile{width:var(--control);padding:0;font-size:0;gap:0}}
+@media(max-width:1090px){#saveNow,#exportNow{width:var(--control);padding:0;font-size:0;gap:0}}
+@media(max-width:1090px){.topbar:has(#micPanel:not([hidden])) #projectName{max-width:80px}}
+@media(max-width:1400px){.topbar:has(#micPanel:not([hidden])) #saveNow{width:var(--control);padding:0;font-size:0;gap:0}}
 @media(max-width:1200px){.toolbar{gap:5px}.toolbar .group{gap:5px}.barControl{margin-left:0}#play{width:var(--control-play);padding:0;font-size:0;gap:0}.lcd{padding:0 8px}#position{gap:6px}}
 @media(max-width:1060px){#position span,#mixHelp{display:none}}
 @media(max-width:900px){.brand .logoName{display:none}}
@@ -1292,6 +1303,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
     <button id="clipSelect" title="Select clips with a box">Select</button>
     <button id="clipSplit" title="Split clips at the clicked time">Split</button>
     <button id="clipErase" title="Drag to remove clips">Erase</button>
+    <button id="clipMove" data-icon="hand" title="Drag to move the view. No clip changes (V)">Move</button>
    </div>
    <div class="grow"></div>
    <button id="clipTempo" disabled title="Fit the selected audio clips to the tempo. Their speed and pitch change together">Clip tempo</button>
@@ -1357,7 +1369,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
    <button id="closeRoll" class="flat icon" data-icon="close" title="Close Piano Roll" aria-label="Close Piano Roll"></button>
   </div>
   <div class="rollTools">
-   <div id="noteTools" class="segment"><button id="drawNotes" title="Draw notes or drag existing ones">Draw</button><button id="paintNotes" title="Stamp notes across the grid in one drag">Paint</button><button id="selectNotes" title="Select notes with a box or Shift-click">Select</button><button id="eraseNotes" title="Drag to remove notes">Erase</button></div>
+   <div id="noteTools" class="segment"><button id="drawNotes" title="Draw notes or drag existing ones">Draw</button><button id="paintNotes" title="Stamp notes across the grid in one drag">Paint</button><button id="selectNotes" title="Select notes with a box or Shift-click">Select</button><button id="eraseNotes" title="Drag to remove notes">Erase</button><button id="moveNotes" data-icon="hand" title="Drag to move the view. No note changes (V)">Move</button></div>
    <label>Snap <select id="noteSnap" title="Piano Roll snap and record quantization. Line follows the finest grid line shown at this zoom."></select></label>
    <label>Chord <select id="chord" title="Draw intervals above the clicked root"></select></label>
    <button id="quantize" title="Quantize selected notes (Q)">Quantize</button>
@@ -1371,7 +1383,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
    <button id="octUp" title="Transpose up an octave (Shift+↑)">+12</button></div>
   </div>
   <div id="rollMain">
-   <div id="rollSurface"><canvas id="pianoCanvas" aria-label="Piano Roll grid" title="Draw or move notes. Alt bypasses snap. Double-click to edit. Drag the right edge to resize. Right-click to erase."></canvas><canvas id="rollCursor"></canvas></div>
+   <div id="rollSurface"><canvas id="pianoCanvas" aria-label="Piano Roll grid" title="Draw or move notes. Alt bypasses snap. Double-click to edit. Drag the right edge to resize. Right-click to erase. The middle button moves the view."></canvas><canvas id="rollCursor"></canvas></div>
    <div id="pitchScroll" title="Scroll pitches"><div></div></div>
   </div>
   <div id="timeScroll" title="Scroll time"><div></div></div>
@@ -1411,7 +1423,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
 <footer class="foot"><span id="status"></span><span id="hint" class="grow">Click or drag steps to paint · Right-click to erase</span><span id="latency"></span></footer>
 </div>
 <input type="file" accept=".clankbox,.json,application/json" hidden id="loadProjectFile">
-<div id="overlay"><div id="wake"><div class="brand"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="50 10 220 290" width="220" height="290"><rect x="60" y="20" width="200" height="262" rx="26" fill="#ff5c8a"></rect><rect x="78" y="282" width="34" height="14" fill="#000000"></rect><rect x="208" y="282" width="34" height="14" fill="#000000"></rect><rect x="78" y="40" width="118" height="150" rx="10" fill="#0d0408"></rect><rect x="86" y="146" width="28" height="38" rx="6" fill="#58e052"></rect><rect x="90" y="146" width="20" height="6" fill="#e3e6e8"></rect><rect x="86" y="102" width="28" height="38" rx="6" fill="#58e052"></rect><rect x="90" y="102" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="146" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="146" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="102" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="102" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="58" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="58" width="20" height="6" fill="#e3e6e8"></rect><rect x="160" y="146" width="28" height="38" rx="6" fill="#ffffff"></rect><rect x="164" y="146" width="20" height="6" fill="#e3e6e8"></rect><circle cx="228" cy="66" r="16" fill="#0d0408"></circle><rect x="225" y="54" width="6" height="24" rx="3" fill="#58e052"></rect><rect x="78" y="208" width="164" height="54" rx="10" fill="#0d0408"></rect><g style="transform: rotate(-78deg); transform-origin: 160px 236px"><rect x="146" y="214" width="28" height="42" rx="6" fill="#58e052"></rect></g></svg><span class="logoName">Clankbox</span></div><button id="start" class="primary" data-icon="speaker" title="Enable audio for this session">Click to start audio</button><span id="startMsg">Then press Space to play</span><small id="startVersion">Clankbox 1.0.1</small><div id="storageWake" hidden></div><button id="recover" hidden title="Open your last automatic save">Recover last session</button><small id="recoverNote" hidden></small><button id="startReport" hidden title="Save a report about what went wrong">Report a problem</button></div></div>
+<div id="overlay"><div id="wake"><div class="brand"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="50 10 220 290" width="220" height="290"><rect x="60" y="20" width="200" height="262" rx="26" fill="#ff5c8a"></rect><rect x="78" y="282" width="34" height="14" fill="#000000"></rect><rect x="208" y="282" width="34" height="14" fill="#000000"></rect><rect x="78" y="40" width="118" height="150" rx="10" fill="#0d0408"></rect><rect x="86" y="146" width="28" height="38" rx="6" fill="#58e052"></rect><rect x="90" y="146" width="20" height="6" fill="#e3e6e8"></rect><rect x="86" y="102" width="28" height="38" rx="6" fill="#58e052"></rect><rect x="90" y="102" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="146" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="146" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="102" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="102" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="58" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="58" width="20" height="6" fill="#e3e6e8"></rect><rect x="160" y="146" width="28" height="38" rx="6" fill="#ffffff"></rect><rect x="164" y="146" width="20" height="6" fill="#e3e6e8"></rect><circle cx="228" cy="66" r="16" fill="#0d0408"></circle><rect x="225" y="54" width="6" height="24" rx="3" fill="#58e052"></rect><rect x="78" y="208" width="164" height="54" rx="10" fill="#0d0408"></rect><g style="transform: rotate(-78deg); transform-origin: 160px 236px"><rect x="146" y="214" width="28" height="42" rx="6" fill="#58e052"></rect></g></svg><span class="logoName">Clankbox</span></div><button id="start" class="primary" data-icon="speaker" title="Enable audio for this session">Click to start audio</button><span id="startMsg">Then press Space to play</span><small id="startVersion">Clankbox 1.0.2</small><div id="storageWake" hidden></div><button id="recover" hidden title="Open your last automatic save">Recover last session</button><small id="recoverNote" hidden></small><button id="startReport" hidden title="Save a report about what went wrong">Report a problem</button></div></div>
 <div id="menu" hidden></div><div id="toast" role="status" hidden></div><div id="tip" hidden></div><div id="filesHint" hidden></div>
 <dialog id="dialog" aria-labelledby="dialogTitle"><div class="flex"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="50 10 220 290" width="220" height="290"><rect x="60" y="20" width="200" height="262" rx="26" fill="#ff5c8a"></rect><rect x="78" y="282" width="34" height="14" fill="#000000"></rect><rect x="208" y="282" width="34" height="14" fill="#000000"></rect><rect x="78" y="40" width="118" height="150" rx="10" fill="#0d0408"></rect><rect x="86" y="146" width="28" height="38" rx="6" fill="#58e052"></rect><rect x="90" y="146" width="20" height="6" fill="#e3e6e8"></rect><rect x="86" y="102" width="28" height="38" rx="6" fill="#58e052"></rect><rect x="90" y="102" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="146" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="146" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="102" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="102" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="58" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="58" width="20" height="6" fill="#e3e6e8"></rect><rect x="160" y="146" width="28" height="38" rx="6" fill="#ffffff"></rect><rect x="164" y="146" width="20" height="6" fill="#e3e6e8"></rect><circle cx="228" cy="66" r="16" fill="#0d0408"></circle><rect x="225" y="54" width="6" height="24" rx="3" fill="#58e052"></rect><rect x="78" y="208" width="164" height="54" rx="10" fill="#0d0408"></rect><g style="transform: rotate(-78deg); transform-origin: 160px 236px"><rect x="146" y="214" width="28" height="42" rx="6" fill="#58e052"></rect></g></svg><h2 id="dialogTitle" class="grow"></h2><button class="icon flat" data-history="Undo" data-icon="undo" disabled></button><button class="icon flat" data-history="Redo" data-icon="redo" disabled></button><button class="flat icon" id="closeDialog" data-icon="close" title="Close (Esc)" aria-label="Close"></button></div><div id="content"></div><div id="dialogFoot" class="flex"></div></dialog>
 <script>
@@ -1502,6 +1514,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
     LAST_INSERT: () => LAST_INSERT,
     LAST_STRIP: () => LAST_STRIP,
     LEGACY_NOISE_CACHE: () => LEGACY_NOISE_CACHE,
+    LIVE_GAP: () => LIVE_GAP,
     LOOKAHEAD_MAX: () => LOOKAHEAD_MAX,
     LOOKAHEAD_MIN: () => LOOKAHEAD_MIN,
     MACROS: () => MACROS,
@@ -1557,6 +1570,9 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
     STRIP_GAIN: () => STRIP_GAIN,
     TAB_CHECK_MS: () => TAB_CHECK_MS,
     TAG_INPUT: () => TAG_INPUT,
+    TAIL_MOMENT: () => TAIL_MOMENT,
+    TAIL_SECONDS: () => TAIL_SECONDS,
+    TAIL_SILENCE: () => TAIL_SILENCE,
     TAP_COUNT: () => TAP_COUNT,
     TARGET_KEY: () => TARGET_KEY,
     TEMPO_MAX: () => TEMPO_MAX,
@@ -1661,9 +1677,13 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
   var EXPORT_WARNING_MIB = 512;
   var PCM_FRAMES = 32768;
   var RENDER_SECONDS = 0.25;
+  var TAIL_SECONDS = 12;
+  var TAIL_SILENCE = 1e-4;
+  var TAIL_MOMENT = 0.1;
   var SETTLE_SECONDS = 1;
   var TIME_NUDGE = 1e-10;
   var FADE_GAP = 1e-8;
+  var LIVE_GAP = 3e-5;
   var FINISHER_LOOKAHEAD = 4;
   var KEY_DELAY = 0.1;
   var QUANTUM = 128;
@@ -1943,6 +1963,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
     row: 29,
     rowNotes: 60,
     rowBoth: 84,
+    rowBack: 26,
     step: 23,
     preview: 54,
     noteBox: 54,
@@ -3839,7 +3860,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
   var FORMAT = "Clankbox";
   var FORMATS = [FORMAT, "ClankerStudio", "Pulse Studio"];
   var projectVersion = 9;
-  var build = false ? "0" : "1.0.1";
+  var build = false ? "0" : "1.0.2";
   var features = {};
   var needsOf = (project) => Object.entries(features).filter(([, f]) => f.used(project)).map(([feature, { build: build2 }]) => ({ feature, build: build2 }));
   var unknownSound = (sound) => Object.fromEntries(Object.entries(sound).filter(([key3]) => !known.sound.has(key3)));
@@ -3897,13 +3918,13 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
   var screenFields = ["performance", "metro", "metroVolume", "preview"];
   function unknownFields(doc) {
     const found = /* @__PURE__ */ new Map(), none = /* @__PURE__ */ new Set();
-    const note2 = (name) => found.set(name, (found.get(name) ?? 0) + 1), plain = (x) => x && typeof x === "object" && !Array.isArray(x);
+    const note3 = (name) => found.set(name, (found.get(name) ?? 0) + 1), plain = (x) => x && typeof x === "object" && !Array.isArray(x);
     const inside2 = (value, shape2, name) => {
       if (plain(value) && plain(shape2)) for (const key3 of Object.keys(value)) if (Object.hasOwn(shape2, key3)) inside2(value[key3], shape2[key3], name);
-      else note2(name + " · " + key3);
+      else note3(name + " · " + key3);
     };
     const look = (record, kind, extra = none) => {
-      for (const key3 of Object.keys(record)) if (!known[kind]?.has(key3) && !extra.has(key3)) note2(kind + " · " + key3);
+      for (const key3 of Object.keys(record)) if (!known[kind]?.has(key3) && !extra.has(key3)) note3(kind + " · " + key3);
     };
     const p = doc.project;
     look(doc, "file");
@@ -4213,8 +4234,8 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
   function samplerDefaults(item, duration = item.duration) {
     return { ...defaultsFor(instrumentRegistry.sampler), sampleId: item.id, root: item.rootNote ?? 60, zones: [], start: 0, end: duration, loopStart: 0, loopEnd: duration, pitch: 0 };
   }
-  function sampleRateFor(c, note2) {
-    const semitones = note2 - c.root + c.pitch + c.fine / 100 + Project.master.pitch;
+  function sampleRateFor(c, note3) {
+    const semitones = note3 - c.root + c.pitch + c.fine / 100 + Project.master.pitch;
     return clamp(c.rate * 2 ** (semitones / 12), 1 / SAMPLE_RATE_FACTOR, SAMPLE_RATE_FACTOR);
   }
   function setBoundary(c, key3, value, sampleRate, d) {
@@ -4627,14 +4648,14 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
       return null;
     }
     // Every length one step can have, and whether a hit picks its sound at random.
-    holds(note2) {
-      const s = this.stepHold(note2);
+    holds(note3) {
+      const s = this.stepHold(note3);
       return s == null ? [] : [s];
     }
     varies() {
       return false;
     }
-    trigger(note2, velocity, time3, duration) {
+    trigger(note3, velocity, time3, duration) {
       throw new Error("No voice registered for " + this.channel.type);
     }
   };
@@ -4798,10 +4819,10 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
 
   // src/plugins/chime/engine.js
   var Chime = class extends Instrument {
-    trigger(note2, velocity, time3) {
+    trigger(note3, velocity, time3) {
       const e = this.engine, c = this.channel;
       e.limit(time3);
-      const hz2 = 440 * 2 ** ((note2 + c.pitch + Project.master.pitch - 69) / 12);
+      const hz2 = 440 * 2 ** ((note3 + c.pitch + Project.master.pitch - 69) / 12);
       const voice = new Voice(e, c, time3, c.ring, e.buses.get(c.id).gain, velocity, 0);
       voice.tone(hz2, hz2, 0, c.ring, 0.65);
       if (hz2 * 2.71 < e.ctx.sampleRate / 2) voice.tone(hz2 * 2.71, hz2 * 2.71, 0, c.ring * 0.45, 0.21);
@@ -5324,13 +5345,13 @@ ${source}
       const first2 = from - (from - clip.start + clip.offset) % p.length;
       for (let start = first2; start < stop; start += p.length) {
         for (const channel of Project.channels) {
-          for (const note2 of p.notes[channel.id]) {
-            const x = start + note2.start;
-            const end = Math.min(x + note2.length, stop, start + p.length);
-            if (note2.start >= p.length || end <= from || x >= stop) continue;
+          for (const note3 of p.notes[channel.id]) {
+            const x = start + note3.start;
+            const end = Math.min(x + note3.length, stop, start + p.length);
+            if (note3.start >= p.length || end <= from || x >= stop) continue;
             if (x < from && !sustains(channel)) continue;
             const onset = Math.max(from, x);
-            events.push({ pos: onset - left, pattern: p, channel, note: note2, clip, span: end - onset });
+            events.push({ pos: onset - left, pattern: p, channel, note: note3, clip, span: end - onset });
           }
         }
       }
@@ -5406,7 +5427,7 @@ ${source}
   // src/core/steps-or-notes.js
   var EVEN = 1e-7;
   var SAME = 1e-3;
-  var inside = (p, note2) => note2.start < p.length;
+  var inside = (p, note3) => note3.start < p.length;
   function channelState(p, id) {
     const steps = p.tracks[id].some((step, i) => step.on && i < p.length), notes = p.notes[id].some((n) => inside(p, n));
     return steps ? notes ? "both" : "steps" : notes ? "notes" : "empty";
@@ -5421,19 +5442,19 @@ ${source}
     return [...readSteps(p, id, timing), ...p.notes[id].filter((n) => inside(p, n))];
   }
   var seconds = (start, length, frames2, { stepSeconds, swing }, origin = 0) => (warpEnd(start + length, frames2, swing, origin) - warp(start, frames2, swing, origin)) * stepSeconds;
-  function clipDiffers(p, c, note2, timing, runs, frames2, region) {
-    if (note2.hold == null) return false;
+  function clipDiffers(p, c, note3, timing, runs, frames2, region) {
+    if (note3.hold == null) return false;
     for (const clip of runs) {
       if (clip.type !== "pattern" || clip.patternId !== p.id) continue;
       const last2 = clip.start + clip.length, parts4 = [[clip.start, last2, 0, frames2]];
       if (region) parts4.push([Math.max(clip.start, region[0]), Math.min(last2, region[1]), region[0], region[1] - region[0]]);
-      for (const [from, stop, origin, span] of parts4) for (let start = clip.start - clip.offset % p.length + note2.start; start < stop && from < stop; start += p.length) {
-        const end = Math.min(start + note2.length, stop);
+      for (const [from, stop, origin, span] of parts4) for (let start = clip.start - clip.offset % p.length + note3.start; start < stop && from < stop; start += p.length) {
+        const end = Math.min(start + note3.length, stop);
         if (start < from - EVEN) {
           if (end > from + EVEN && sustains(c)) return true;
           continue;
         }
-        if (Math.abs(seconds(start - origin, end - start, span, timing, origin) - note2.hold) > SAME) return true;
+        if (Math.abs(seconds(start - origin, end - start, span, timing, origin) - note3.hold) > SAME) return true;
       }
     }
     return false;
@@ -5653,6 +5674,13 @@ ${source}
       frame?.remove();
     }
   }
+  function untilSilent(buffer, seconds2) {
+    const rate2 = buffer.sampleRate, song2 = Math.round(seconds2 * rate2), sides = [0, 1].map((c) => buffer.getChannelData(c));
+    let last2 = buffer.length;
+    while (last2 > song2 && sides.every((s) => Math.abs(s[last2 - 1]) < TAIL_SILENCE)) last2--;
+    const length = last2 > song2 ? Math.min(buffer.length, last2 + Math.round(TAIL_MOMENT * rate2)) : song2;
+    return { length, sampleRate: rate2, numberOfChannels: 2, duration: length / rate2, getChannelData: (c) => sides[c].subarray(0, length) };
+  }
   async function encodeWav(buffer, bits, progress = () => {
   }, job = null) {
     checkExport(job);
@@ -5725,9 +5753,9 @@ ${source}
         swing: Project.swing
       });
       if (midiDrum === null && !parts4.has(c)) parts4.set(c, channels2[parts4.size % channels2.length]);
-      const part = midiDrum !== null ? 9 : parts4.get(c), note2 = midiDrum ?? clamp(Math.round(pitch2 + c.pitch + Project.master.pitch), 0, MIDI_MAX);
+      const part = midiDrum !== null ? 9 : parts4.get(c), note3 = midiDrum ?? clamp(Math.round(pitch2 + c.pitch + Project.master.pitch), 0, MIDI_MAX);
       const a = Math.min(end - 1, tick(start)), b = clamp(tick(Math.min(pattern.length, start + span)), a + 1, end);
-      events.push([a, 144 | part, note2, clamp(Math.round(velocity * MIDI_MAX), 1, MIDI_MAX)], [b, 128 | part, note2, 0]);
+      events.push([a, 144 | part, note3, clamp(Math.round(velocity * MIDI_MAX), 1, MIDI_MAX)], [b, 128 | part, note3, 0]);
     }
     for (const c of Project.channels) {
       const gate = capabilities(c).stepGate;
@@ -5747,9 +5775,9 @@ ${source}
       track.push(...bytes);
     }
     events.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    for (const [at2, status, note2, velocity] of events) {
+    for (const [at2, status, note3, velocity] of events) {
       delta(at2);
-      track.push(status, note2, velocity);
+      track.push(status, note3, velocity);
     }
     delta(end);
     track.push(255, 47, 0);
@@ -5776,10 +5804,10 @@ ${source}
   }
   var reviewItems = (items) => items.filter((item) => !["CC0", "own"].includes(item.licence));
   var validZones = (zones) => Array.isArray(zones) && zones.length <= ZONES && zones.every((z) => typeof z?.sampleId === "string" && z.sampleId.trim() && z.sampleId.length <= TEXT && midi(z.root) && midi(z.low) && midi(z.high) && z.low <= z.high);
-  function nearestZone(zones, note2) {
+  function nearestZone(zones, note3) {
     let best = null, distance = Infinity;
     for (const zone of zones || []) {
-      const d = Math.max(0, zone.low - note2, note2 - zone.high) * MIDI_KEYS + Math.abs(zone.root - note2);
+      const d = Math.max(0, zone.low - note3, note3 - zone.high) * MIDI_KEYS + Math.abs(zone.root - note3);
       if (d < distance) {
         distance = d;
         best = zone;
@@ -6585,8 +6613,8 @@ ${source}
   }
   var freq = (c, n) => 440 * 2 ** ((n + c.pitch + Project.master.pitch - 69) / 12);
   var turn = (degrees) => (degrees % 360 + 360) % 360;
-  function rawGraph(v, c, note2, seed, output) {
-    const ctx = v.ctx, fundamental = freq(c, note2), weights = tripleMix(c), am = c.am === "On" && c.o3Level > 0;
+  function rawGraph(v, c, note3, seed, output) {
+    const ctx = v.ctx, fundamental = freq(c, note3), weights = tripleMix(c), am = c.am === "On" && c.o3Level > 0;
     const custom = [];
     const rows = weights.map((weight, i) => {
       const k = "o" + (i + 1), rowSeed = seed ^ Math.imul(i + 1, 2654435769), shape2 = c[k + "Shape"];
@@ -6628,13 +6656,13 @@ ${source}
     v.oscillators.push({ detune: node.parameters.get("detune") });
     node.connect(output);
   }
-  function tripleGraph(v, c, note2, seed) {
-    const ctx = v.ctx, fundamental = freq(c, note2);
+  function tripleGraph(v, c, note3, seed) {
+    const ctx = v.ctx, fundamental = freq(c, note3);
     v.legacySpectrum = c.spectrum === 1;
     const filtered = c.filterOn === "On", low2 = filtered ? v.filter("lowpass", c.cutoff, c.q) : gain2(v, 1);
     if (filtered) v.engine.automation.attach(v, { cutoff: low2.frequency, q: low2.Q });
     if (c.hq === "Off" && v.engine.workletsReady) {
-      rawGraph(v, c, note2, seed, low2);
+      rawGraph(v, c, note3, seed, low2);
       return low2;
     }
     const levels2 = tripleMix(c), main = gain2(v, 1), am = c.am === "On" && c.o3Level > 0;
@@ -6678,8 +6706,8 @@ ${source}
     } else main.connect(low2);
     return low2;
   }
-  function duoGraph(v, c, note2, velocity) {
-    const ctx = v.ctx, t = v.block.start, hz2 = clamp(freq(c, note2) * 2 ** c.coarse, 0.1, ctx.sampleRate * 0.48);
+  function duoGraph(v, c, note3, velocity) {
+    const ctx = v.ctx, t = v.block.start, hz2 = clamp(freq(c, note3) * 2 ** c.coarse, 0.1, ctx.sampleRate * 0.48);
     const ratio = c.modCoarse + c.modFine, modHz = clamp(hz2 * ratio, 0.1, ctx.sampleRate * 0.48);
     const carrier = tone(v, hz2), mod = tone(v, modHz, "Operator");
     const bright = v.filter("highshelf", Math.min(modHz * 1.6, ctx.sampleRate * 0.45));
@@ -6801,9 +6829,9 @@ ${source}
       const c = this.channel;
       return c.mode === "gate" || c.loop ? c.gateSteps * this.engine.stepSeconds : null;
     }
-    trigger(note2, velocity, time3, duration, live = false) {
+    trigger(note3, velocity, time3, duration, live = false) {
       const c = this.channel, e = this.engine;
-      const zone = nearestZone(c.zones, note2), id = zone?.sampleId ?? c.sampleId;
+      const zone = nearestZone(c.zones, note3), id = zone?.sampleId ?? c.sampleId;
       const entry = library.cache.get(id);
       if (!entry) return null;
       const buffer = c.reverse ? library.reversed(id) : entry.normal;
@@ -6815,7 +6843,7 @@ ${source}
         }
       }
       e.limit(time3);
-      const voice = new SampleVoice(e, view3, time3, velocity, e.buses.get(c.id).gain, buffer, sampleRateFor(view3, note2), duration, live, c);
+      const voice = new SampleVoice(e, view3, time3, velocity, e.buses.get(c.id).gain, buffer, sampleRateFor(view3, note3), duration, live, c);
       if (c.choke) {
         for (const v of e.voices) {
           if (v !== voice && !v.cancelled && (v.start > time3 || e.dueLater(v)) && v.chokeGroup === c.choke) voice.choke(v.start);
@@ -6825,9 +6853,9 @@ ${source}
     }
   };
   var Drum = class extends Instrument {
-    trigger(note2, velocity, time3, duration) {
+    trigger(note3, velocity, time3, duration) {
       const c = this.channel, e = this.engine, t = c.tone, d = duration ?? c.decay;
-      const ratio = 2 ** ((note2 - 60 + c.pitch + Project.master.pitch) / 12);
+      const ratio = 2 ** ((note3 - 60 + c.pitch + Project.master.pitch) / 12);
       const preview = c.id === -1;
       const bus = preview ? e.preview : e.buses.get(c.id).gain;
       let lastBass, cut = Infinity;
@@ -6937,10 +6965,10 @@ ${source}
     };
   }
   var SynthVoice = class extends Voice {
-    constructor(engine2, c, time3, velocity, note2, from, hold2) {
+    constructor(engine2, c, time3, velocity, note3, from, hold2) {
       const patch = c.synth;
       super(engine2, c, time3, Infinity, engine2.buses.get(c.id).gain, velocity * 0.48, 0);
-      this.note = note2;
+      this.note = note3;
       this.release = patch.amp.release;
       this.oscillators = [];
       const ctx = this.ctx;
@@ -6950,13 +6978,13 @@ ${source}
       filter.connect(tremolo).connect(amp).connect(this.sum);
       this.releaseAmp = envelopeCurve(amp.gain, patch.amp, time3, 1);
       this.releaseFilter = envelopeCurve(filter.detune, patch.filter, time3, patch.amount * 100);
-      const hz2 = 440 * 2 ** ((note2 + c.pitch + Project.master.pitch - 69) / 12), glides = from != null && patch.glide > 0 && from !== note2;
+      const hz2 = 440 * 2 ** ((note3 + c.pitch + Project.master.pitch - 69) / 12), glides = from != null && patch.glide > 0 && from !== note3;
       const block = glides && this.onBlock(), begin = glides ? block.start : time3, out = glides ? block.into(filter) : filter;
       const osc = (shape2, multiplier, cents, level2, pan2) => {
         const src = ctx.createOscillator();
         src.type = shape2;
         const target = clamp(hz2 * multiplier, 0.01, ctx.sampleRate * 0.48);
-        const first2 = src.frequency.value = glides ? clamp(target * 2 ** ((from - note2) / 12), 0.01, ctx.sampleRate * 0.48) : target;
+        const first2 = src.frequency.value = glides ? clamp(target * 2 ** ((from - note3) / 12), 0.01, ctx.sampleRate * 0.48) : target;
         if (glides) {
           src.frequency.setValueAtTime(first2, begin);
           src.frequency.exponentialRampToValueAtTime(target, begin + patch.glide);
@@ -7042,37 +7070,37 @@ ${source}
     stepHold() {
       return this.engine.stepSeconds;
     }
-    trigger(note2, velocity, time3, duration, live = false) {
+    trigger(note3, velocity, time3, duration, live = false) {
       const c = this.channel, e = this.engine, p = c.synth;
       const previous = makeRoom(e, c, time3, p.mono ? 1 : p.poly);
       e.limit(time3);
-      const v = new SynthVoice(e, c, time3, velocity, note2, previous, live ? Infinity : duration ?? this.stepHold());
+      const v = new SynthVoice(e, c, time3, velocity, note3, previous, live ? Infinity : duration ?? this.stepHold());
       if (p.mono) yieldToLater(e, c, v, time3);
       return v;
     }
   };
   var Layer = class extends Instrument {
-    holds(note2) {
+    holds(note3) {
       const c = this.channel;
-      return c.targets.map(byId).filter((t) => t && capabilities(t).layerable && !t.mute).map((t) => this.engine.instruments.get(t.id)?.stepHold(note2 + c.pitch) ?? null).filter((s) => s !== null);
+      return c.targets.map(byId).filter((t) => t && capabilities(t).layerable && !t.mute).map((t) => this.engine.instruments.get(t.id)?.stepHold(note3 + c.pitch) ?? null).filter((s) => s !== null);
     }
-    varies(note2) {
+    varies(note3) {
       const c = this.channel;
-      return c.targets.map(byId).some((t) => t && !t.mute && this.engine.instruments.get(t.id)?.varies(note2 + c.pitch));
+      return c.targets.map(byId).some((t) => t && !t.mute && this.engine.instruments.get(t.id)?.varies(note3 + c.pitch));
     }
     // One note has one length, so targets that differ share the longest.
-    stepHold(note2) {
-      const list2 = this.holds(note2);
+    stepHold(note3) {
+      const list2 = this.holds(note3);
       return list2.length ? Math.max(...list2) : null;
     }
-    trigger(note2, velocity, time3, duration, live = false) {
+    trigger(note3, velocity, time3, duration, live = false) {
       const c = this.channel, e = this.engine;
       const children = [];
       const targets = c.targets.map(byId).filter((target) => target && capabilities(target).layerable && !target.mute);
       targets.sort((a, b) => Number(a.type === "closed") - Number(b.type === "closed"));
       for (const target of targets) {
         const span = instrumentFor(target).oneShot ? void 0 : duration;
-        const result = e.instruments.get(target.id).trigger(note2 + c.pitch, velocity, time3, span, live);
+        const result = e.instruments.get(target.id).trigger(note3 + c.pitch, velocity, time3, span, live);
         if (!result) continue;
         for (const hit of result.children || [result]) {
           hit.to(e.buses.get(c.id).gain);
@@ -7088,12 +7116,12 @@ ${source}
     stepHold() {
       return this.engine.stepSeconds;
     }
-    trigger(note2, velocity, time3, duration, live = false) {
+    trigger(note3, velocity, time3, duration, live = false) {
       const e = this.engine, c = this.channel;
       e.limit(time3);
       const v = new Voice(e, c, time3, Infinity, e.buses.get(c.id).gain, velocity, 0);
       const osc = e.ctx.createOscillator(), amp = v.keep(e.ctx.createGain()), gain3 = amp.gain;
-      osc.frequency.value = 440 * 2 ** ((note2 + c.pitch + Project.master.pitch - 69) / 12);
+      osc.frequency.value = 440 * 2 ** ((note3 + c.pitch + Project.master.pitch - 69) / 12);
       osc.connect(amp).connect(v.sum);
       v.track(osc);
       gain3.setValueAtTime(0, time3);
@@ -7112,9 +7140,9 @@ ${source}
     }
   };
   var KeyboardVoice = class extends Voice {
-    constructor(e, c, note2, velocity, time3) {
+    constructor(e, c, note3, velocity, time3) {
       super(e, c, time3, Infinity, e.buses.get(c.id).gain, velocity * 0.42, 0);
-      this.note = note2;
+      this.note = note3;
       this.oscillators = [];
       this.release = c.release;
     }
@@ -7162,14 +7190,14 @@ ${source}
       return this.channel.hq === "Off" && !this.engine.workletsReady ? "substitute sound path" : null;
     }
     previewNumber = 0;
-    trigger(note2, velocity, time3, duration, live = false) {
+    trigger(note3, velocity, time3, duration, live = false) {
       const e = this.engine, c = this.channel, mono = c.mono === "On";
       const previous = mono ? makeRoom(e, c, time3, 1) : void 0;
       e.limit(time3);
-      const seed = (e.scheduling ? e.eventSeed : ++this.previewNumber) ^ Math.imul(c.id, 73244475) ^ Math.imul(note2, 65537);
-      const v = new KeyboardVoice(e, c, note2, velocity, time3), shaped2 = c.envelopeOn === "On", slides = c.slide && previous != null && previous !== note2;
+      const seed = (e.scheduling ? e.eventSeed : ++this.previewNumber) ^ Math.imul(c.id, 73244475) ^ Math.imul(note3, 65537);
+      const v = new KeyboardVoice(e, c, note3, velocity, time3), shaped2 = c.envelopeOn === "On", slides = c.slide && previous != null && previous !== note3;
       if ((slides || shaped2 && c.pitchAmount) && (c.hq !== "Off" || !e.workletsReady)) v.block = v.onBlock();
-      const filter = tripleGraph(v, c, note2, seed), releases = [], start = v.block?.start ?? time3;
+      const filter = tripleGraph(v, c, note3, seed), releases = [], start = v.block?.start ?? time3;
       if (c.filterOn === "On" && c.cutAmount) releases.push(envelopeCurve(filter.detune, stages(c, "cut"), start, c.cutAmount * 6e3));
       const bend = (first2 = 0) => {
         const src = e.ctx.createConstantSource();
@@ -7180,7 +7208,7 @@ ${source}
       };
       if (shaped2 && c.pitchAmount) releases.push(envelopeCurve(bend(), stages(c, "pitch"), start, c.pitchAmount * 100));
       if (slides) {
-        const from = (previous - note2) * 100, offset = bend(from);
+        const from = (previous - note3) * 100, offset = bend(from);
         offset.setValueAtTime(from, start);
         offset.linearRampToValueAtTime(0, start + c.slide);
       }
@@ -7198,13 +7226,13 @@ ${source}
     stepHold() {
       return STEP_HOLD;
     }
-    trigger(note2, velocity, time3, duration, live = false) {
+    trigger(note3, velocity, time3, duration, live = false) {
       const e = this.engine, c = this.channel;
       e.limit(time3);
-      const v = new KeyboardVoice(e, c, note2, velocity, time3);
+      const v = new KeyboardVoice(e, c, note3, velocity, time3);
       const patch = { ...c };
       v.block = v.onBlock();
-      return v.startGraph(duoGraph(v, patch, note2, velocity), { ...patch, sustain: 0 }, live ? Infinity : duration ?? this.stepHold());
+      return v.startGraph(duoGraph(v, patch, note3, velocity), { ...patch, sustain: 0 }, live ? Infinity : duration ?? this.stepHold());
     }
   };
   var SilentInstrument = class extends Instrument {
@@ -7255,23 +7283,23 @@ ${source}
   };
   var DrumPads = class extends Instrument {
     // Only a pad with its envelope on follows a note's length. A step plays it out.
-    stepHold(note2) {
+    stepHold(note3) {
       const { kit: kit3, pitch: pitch2 } = this.channel;
       let longest = null;
-      for (const pad2 of kit3.pads) if (pad2.key === note2 && pad2.envelope) for (const layer of pad2.layers) {
+      for (const pad2 of kit3.pads) if (pad2.key === note3 && pad2.envelope) for (const layer of pad2.layers) {
         const buffer = library.cache.get(layer.sampleId)?.normal;
         if (buffer) longest = Math.max(longest ?? 0, buffer.duration / 2 ** ((pad2.pitch + layer.tune + pitch2 + Project.master.pitch) / 12));
       }
       return longest;
     }
     // Whether a hit on this key picks its layer at random.
-    varies(note2) {
-      return this.channel.kit.pads.some((pad2) => pad2.key === note2 && pad2.layers.length > 1 && pad2.random.startsWith("Random"));
+    varies(note3) {
+      return this.channel.kit.pads.some((pad2) => pad2.key === note3 && pad2.layers.length > 1 && pad2.random.startsWith("Random"));
     }
     previewNumber = 0;
     picks = /* @__PURE__ */ new Map();
-    trigger(note2, velocity, time3, duration, live = false) {
-      const { kit: kit3 } = this.channel, key3 = Math.round(note2), solo = anySolo(kit3), voices = [];
+    trigger(note3, velocity, time3, duration, live = false) {
+      const { kit: kit3 } = this.channel, key3 = Math.round(note3), solo = anySolo(kit3), voices = [];
       kit3.pads.forEach((pad2, index) => {
         if (pad2.key === key3 && padAudible(pad2, solo)) this.play(index, velocity, time3, live ? void 0 : duration, voices);
       });
@@ -7353,14 +7381,14 @@ ${source}
     }
     return { audible: audible2, active };
   }
-  function compileArticulation(a, unipolar, { note: note2, velocity, random, offsets, ev }) {
+  function compileArticulation(a, unipolar, { note: note3, velocity, random, offsets, ev }) {
     let stat = unipolar ? 1 : 0;
     const fold2 = (key3, x) => {
       if (!a[key3].on) return;
       const m = curve(a[key3].y, x);
       stat = unipolar ? stat * m : stat + m;
     };
-    fold2("key", note2 / 127);
+    fold2("key", note3 / 127);
     fold2("vel", velocity);
     if (random) fold2("rand", random());
     const g = offsets ?? [0, 0, 0, 0];
@@ -7384,9 +7412,9 @@ ${source}
       return x / 4294967296;
     };
   }
-  function hexaVoiceOptions(c, note2, velocity, seed, sampleRate, hz2) {
+  function hexaVoiceOptions(c, note3, velocity, seed, sampleRate, hz2) {
     const { audible: audible2, active } = hexaRouting(c), random = c.random === "On" ? randomStream2(seed ^ 1540483477) : null;
-    const context2 = (offsets, ev) => ({ note: note2, velocity, random, offsets, ev });
+    const context2 = (offsets, ev) => ({ note: note3, velocity, random, offsets, ev });
     const gVol = [c.gVolAtt, c.gVolDec, c.gVolSus, c.gVolRel], gFlt = [c.gFltAtt, c.gFltDec, c.gFltSus, c.gFltRel];
     const ops = [];
     for (let o = 0; o < OPS; o++) {
@@ -7457,7 +7485,7 @@ ${source}
   }
 
   // src/engine/hexa.js
-  var noteHz = (c, note2) => 440 * 2 ** ((note2 + c.pitch + Project.master.pitch - 69) / 12);
+  var noteHz = (c, note3) => 440 * 2 ** ((note3 + c.pitch + Project.master.pitch - 69) / 12);
   var HexaVoice = class extends KeyboardVoice {
     noteOff(time3) {
       if (this.released || this.cancelled || !this.sources.length) return;
@@ -7483,36 +7511,36 @@ ${source}
     }
     previewNumber = 0;
     lastNote = null;
-    trigger(note2, velocity, time3, duration, live = false) {
+    trigger(note3, velocity, time3, duration, live = false) {
       const e = this.engine, c = this.channel;
       if (!e.workletsReady) return null;
       if (c.monoKey === "On") {
-        for (const other of e.voices) if (other.channel === c && other.note === note2 && !other.cancelled && other.start < time3 && other.end > time3) other.choke(time3);
+        for (const other of e.voices) if (other.channel === c && other.note === note3 && !other.cancelled && other.start < time3 && other.end > time3) other.choke(time3);
       }
       e.limit(time3);
-      const seed = ((e.scheduling ? e.eventSeed : ++this.previewNumber) ^ Math.imul(c.id, 73244475) ^ Math.imul(note2, 65537)) >>> 0;
-      const v = new HexaVoice(e, c, note2, velocity, time3), ctx = e.ctx;
-      const options2 = hexaVoiceOptions(c, note2, velocity, seed, ctx.sampleRate, noteHz(c, note2));
+      const seed = ((e.scheduling ? e.eventSeed : ++this.previewNumber) ^ Math.imul(c.id, 73244475) ^ Math.imul(note3, 65537)) >>> 0;
+      const v = new HexaVoice(e, c, note3, velocity, time3), ctx = e.ctx;
+      const options2 = hexaVoiceOptions(c, note3, velocity, seed, ctx.sampleRate, noteHz(c, note3));
       options2.start = v.start;
       options2.song = e.scheduling ? frameAt(e.eventSong, ctx.sampleRate) : -1;
       const node = v.keep(new AudioWorkletNode(ctx, "clankerstudio-hexa", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: options2 }));
       node.onprocessorerror = () => processorStopped(this, "Hexa Synth stopped processing. Reload the page.");
       const param3 = (name) => node.parameters.get(name);
-      param3("frequency").value = noteHz(c, note2);
+      param3("frequency").value = noteHz(c, note3);
       for (const key4 of hexaVoiceKeys) param3(key4).value = c[key4];
       const detune = param3("detune");
-      if (c.porta === "On" && this.lastNote != null && this.lastNote !== note2) {
-        detune.setValueAtTime((this.lastNote - note2) * 100, time3);
+      if (c.porta === "On" && this.lastNote != null && this.lastNote !== note3) {
+        detune.setValueAtTime((this.lastNote - note3) * 100, time3);
         detune.linearRampToValueAtTime(0, time3 + c.portaTime);
       }
-      this.lastNote = note2;
+      this.lastNote = note3;
       const key3 = ctx.createConstantSource();
       key3.connect(node);
       v.track(key3);
       v.key = key3;
       v.oscillators.push({ detune });
       if (c.monoKey === "On" && !e.scheduling) {
-        for (const other of e.voices) if (other.channel === c && other.note === note2 && !other.cancelled && other.start > time3) v.choke(other.start);
+        for (const other of e.voices) if (other.channel === c && other.note === note3 && !other.cancelled && other.start > time3) v.choke(other.start);
       }
       e.automation.attach(v, Object.fromEntries(hexaVoiceKeys.map((k) => [k, param3(k)])));
       const { release: release2, once: once2 } = voiceLength(options2, c);
@@ -8042,6 +8070,23 @@ ${source}
     }
     return effect.bindings.get(key3) ?? [];
   }
+  var lines = /* @__PURE__ */ new WeakMap();
+  function note(param3, time3, line = null) {
+    const list2 = lines.get(param3) ?? [];
+    lines.set(param3, list2);
+    while (list2[1]?.time < time3 - SETTLE_SECONDS) list2.shift();
+    list2.push({ time: time3, ...line });
+  }
+  function cancelFrom(param3, time3) {
+    param3.cancelScheduledValues(time3);
+    const list2 = lines.get(param3), until = time3 - LIVE_GAP;
+    while (list2?.at(-1)?.time >= until) list2.pop();
+    const line = list2?.at(-1);
+    if (!line?.at || line.end <= until) return;
+    const value = line.at(clamp((until - line.start) / (line.end - line.start), 0, 1));
+    if (line.exponential) param3.exponentialRampToValueAtTime(value, until);
+    else param3.linearRampToValueAtTime(value, until);
+  }
   function schedule(binding, segment, time3) {
     const [param3, convert = identity] = binding;
     const { info: info2, start, end, from, to } = segment;
@@ -8049,9 +8094,13 @@ ${source}
     const fraction = end > start ? time3 - start > FADE_GAP ? clamp((time3 - start) / (end - start), 0, 1) : 0 : 1;
     const u = from + (to - from) * fraction, a = at2(u), b = at2(to);
     param3.setValueAtTime(a, time3);
-    if (time3 >= end || a === b) return;
-    const mid = at2((u + to) * 0.5);
-    if (a > 0 && b > 0 && Math.abs(mid - Math.sqrt(a * b)) < 1e-7 * Math.max(1, mid))
+    if (time3 >= end || a === b) {
+      note(param3, time3);
+      return;
+    }
+    const mid = at2((u + to) * 0.5), exponential = a > 0 && b > 0 && Math.abs(mid - Math.sqrt(a * b)) < 1e-7 * Math.max(1, mid);
+    note(param3, time3, { start, end, exponential, at: (f) => at2(from + (to - from) * f) });
+    if (exponential)
       param3.exponentialRampToValueAtTime(b, end);
     else if (Math.abs(mid - (a + b) * 0.5) < 1e-8) param3.linearRampToValueAtTime(b, end);
     else for (let i = 1; i <= AUTOMATION_SEGMENTS; i++) param3.linearRampToValueAtTime(at2(u + (to - u) * i / AUTOMATION_SEGMENTS), time3 + (end - time3) * i / AUTOMATION_SEGMENTS);
@@ -8071,8 +8120,9 @@ ${source}
       const previous = smooth2 ? new Map([...this.nodes.keys()].map((p) => [p, p.value])) : null;
       for (const [param3, { target, convert }] of this.nodes) {
         const info2 = targetInfo(target, Project);
-        param3.cancelScheduledValues(time3);
+        cancelFrom(param3, time3);
         if (info2) param3.setValueAtTime(convert(info2.value), time3);
+        note(param3, time3);
         this.transitions.delete(param3);
       }
       for (const voice of this.engine.voices) {
@@ -8081,8 +8131,9 @@ ${source}
           const t = { kind: "channel", pluginId: voice.channel.pluginId, id: voice.channel.id, key: key3 };
           if (!this.voices.has(targetId(t))) continue;
           const info2 = targetInfo(t, Project);
-          param3.cancelScheduledValues(time3);
+          cancelFrom(param3, time3);
           if (info2) param3.setValueAtTime(info2.value, time3);
+          note(param3, time3);
         }
       }
       this.nodes.clear();
@@ -8672,7 +8723,7 @@ ${source}
         this.playAudio(event, time3);
         return;
       }
-      const { pattern, i, channel, note: note2, clip } = event;
+      const { pattern, i, channel, note: note3, clip } = event;
       time3 = this.whole(time3);
       const origin = this.frames.origin || 0, place2 = Math.round((origin + start) * 4096);
       this.eventSong = (origin + this.warp(start)) * this.stepSeconds;
@@ -8688,21 +8739,21 @@ ${source}
           }
         }
       };
-      if (note2) {
-        if (Math.abs(this.monitored.get(note2) - start) < 1e-7) return;
-        if (note2.velocity > 0 && this.buses.get(channel.id).audible) {
-          const span = event.span ?? Math.min(note2.length, pattern.length - note2.start);
+      if (note3) {
+        if (Math.abs(this.monitored.get(note3) - start) < 1e-7) return;
+        if (note3.velocity > 0 && this.buses.get(channel.id).audible) {
+          const span = event.span ?? Math.min(note3.length, pattern.length - note3.start);
           const duration = (warpEnd(start + span, this.frames.length, Project.swing, this.frames.origin) - this.warp(start)) * this.stepSeconds;
-          locate(channel.id, 1, note2.id);
-          this.eventSeed = (place2 ^ Math.imul(pattern.id, 65537) ^ Math.imul(clip?.id || 0, 32771) ^ note2.id) >>> 0;
+          locate(channel.id, 1, note3.id);
+          this.eventSeed = (place2 ^ Math.imul(pattern.id, 65537) ^ Math.imul(clip?.id || 0, 32771) ^ note3.id) >>> 0;
           const v = this.instruments.get(channel.id).trigger(
-            note2.key,
-            note2.velocity,
+            note3.key,
+            note3.velocity,
             time3,
             instrumentFor(channel).oneShot ? void 0 : Math.max(1e-3, duration)
           );
-          tag(v, { channelId: channel.id, noteId: note2.id });
-          notePan(v, note2.pan);
+          tag(v, { channelId: channel.id, noteId: note3.id });
+          notePan(v, note3.pan);
         }
         return;
       }
@@ -8807,6 +8858,7 @@ ${source}
     power: "M12 3v9M7 6a8 8 0 1 0 10 0",
     undo: "M9 5 3 11l6 6M4 11h10a7 7 0 0 1 7 7v1",
     redo: "M15 5l6 6-6 6m5-6H10a7 7 0 0 0-7 7v1",
+    hand: "M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v6m0-3a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-1.5a6 6 0 0 1-5-2.6L4.3 14a1.6 1.6 0 0 1 2.6-1.9L8 13.5",
     piano: "M2 5h20v14H2ZM7 5v14m5-14v14m5-14v14M6 5h2v8H6zM16 5h2v8h-2z",
     synth: "M2 14q3-16 7-2t7-2q3-8 6 1M2 19h20",
     mic: "M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6",
@@ -8956,6 +9008,7 @@ ${source}
     drawRollCursor: () => drawRollCursor,
     installPianoRoll: () => installPianoRoll,
     keyLabel: () => keyLabel,
+    moveNotesTool: () => moveNotesTool,
     notesChanged: () => notesChanged,
     openAt: () => openAt,
     openRoll: () => openRoll,
@@ -9808,7 +9861,7 @@ ${source}
   };
   var parts2 = {
     async Program() {
-      return { "Clankbox version": "1.0.1", "File format version": projectVersion, Opened: clock(journal.opened, true), "Minutes since then": round((Date.now() - journal.opened) / 6e4) };
+      return { "Clankbox version": "1.0.2", "File format version": projectVersion, Opened: clock(journal.opened, true), "Minutes since then": round((Date.now() - journal.opened) / 6e4) };
     },
     async Computer() {
       const more = await navigator.userAgentData?.getHighEntropyValues(["fullVersionList", "platformVersion", "architecture"]).catch(() => null);
@@ -9923,16 +9976,16 @@ ${source}
     return Object.fromEntries(Object.keys(parts2).map((name) => [name, facts[name]]));
   }
   var isList = (x) => x && typeof x === "object";
-  function lines(value, pad2 = "  ") {
+  function lines2(value, pad2 = "  ") {
     if (!isList(value)) return [pad2 + value];
     if (Array.isArray(value)) return value.length ? value.flatMap((x) => isList(x) ? [pad2 + x.Time + " · " + x.Message + (x.Times > 1 ? " · " + x.Times + " times" : ""), ...x.Calls.map((c) => pad2 + "    " + c)] : [pad2 + x]) : [pad2 + "none"];
-    return Object.entries(value).flatMap(([key3, v]) => isList(v) ? [pad2 + key3 + ":", ...Object.keys(v).length ? lines(v, pad2 + "  ") : [pad2 + "  none"]] : [pad2 + key3 + ": " + v]);
+    return Object.entries(value).flatMap(([key3, v]) => isList(v) ? [pad2 + key3 + ":", ...Object.keys(v).length ? lines2(v, pad2 + "  ") : [pad2 + "  none"]] : [pad2 + key3 + ": " + v]);
   }
-  function reportText(facts, { happened = "", expected = "", at: at2 = Date.now(), song = null } = {}) {
+  function reportText(facts, { happened = "", expected = "", at: at2 = Date.now(), song: song2 = null } = {}) {
     const head = ["Clankbox report · " + clock(at2, true), "", "What happened?", happened.trim() || "(left empty)", "", "What did you expect?", expected.trim() || "(left empty)", ""];
-    const summary = Object.entries(facts).flatMap(([name, value]) => [name, ...lines(value), ""]);
-    const data2 = { report: 1, made: new Date(at2).toISOString(), happened, expected, ...facts, ...song ? { Song: song } : {} };
-    return [...head, ...summary, song ? "The song is included below." : "The song is not included.", "", "The same again for a program:", DATA, JSON.stringify(data2, null, 1), ""].join("\n");
+    const summary = Object.entries(facts).flatMap(([name, value]) => [name, ...lines2(value), ""]);
+    const data2 = { report: 1, made: new Date(at2).toISOString(), happened, expected, ...facts, ...song2 ? { Song: song2 } : {} };
+    return [...head, ...summary, song2 ? "The song is included below." : "The song is not included.", "", "The same again for a program:", DATA, JSON.stringify(data2, null, 1), ""].join("\n");
   }
   var songForReport = () => projectDocument();
 
@@ -9943,7 +9996,7 @@ ${source}
   var booted = false;
   var lastRaw = null;
   var seen = /* @__PURE__ */ new WeakSet();
-  function note(error) {
+  function note2(error) {
     if (error && typeof error === "object") {
       if (seen.has(error)) return journal.errors.at(-1)?.text ?? "";
       seen.add(error);
@@ -9966,7 +10019,7 @@ ${source}
     return text3;
   }
   function problem(error, said2 = "Something went wrong. Your song is still open.") {
-    const text3 = note(error), now = performance.now();
+    const text3 = note2(error), now = performance.now();
     if (!booted) {
       $("startMsg").textContent = "Clankbox could not start. Reload the page, or try another browser.";
       $("startReport").hidden = false;
@@ -10006,21 +10059,21 @@ ${source}
     const where = el("div", "helpMore");
     where.append(btn("Where to send it", "Open the guide at the address for reports", () => openGuide("#report")), el("span", "grow", "The full guide needs the internet."));
     box.append(where);
-    let facts = null, song = null;
+    let facts = null, song2 = null;
     try {
-      song = structuredClone(songForReport());
+      song2 = structuredClone(songForReport());
     } catch {
       tick.disabled = true;
       about.textContent = "The song could not be read.";
     }
-    const text3 = (withSong) => reportText(facts, { happened: happened.value, expected: expected.value, at: at2, song: withSong ? song : null });
+    const text3 = (withSong) => reportText(facts, { happened: happened.value, expected: expected.value, at: at2, song: withSong ? song2 : null });
     const show = () => {
       if (facts) view3.value = text3(tick.checked);
     }, ready = collect().then((all) => {
       facts = all;
       show();
     });
-    if (song) songSounds(song).then(({ here, missing }) => {
+    if (song2) songSounds(song2).then(({ here, missing }) => {
       const n = here.length + missing.length;
       about.textContent = n ? "Imported sounds are not included: " + n + "." : "This song has no imported sounds.";
     }, () => {
@@ -10306,13 +10359,13 @@ ${source}
     def.editor(c, colorFocus);
   }
   function basicEditor(c, colorFocus) {
-    const def = instrumentRegistry2[c.type], dialog = $("dialog"), box = modal(def.label), body = el("div", "windowBody basicBody"), lines2 = el("div", "basicLine"), sound = el("section", "box");
+    const def = instrumentRegistry2[c.type], dialog = $("dialog"), box = modal(def.label), body = el("div", "windowBody basicBody"), lines3 = el("div", "basicLine"), sound = el("section", "box");
     nameWindow($("dialogTitle"), def.label, c.name);
     tabColor(body, c.color);
     sound.setAttribute("aria-label", "Sound");
     box.append(body);
-    body.append(lines2, sound);
-    const color = field(lines2, "Channel color", el("input"));
+    body.append(lines3, sound);
+    const color = field(lines3, "Channel color", el("input"));
     color.type = "color";
     color.value = c.color;
     color.oninput = () => {
@@ -10321,7 +10374,7 @@ ${source}
       renderRack();
     };
     color.onchange = () => commitEdit2("Recolor channel");
-    const route = field(lines2, "Output", el("select"));
+    const route = field(lines3, "Output", el("select"));
     options(route, routes(), c.route);
     route.onchange = () => routeChannel(c, Number(route.value));
     const bank = el("div", "dials");
@@ -10789,7 +10842,21 @@ ${source}
   var inSong = () => [Project.playlist.clips, songLength(), Project.playlist.useRegion ? Project.playlist.region : null];
   var plan = (c, p, steps) => planNotes(p, c, steps, timingOf(c), ...inSong());
   var became = (n) => count2(n, "step became a note.", "steps became notes.");
+  var turned = /* @__PURE__ */ new Set();
+  var rowKey = (c, p) => c.id + "/" + p.id;
+  var song = null;
+  var turnedToNotes = (c, p) => song === Project.history && turned.has(rowKey(c, p));
+  var boxesBack = (c, p) => ["Get the boxes back", () => {
+    const channel = byId(c.id), pattern = Project.patterns.find((q) => q.id === p.id);
+    if (channel && pattern) convertNotes(channel, pattern);
+  }];
+  var usesNotesHere = (c, p) => toast(USES_NOTES, notesOnly(c) ? null : boxesBack(c, p));
   function applyNotes(c, p, { notes }) {
+    if (song !== Project.history) {
+      turned.clear();
+      song = Project.history;
+    }
+    turned.add(rowKey(c, p));
     const made = notes.map((n) => pianoNote(n.key, n.start, n.length, n.velocity));
     engine.change(() => {
       for (const n of notes) n.step.step.on = false;
@@ -10811,9 +10878,9 @@ ${source}
     ["random", (n) => count2(n, "step picks its layer", "steps pick their layers") + " at random. " + (n === 1 ? "It will pick again, once." : "They will pick again, once.")],
     ["stacked", (n) => count2(n, "step has", "steps have") + " a note in the same place. Both play now, so " + (n === 1 ? "it sounds" : "they sound") + " louder."]
   ];
-  function ask(title, lines2, go) {
+  function ask(title, lines3, go) {
     const box = modal(title);
-    for (const line of lines2) box.append(el("p", "", line));
+    for (const line of lines3) box.append(el("p", "", line));
     const cancel = btn("Cancel", "Change nothing", () => $("dialog").close());
     $("dialogFoot").append(cancel, btn("Convert anyway", "Convert all of them", () => {
       $("dialog").close();
@@ -10850,7 +10917,7 @@ ${source}
     }
     const wanted = plan(c, p, steps), start = () => {
       const before = structuredClone(p.tracks[c.id]), made = new Set(applyNotes(c, p, wanted).map((n) => n.id));
-      toast(became(steps.length));
+      toast(became(steps.length), boxesBack(c, p));
       const undo = () => {
         if (!p.notes[c.id]) return;
         engine.change(() => {
@@ -10865,7 +10932,7 @@ ${source}
           notesChanged();
         }
       };
-      undo.before = (song) => !p.notes[c.id] ? song : { ...song, patterns: song.patterns.map((q) => q !== p ? q : {
+      undo.before = (song2) => !p.notes[c.id] ? song2 : { ...song2, patterns: song2.patterns.map((q) => q !== p ? q : {
         ...p,
         tracks: { ...p.tracks, [c.id]: p.tracks[c.id].map((step, i) => ({ ...step, ...before[i] })) },
         notes: { ...p.notes, [c.id]: p.notes[c.id].filter((n) => !made.has(n.id)) }
@@ -10883,7 +10950,7 @@ ${source}
   }
   function gateSteps(c, p, tell = true) {
     if (usesNotes(p, c)) {
-      if (tell) toast(USES_NOTES);
+      if (tell) usesNotesHere(c, p);
       return false;
     }
     const hidden = hiddenNotes(p, c.id);
@@ -10907,7 +10974,7 @@ ${source}
       if (c.id === current().id && p === patternHere()) roll.selection = new Set(made.map((n) => n.id));
       notesChanged();
       commitEdit2("Convert steps to notes");
-      toast(became(made.length));
+      toast(became(made.length), boxesBack(c, p));
     };
     if (wanted.exact) go();
     else ask("Convert steps to notes", lost(wanted), go);
@@ -10947,11 +11014,11 @@ ${source}
       commitEdit2("Convert notes to steps");
       toast(count2(notes.length, "note became a step.", "notes became steps."));
     };
-    const lines2 = [];
-    if (longer || shorter) lines2.push((longer && shorter ? count2(longer, "note", "notes") + " will sound longer, " + shorter + " shorter." : count2(longer || shorter, "note", "notes") + " will sound " + (longer ? "longer." : "shorter.")) + " A step has no length of its own.");
-    if (random) lines2.push(reasons.find(([key3]) => key3 === "random")[1](random).replace(/step/g, "note"));
-    if (hidden) lines2.push(count2(hidden, "hidden note", "hidden notes") + " after the pattern end will be removed.");
-    if (lines2.length) ask("Convert notes to steps", lines2, go);
+    const lines3 = [];
+    if (longer || shorter) lines3.push((longer && shorter ? count2(longer, "note", "notes") + " will sound longer, " + shorter + " shorter." : count2(longer || shorter, "note", "notes") + " will sound " + (longer ? "longer." : "shorter.")) + " A step has no length of its own.");
+    if (random) lines3.push(reasons.find(([key3]) => key3 === "random")[1](random).replace(/step/g, "note"));
+    if (hidden) lines3.push(count2(hidden, "hidden note", "hidden notes") + " after the pattern end will be removed.");
+    if (lines3.length) ask("Convert notes to steps", lines3, go);
     else go();
   }
 
@@ -11287,7 +11354,7 @@ ${source}
   }
   function fitLanes() {
     const { notes, both } = laneRows(), box = $("rackScroller"), grid = $("grid");
-    const room = box.clientHeight - sizes.ruler - (Project.channels.length - notes - both) * sizes.row;
+    const room = box.clientHeight - sizes.ruler - (Project.channels.length - notes - both) * sizes.row - grid.querySelectorAll(".turned").length * sizes.rowBack;
     let less = 0;
     const lane = (full, by) => Math.max(sizes.step, full - by), tall = (by) => notes * (lane(sizes.noteBox, by) + sizes.rowNotes - sizes.noteBox) + both * (lane(sizes.preview, by) + sizes.rowBoth - sizes.preview);
     if (box.clientHeight) while (tall(less) > room && less < sizes.preview - sizes.step) less++;
@@ -11304,6 +11371,8 @@ ${source}
     heads.delete(c.id);
     lane.replaceChildren();
     row2.querySelector(".bothTag")?.remove();
+    const back = kind === "notes" && turnedToNotes(c, p) ? boxesBack(c, p) : null;
+    row2.classList.toggle("turned", !!back);
     if (kind !== "notes") {
       const group2 = el("div", "steps");
       group2.id = "track" + c.id;
@@ -11323,6 +11392,7 @@ ${source}
     const box = kind === "notes" ? btn("", "", () => openRoll(c), "noteBox") : el("div", "notePreview");
     box.append(...noteView(c, p, kind));
     lane.append(box);
+    if (back) lane.append(btn(back[0], "These steps became notes. Turn the notes of " + c.name + " back into steps", back[1], "boxesBack"));
     if (kind === "both") {
       const tag = el("small", "bothTag", "Steps + notes");
       tag.title = "This channel plays its steps and its notes in this pattern. Click to convert them";
@@ -11556,7 +11626,7 @@ ${source}
     $("resetGraph").onclick = () => {
       const p = patternById(displayed), key3 = $("laneMode").value, c = current();
       if (usesNotes(p, c)) {
-        toast(USES_NOTES);
+        usesNotesHere(c, p);
         return;
       }
       stayOn();
@@ -12104,7 +12174,7 @@ ${source}
       try {
         return await fn(...args);
       } catch (error) {
-        if (!["Error", "AbortError"].includes(error.name)) note(error);
+        if (!["Error", "AbortError"].includes(error.name)) note2(error);
         toast(friendly(error), error.action ?? (error.name === "StorageGone" ? ["Save to file", () => $("saveFile").click()] : null));
       }
     };
@@ -13138,7 +13208,14 @@ ${source}
     scope.before(span);
     options(depth, [[24, "24-bit PCM"], [16, "16-bit PCM"]], 24);
     const tail = field(box, "Extra time for tails", el("select"));
-    options(tail, [[0, "None"], [1, "1 second"], [3, "3 seconds"], [6, "6 seconds"], [12, "12 seconds"]], 0);
+    options(tail, [["auto", "Until silent"], [0, "None"], [1, "1 second"], [3, "3 seconds"], [6, "6 seconds"], [12, "12 seconds"]], 0);
+    let chosen2 = false;
+    const suggest = () => {
+      if (!chosen2) tail.value = scope.value === "song" ? "auto" : "0";
+    }, auto = () => tail.value === "auto";
+    const note3 = el("p", "infoLine");
+    note3.id = "exportTail";
+    note3.setAttribute("aria-live", "polite");
     const details = el("p", "infoLine"), status = el("p", "infoLine"), bar = el("progress");
     bar.style.width = "100%";
     bar.max = 1;
@@ -13149,17 +13226,32 @@ ${source}
     memory.id = "exportMemory";
     memory.setAttribute("aria-live", "polite");
     const continuous = typeof OfflineAudioContext.prototype.suspend !== "function" || typeof OfflineAudioContext.prototype.resume !== "function";
+    const length = (seconds2) => {
+      const tenths = Math.round(seconds2 * 10);
+      return Math.floor(tenths / 600) + " min " + tenths % 600 / 10 + " s";
+    };
     function info2() {
-      const range2 = renderSeconds(scope.value), duration = range2 + Number(tail.value), tenths = Math.round(duration * 10);
-      span.textContent = Math.floor(tenths / 600) + " min " + tenths % 600 / 10 + " s";
+      const range2 = renderSeconds(scope.value), most = auto() ? TAIL_SECONDS : Number(tail.value), duration = range2 + most;
+      span.textContent = length(auto() ? range2 : duration);
+      note3.hidden = !auto();
+      note3.textContent = "The end is added by itself, until it is silent and at most " + TAIL_SECONDS + " seconds.";
       const { bytes, warn } = exportMemory(Math.round(duration * engine.ctx.sampleRate), Number(depth.value));
       memory.className = warn ? "warning" : "infoLine";
       memory.textContent = "Estimated audio buffers · " + inMB(bytes) + ", plus samples and effects." + (continuous ? " This browser renders continuously and schedules the entire selection in memory." : "") + (warn ? " High memory use (≥ " + inMB(exportWarning) + "). The tab may run out of memory. Export shorter loop regions." : "");
-      details.textContent = engine.ctx.sampleRate + " Hz · " + inMB(duration * engine.ctx.sampleRate * Number(depth.value) / 4, 1);
+      details.textContent = engine.ctx.sampleRate + " Hz · " + (auto() ? "at most " : "") + inMB(duration * engine.ctx.sampleRate * Number(depth.value) / 4, 1);
     }
-    for (const input of [scope, depth, tail]) input.onchange = info2;
+    tail.onchange = () => {
+      chosen2 = true;
+      info2();
+    };
+    scope.onchange = () => {
+      suggest();
+      info2();
+    };
+    depth.onchange = info2;
+    suggest();
     info2();
-    box.append(details, memory);
+    box.append(note3, details, memory);
     const missing = [...sampleRefs(Project)].filter((id) => !library.cache.get(id)?.normal);
     if (missing.length) box.append(el("p", "warning", "Missing audio will be silent • " + missing.map((id) => Project.samples.find((s) => s.id === id)?.name || id).join(", ")));
     const faults = playbackIssues();
@@ -13212,8 +13304,9 @@ ${source}
         activeExport = controller;
         bar.hidden = clock3.hidden = cancel.hidden = cancel.disabled = false;
         for (const c of controls) c.disabled = true;
-        const audio = await renderAudio(scope.value, Number(tail.value), progress, job);
+        const range2 = renderSeconds(scope.value), whole = await renderAudio(scope.value, auto() ? TAIL_SECONDS : Number(tail.value), progress, job);
         checkExport(job);
+        const audio = auto() ? untilSilent(whole, range2) : whole, added = Math.round((audio.duration - range2) * 10) / 10;
         const blob = await encodeWav(audio, job.bits, progress, job);
         checkExport(job);
         const label = scope.value === "pattern" ? selectedPattern().name : scope.value;
@@ -13221,6 +13314,11 @@ ${source}
         checkExport(job);
         download(blob, fileName(sessionName + " - " + label) + ".wav");
         progress(1, "WAV ready");
+        if (auto()) {
+          span.textContent = length(audio.duration);
+          details.textContent = audio.sampleRate + " Hz · " + inMB(blob.size, 1);
+          note3.textContent = added > 0 ? "Added " + added + " s at the end" + (audio.length === whole.length ? ", the most there is." : ", until it is silent.") : "Nothing added. The song is silent at its end.";
+        }
       } catch (error) {
         bar.hidden = true;
         status.textContent = job.signal.aborted ? "Export cancelled. No file was saved." : "Export failed. " + friendly(error) + (error.name === "PartStopped" ? " No file was saved. Replace that part or reload the page, then export again." : " Try a shorter loop region.");
@@ -13373,11 +13471,11 @@ ${source}
   function exampleRows() {
     const box = el("div");
     box.append(el("div", "caps sheetLabel", "Example songs"));
-    for (const { name, about, song } of examples) {
+    for (const { name, about, song: song2 } of examples) {
       const row2 = el("div", "fileRow"), details = el("div", "grow");
       details.title = name;
       details.append(el("strong", "", name), el("small", "", about));
-      row2.append(details, btn("Open", "Open " + name, safe(() => openRequested(song))));
+      row2.append(details, btn("Open", "Open " + name, safe(() => openRequested(song2))));
       box.append(row2);
     }
     return box;
@@ -13560,6 +13658,38 @@ ${source}
       savingProject = false;
     }
   }
+  var unnamed = () => projectKey === null && sessionName === "Untitled" && !!library.db && !storageState2.blocked;
+  function nameField(box) {
+    const input = field(box, "Song name", el("input"));
+    input.type = "text";
+    input.value = sessionName;
+    input.maxLength = PROJECT_NAME;
+    return { input, value: () => input.value.trim() || sessionName };
+  }
+  function saveNow() {
+    if (!unnamed() || $("dialog").open || savingProject || projectBusy || rendering) return saveProject();
+    applyTyping();
+    const box = modal("Save in browser"), { input, value } = nameField(box);
+    const save = btn("Save", "Save to this browser · Ctrl+S", safe(async () => {
+      save.disabled = true;
+      try {
+        await saveProject(value());
+        $("dialog").close();
+      } finally {
+        save.disabled = false;
+      }
+    }), "primary", "save");
+    save.dataset.save = "";
+    input.onkeydown = (e) => {
+      if (e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        save.click();
+      }
+    };
+    $("dialogFoot").append(btn("Cancel", "Go on without saving", () => $("dialog").close()), save);
+    input.focus();
+    input.select();
+  }
   var savedState = "";
   var requestedState = null;
   var storedState = null;
@@ -13725,7 +13855,7 @@ ${source}
     plY.scrollTop = 0;
     mixView.id = 0;
     mixView.slot = 0;
-    mixView.drag = mixView.via = mixView.shared = null;
+    mixView.drag = mixView.via = mixView.shared = mixView.ask = null;
     historyQueue.length = 0;
     setLastMusic(musicalSnapshot());
   }
@@ -13897,22 +14027,22 @@ ${source}
     requireProjectIdle();
     act("Song file chosen");
     const dialog = $("dialog"), was = dialog.open, origin = $("content").firstChild;
-    let song;
+    let song2;
     setReadingImports(readingImports + 1);
     try {
       await libraryReady;
       if (await isSongFile(file)) {
         toast("Checking the song and its sounds…");
-        song = await readSong(file);
+        song2 = await readSong(file);
       } else if (/\.clankbox$/i.test(file.name)) throw new Error("This file is damaged, or it is not a Clankbox song with sounds.");
       else if (file.size > MANIFEST_BYTES) throw new Error("It is too large for a song.");
-      else song = { doc: readDocument(await file.text()), sounds: [] };
+      else song2 = { doc: readDocument(await file.text()), sounds: [] };
     } catch (error) {
       throw new Error("Could not open this project. " + error.message);
     } finally {
       setReadingImports(readingImports - 1);
     }
-    if (dialog.open === was && (!was || origin === $("content").firstChild)) return openRequested(song.doc, null, null, song.sounds);
+    if (dialog.open === was && (!was || origin === $("content").firstChild)) return openRequested(song2.doc, null, null, song2.sounds);
   }
   function openRequested(target, key3 = null, recovery = null, sounds = []) {
     requireProjectIdle();
@@ -13920,6 +14050,7 @@ ${source}
     const fresh = typeof target === "function";
     if (!fresh) validateDocument(structuredClone(target), [], []);
     const dialog = $("dialog");
+    let name = null;
     const proceed = safe(async (save, discard = false) => {
       if (switchingProject) return;
       requireProjectIdle();
@@ -13927,7 +14058,7 @@ ${source}
       dialog.inert = true;
       try {
         const leaving = work.id;
-        if (save) await saveProject();
+        if (save) await saveProject(name?.value());
         else if (!discard && checkDirty()) await autosave(true);
         const doc = fresh ? target() : save && key3 === projectKey && !recovery ? projectDocument() : target;
         const undo = await addSounds(sounds);
@@ -13958,6 +14089,7 @@ ${source}
       ...requested2 ? [el("p", "warning", "The download is not confirmed and no recovery copy exists.")] : [],
       el("p", "infoLine", "Save writes to this browser. Discard leaves your last saved copy unchanged.")
     );
+    if (unnamed()) name = nameField(box);
     const cancel = btn("Cancel", "Keep working on the current project", () => dialog.close());
     $("dialogFoot").append(
       cancel,
@@ -14125,21 +14257,21 @@ ${source}
     $("openProject").onclick = safe(() => showProjects(true));
     $("projects").onclick = safe(() => showProjects());
     $("saveFile").onclick = () => saveToFile(sessionName);
-    $("saveNow").onclick = safe(() => saveProject());
+    $("saveNow").onclick = safe(saveNow);
     $("loadProjectFile").onchange = safe(async (e) => {
       const file = e.target.files[0];
       if (file) await openFile(file);
     });
     window.addEventListener("drop", safe(async (e) => {
-      const files = [...e.dataTransfer?.files ?? []], song = files.find((f) => /\.(clankbox|json)$/i.test(f.name));
-      if (!song) return;
+      const files = [...e.dataTransfer?.files ?? []], song2 = files.find((f) => /\.(clankbox|json)$/i.test(f.name));
+      if (!song2) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       clearDrop();
       if (!$("overlay").hidden) throw new Error("Start audio first, then drop your song.");
       if (files.length > 1) throw new Error("Drop one song file at a time.");
       if ($("dialog").open && !$("dialog").classList.contains("files")) throw new Error("Close the editor before dropping files.");
-      await openFile(song);
+      await openFile(song2);
     }), true);
     libraryReady.then(safe(async () => {
       if (!library.db) return;
@@ -14173,10 +14305,10 @@ ${source}
 
   // src/ui/patterns.js
   function pickPattern(id) {
-    const song = Project.mode === "song";
+    const song2 = Project.mode === "song";
     engine.change(() => {
       Project.pattern = id;
-    }, !song);
+    }, !song2);
     syncDirty();
     hold(id);
     paintTransport2();
@@ -14296,6 +14428,7 @@ ${source}
   var arrangement = {
     visible: false,
     tool: "Draw",
+    before: "Draw",
     px: 8,
     fit: true,
     h: sizes.trackRow,
@@ -14327,10 +14460,12 @@ ${source}
   function clipAt(pt) {
     return Project.playlist.clips.findLast((c) => c.track === pt.track && pt.t >= c.start && pt.t < c.start + clipSpan(c));
   }
+  var moveTool = () => plTool(arrangement.tool === "Move" ? arrangement.before : "Move");
   function plTool(tool) {
+    if (tool === "Move" && arrangement.tool !== "Move") arrangement.before = arrangement.tool;
     arrangement.tool = tool;
-    for (const name of ["Draw", "Select", "Split", "Erase"]) toggle($("clip" + name), name === tool);
-    $("plHint").textContent = { Draw: "Click to place a clip · Drag to move the view · Ctrl-drag to paint a row or copy · Right edge resizes", Select: "Drag a box to select · Shift-click to add · Ctrl+C / V to copy", Split: "Click inside a clip to split it at the snap line", Erase: "Drag across clips to erase them" }[tool];
+    for (const name of ["Draw", "Select", "Split", "Erase", "Move"]) toggle($("clip" + name), name === tool);
+    $("plHint").textContent = { Draw: "Click to place a clip · Drag to move the view · Ctrl-drag to paint a row or copy · Right edge resizes", Select: "Drag a box to select · Shift-click to add · Ctrl+C / V to copy", Split: "Click inside a clip to split it at the snap line", Erase: "Drag across clips to erase them", Move: "Drag anywhere to move the view · No clip changes · V goes back to the last tool" }[tool];
   }
   function playlistVisible(on) {
     if (on) {
@@ -14339,7 +14474,12 @@ ${source}
     } else hidePane("arrange");
     paintTransport2();
   }
-  function layoutPlaylist() {
+  var viewNow = () => {
+    const { past, future } = Project.history;
+    return [past.length, past.at(-1), future.length, arrangement.px, plX.scrollLeft, plY.scrollTop];
+  };
+  var fitted = [];
+  function layoutPlaylist(resized) {
     if (!arrangement.visible) return;
     const pl = Project.playlist, a = arrangement, w = songCanvas.clientWidth;
     if (!w) return;
@@ -14348,9 +14488,14 @@ ${source}
     options($("clipPattern"), Project.patterns.map((p2) => [p2.id, p2.name]), a.pattern);
     tint($("clipPattern"), p.color);
     const span = Math.max(barSize() * 2, songLength(), pl.region[1]);
-    if (a.fit) a.px = clamp((w - 10) / span, 0.3, 48);
+    const fit2 = a.fit || resized === true && viewNow().every((v, i) => v === fitted[i]);
+    if (fit2) {
+      a.fit = false;
+      a.px = clamp((w - 10) / span, 0.3, 48);
+    }
     plX.firstChild.style.width = Math.ceil(Math.max(span + barSize() * 8, w / a.px * 1.5, plTime(w) + barSize() * 4) * a.px) + "px";
     plY.firstChild.style.height = TRACKS * a.h + a.top + "px";
+    if (fit2) fitted = viewNow();
     const titles = $("trackTitles");
     titles.replaceChildren();
     pl.tracks.forEach((track, i) => {
@@ -14662,27 +14807,11 @@ ${source}
       Project.loop = true;
     }, true);
   }
-  function moveView(e, click = () => {
-  }) {
-    const x = plX.scrollLeft, y = plY.scrollTop, was = songCanvas.style.cursor;
-    let moved = false;
-    drag(e, (ev) => {
-      const dx = ev.clientX - e.clientX, dy = ev.clientY - e.clientY;
-      if (!moved && Math.abs(dx) + Math.abs(dy) < 4) return;
-      moved = true;
-      songCanvas.style.cursor = "grabbing";
-      plX.scrollLeft = x - dx;
-      plY.scrollTop = y - dy;
-    }, (ev) => {
-      songCanvas.style.cursor = was;
-      if (!moved && ev.type === "pointerup") click();
-    });
-  }
   function playlistGesture(e) {
     if (![0, 1, 2].includes(e.button)) return;
     e.preventDefault();
     if (e.button === 1) {
-      moveView(e);
+      moveView(e, plX, plY);
       return;
     }
     const a = arrangement, pl = Project.playlist, pt = clipPoint(e), grid = plGrid();
@@ -14711,6 +14840,10 @@ ${source}
       }
       return;
     }
+    if (a.tool === "Move") {
+      if (e.button === 0) moveView(e, plX, plY);
+      return;
+    }
     const hit = clipAt(pt), many = e.ctrlKey || e.metaKey, mark2 = () => {
       a.track = pt.track;
       a.caret = snapped;
@@ -14724,7 +14857,7 @@ ${source}
       a.selected.add(clip.id);
     };
     if (!hit && a.tool === "Draw" && e.button === 0 && !e.shiftKey && !many) {
-      moveView(e, () => {
+      moveView(e, plX, plY, () => {
         mark2();
         a.selected.clear();
         place2(start);
@@ -14878,7 +15011,7 @@ ${source}
     songCanvas.onpointermove = (e) => {
       if (e.buttons) return;
       const pt = clipPoint(e), c = clipAt(pt);
-      songCanvas.style.cursor = pt.y < arrangement.top ? e.shiftKey ? "ew-resize" : "pointer" : arrangement.tool === "Erase" ? "not-allowed" : !c || arrangement.tool === "Split" ? "crosshair" : pt.x >= songX(c.start + clipSpan(c)) - 9 ? "ew-resize" : "move";
+      songCanvas.style.cursor = pt.y < arrangement.top ? e.shiftKey ? "ew-resize" : "pointer" : arrangement.tool === "Move" ? "grab" : arrangement.tool === "Erase" ? "not-allowed" : !c || arrangement.tool === "Split" ? "crosshair" : pt.x >= songX(c.start + clipSpan(c)) - 9 ? "ew-resize" : "move";
     };
     $("clipTempo").onclick = () => clipTempoEditor();
     songCanvas.ondblclick = (e) => {
@@ -14936,7 +15069,7 @@ ${source}
       drawPlaylist();
     };
     plY.onscroll = drawPlaylist;
-    plObserver = new ResizeObserver(layoutPlaylist);
+    plObserver = new ResizeObserver(() => layoutPlaylist(true));
     plObserver.observe($("plView"));
     $("clipPattern").onchange = (e) => {
       arrangement.pattern = Number(e.target.value);
@@ -14974,7 +15107,7 @@ ${source}
       if (clips.length) setRegion(Math.floor(Math.min(...clips.map((c) => c.start))), Math.ceil(Math.max(...clips.map((c) => c.start + clipSpan(c)))));
       else setRegion(0, songLength());
     };
-    for (const name of ["Draw", "Select", "Split", "Erase"]) $("clip" + name).onclick = () => plTool(name);
+    for (const name of ["Draw", "Select", "Split", "Erase", "Move"]) $("clip" + name).onclick = () => plTool(name);
     $("clipActions").onclick = () => popup($("clipActions"), [
       ["Select all   Ctrl+A", selectClips],
       ["Copy   Ctrl+C", copyClips],
@@ -15008,10 +15141,9 @@ ${source}
     });
     playlistVisible(true);
     plTool("Draw");
-    if (songX(start) < 0 || songX(start + length) > songCanvas.clientWidth) plX.scrollLeft = Math.max(0, start * arrangement.px - 24);
-    if (songY(track) < arrangement.top || songY(track) + arrangement.h > songCanvas.clientHeight) plY.scrollTop = track * arrangement.h;
+    const seen2 = songX(start) >= 0 && songX(start) < songCanvas.clientWidth - 8 && songY(track) >= arrangement.top && songY(track) + arrangement.h <= songCanvas.clientHeight;
     drawPlaylist();
-    toast("Automation · " + info2.label + " · Double-click the clip to edit");
+    toast("Automation · " + info2.label + " · " + (seen2 ? "" : "Bar " + (Math.floor(start / barSize()) + 1) + " on " + pl.tracks[track].name + ", outside the view · ") + "Double-click the clip to edit");
   }
   function drawAutomation(g, clip, x, y, w, h, color, selected2 = -1) {
     const X = (p) => x + w * p.step / clip.length, Y = (p) => y + h * (1 - p.value);
@@ -15084,9 +15216,9 @@ ${source}
       const g = canvas2d(canvas), w = canvas.clientWidth - inset * 2, h = canvas.clientHeight - inset * 2;
       if (w <= 0 || h <= 0) return;
       const step = snap.value === "grid" ? plGrid() : Number(snap.value) || 1;
-      const lines2 = Math.ceil(clip.length / step), stride = Math.max(1, Math.ceil(lines2 / 100));
+      const lines3 = Math.ceil(clip.length / step), stride = Math.max(1, Math.ceil(lines3 / 100));
       g.fillStyle = colors.soft;
-      for (let i = 0; i <= lines2; i += stride) g.fillRect(inset + i * step / clip.length * w, inset, 1, h);
+      for (let i = 0; i <= lines3; i += stride) g.fillRect(inset + i * step / clip.length * w, inset, 1, h);
       for (let i = 0; i <= 4; i++) g.fillRect(inset, inset + h * i / 4, w, 1);
       drawAutomation(g, clip, inset, inset, w, h, colors.wave, index);
     }
@@ -15199,6 +15331,22 @@ ${source}
     target.addEventListener("pointermove", track);
     for (const event of ["lostpointercapture", "pointerup", "pointercancel"]) target.addEventListener(event, done);
   }
+  function moveView(e, across, down, click = () => {
+  }) {
+    const canvas = e.currentTarget, x = across.scrollLeft, y = down.scrollTop, was = canvas.style.cursor;
+    let moved = false;
+    drag(e, (ev) => {
+      const dx = ev.clientX - e.clientX, dy = ev.clientY - e.clientY;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+      moved = true;
+      canvas.style.cursor = "grabbing";
+      across.scrollLeft = x - dx;
+      down.scrollTop = y - dy;
+    }, (ev) => {
+      canvas.style.cursor = was;
+      if (!moved && ev.type === "pointerup") click();
+    });
+  }
   function tip(e, text3) {
     const box = $("tip");
     if (!$("dialog").open && box.parentElement !== document.body) document.body.append(box);
@@ -15296,7 +15444,7 @@ ${source}
     burst.timer = setTimeout(flushWheel, 360);
   }
   function editable(out, { label, range: range2, text: text3, enter, render: render2, done = () => {
-  }, song = true }) {
+  }, song: song2 = true }) {
     out.classList.add("typed");
     out.title = "Click to type " + label + " • " + range2;
     out.onclick = (e) => {
@@ -15348,7 +15496,7 @@ ${source}
       out.replaceChildren(input);
       input.focus({ preventScroll: true });
       input.select();
-      if (song) songDraft([input], () => apply2(false));
+      if (song2) songDraft([input], () => apply2(false));
     };
   }
   var levelText = (value) => Number((value * 100).toFixed(1)) + "%";
@@ -15594,7 +15742,7 @@ ${source}
   var applyDialog = () => {
     $("dialogFoot").firstChild.click();
   };
-  function askName(title, value, fn, song = true) {
+  function askName(title, value, fn, song2 = true) {
     const box = modal(title), input = field(box, "Name", el("input"));
     input.type = "text";
     input.maxLength = EDIT_NAME;
@@ -15613,7 +15761,7 @@ ${source}
     };
     input.focus();
     input.select();
-    if (song) songDraft([input], applyDialog);
+    if (song2) songDraft([input], applyDialog);
   }
   function confirmAction(label, description, fn) {
     const box = modal(label);
@@ -15657,6 +15805,7 @@ ${source}
   var roll = {
     visible: false,
     tool: "draw",
+    before: "draw",
     h: 19,
     zoom: 1,
     step: 50,
@@ -15729,10 +15878,12 @@ ${source}
       key: clamp(MIDI_MAX - Math.floor((y - roll.ruler + pitchScroll.scrollTop) / roll.h), 0, MIDI_MAX)
     };
   }
+  var moveNotesTool = () => rollTool(roll.tool === "move" ? roll.before : "move");
   function rollTool(tool) {
+    if (tool === "move" && roll.tool !== "move") roll.before = roll.tool;
     roll.tool = tool;
-    for (const type of ["draw", "paint", "select", "erase"]) toggle($(type + "Notes"), tool === type);
-    $("rollTip").textContent = (tool === "draw" ? "Drag to draw or resize · Ctrl-drag copies · Right-click erases" : tool === "paint" ? "Drag to repeat notes along the grid" : tool === "select" ? "Drag a selection box · Shift-click toggles a note · Ctrl-drag copies" : "Drag across notes to erase") + (tool === "erase" ? "" : " · Alt bypasses snap");
+    for (const type of ["draw", "paint", "select", "erase", "move"]) toggle($(type + "Notes"), tool === type);
+    $("rollTip").textContent = tool === "move" ? "Drag anywhere to move the view · No note changes · V goes back to the last tool" : (tool === "draw" ? "Drag to draw or resize · Ctrl-drag copies · Right-click erases" : tool === "paint" ? "Drag to repeat notes along the grid" : tool === "select" ? "Drag a selection box · Shift-click toggles a note · Ctrl-drag copies" : "Drag across notes to erase") + (tool === "erase" ? "" : " · Alt bypasses snap");
   }
   function syncEditors() {
     const c = current(), p = patternHere();
@@ -15993,7 +16144,7 @@ ${source}
     const bars = [];
     for (const [start, notes] of groups2) {
       const size2 = clamp(roll.step * 0.74 / notes.length, 3, 13);
-      notes.sort((a, b) => a.key - b.key).forEach((note2, i) => bars.push({ note: note2, x: timeX(start) - sizes.rollKeys + i * size2, width: size2 - 1 }));
+      notes.sort((a, b) => a.key - b.key).forEach((note3, i) => bars.push({ note: note3, x: timeX(start) - sizes.rollKeys + i * size2, width: size2 - 1 }));
     }
     return bars;
   }
@@ -16003,10 +16154,10 @@ ${source}
     g.fillStyle = colors.stepLine;
     for (let i = 0; i <= patternHere().length; i += beatSize()) g.fillRect(timeX(i) - sizes.rollKeys, 0, 1, h);
     g.fillRect(0, zero, w, 1);
-    for (const { note: note2, x, width } of laneGroups()) {
-      const y = pan2 ? zero - note2.pan * (h / 2 - 6) : zero - note2.velocity * (h - 12);
+    for (const { note: note3, x, width } of laneGroups()) {
+      const y = pan2 ? zero - note3.pan * (h / 2 - 6) : zero - note3.velocity * (h - 12);
       g.fillStyle = current().color;
-      g.globalAlpha = roll.selection.size && !roll.selection.has(note2.id) ? 0.35 : 0.8;
+      g.globalAlpha = roll.selection.size && !roll.selection.has(note3.id) ? 0.35 : 0.8;
       g.fillRect(x, Math.min(zero, y), width, Math.abs(y - zero));
       g.fillStyle = colors.text;
       g.fillRect(x, y - 1, width, 2);
@@ -16072,7 +16223,7 @@ ${source}
       const clips = Project.playlist.clips.some((c) => c.patternId === p.id) ? " Its Timeline clips keep their old length." : "";
       if (gone || clips) told3 += (told3 || said2 ? " " : "") + p.name + " is now " + p.length + " steps long." + gone + clips;
     }
-    if (told3 || said2) toast(said2 + told3);
+    if (told3 || said2) toast(said2 + told3, said2 ? boxesBack(current(), p) : null);
     notesChanged();
     commitEdit2(label);
   }
@@ -16164,8 +16315,8 @@ ${source}
   }
   function noteAt(point) {
     const under = (n) => n.key === point.key && point.t >= n.start && point.t <= n.start + Math.max(n.length, 3 / roll.step);
-    const note2 = visibleNotes().findLast(under), step = stepNotes().findLast(under);
-    return step && (!note2 || step.start > note2.start) ? step : note2;
+    const note3 = visibleNotes().findLast(under), step = stepNotes().findLast(under);
+    return step && (!note3 || step.start > note3.start) ? step : note3;
   }
   function extendFor(p, end) {
     if (end <= p.length + 1e-9) return false;
@@ -16240,8 +16391,12 @@ ${source}
     songDraft(Object.values(inputs), applyDialog);
   }
   function pianoGesture(e) {
-    if (e.button !== 0 && e.button !== 2) return;
+    if (![0, 1, 2].includes(e.button)) return;
     e.preventDefault();
+    if (e.button === 1) {
+      moveView(e, timeScroll, pitchScroll);
+      return;
+    }
     const p = patternHere(), id = selected, origin = rollPoint(e), len = p.length;
     const valid = () => displayed === p.id && selected === id && roll.visible;
     if (origin.y < roll.ruler) {
@@ -16264,6 +16419,10 @@ ${source}
           inputOn(token, key3, performanceSettings.velocity, "screen");
         }
       }, () => inputOff(token));
+      return;
+    }
+    if (roll.tool === "move") {
+      if (e.button === 0) moveView(e, timeScroll, pitchScroll);
       return;
     }
     stayOn();
@@ -16341,7 +16500,7 @@ ${source}
         toast(told3);
       });
       if (said2 === null) return;
-      if (said2) toast(said2);
+      if (said2) toast(said2, boxesBack(current(), p));
       stamp(start, origin.key);
       const spacing = unit || 1;
       let last2 = 0, lastKey = origin.key;
@@ -16470,6 +16629,9 @@ ${source}
       drag(e, edit, notesChanged, "Edit note " + key3);
     };
     $("pianoCanvas").onpointerdown = pianoGesture;
+    $("pianoCanvas").onmousedown = (e) => {
+      if (e.button === 1) e.preventDefault();
+    };
     $("pianoCanvas").ondblclick = (e) => {
       const point = rollPoint(e);
       if (point.y < roll.ruler || point.x < roll.gutter) return;
@@ -16479,7 +16641,7 @@ ${source}
     $("pianoCanvas").onpointermove = (e) => {
       if (e.buttons) return;
       const point = rollPoint(e), hit = noteAt(point);
-      $("pianoCanvas").style.cursor = point.x < roll.gutter || point.y < roll.ruler ? "pointer" : roll.tool === "erase" ? "not-allowed" : !hit ? "crosshair" : !hit.step && point.x >= timeX(hit.start + hit.length) - Math.min(8, hit.length * roll.step * 0.35) ? "ew-resize" : "move";
+      $("pianoCanvas").style.cursor = point.x < roll.gutter || point.y < roll.ruler ? "pointer" : roll.tool === "move" ? "grab" : roll.tool === "erase" ? "not-allowed" : !hit ? "crosshair" : !hit.step && point.x >= timeX(hit.start + hit.length) - Math.min(8, hit.length * roll.step * 0.35) ? "ew-resize" : "move";
     };
     for (const canvas of [$("pianoCanvas"), $("noteLane")]) canvas.addEventListener("wheel", (e) => {
       e.preventDefault();
@@ -16492,7 +16654,7 @@ ${source}
     options($("scaleRoot"), range(12).map((n) => [n, noteName(n + 60).slice(0, -1)]), 9);
     options($("scaleMode"), Object.keys(scales).map((n) => [n, n]), "Minor");
     for (const id of ["noteSnap", "scaleRoot", "scaleMode", "ghosts", "noteProperty"]) $(id).onchange = drawRoll;
-    for (const tool of ["draw", "paint", "select", "erase"]) $(tool + "Notes").onclick = () => rollTool(tool);
+    for (const tool of ["draw", "paint", "select", "erase", "move"]) $(tool + "Notes").onclick = () => rollTool(tool);
     $("repeatNotes").onclick = repeatNotes;
     $("rollActions").onclick = () => popup($("rollActions"), [
       ["Select all   Ctrl+A", selectAllNotes],
@@ -16582,11 +16744,11 @@ ${source}
     }
     if (kept.size) toast([...kept.values()].join(", ") + (kept.size === 1 ? " keeps its" : " keep their") + " steps beside the recorded notes, because they would not sound the same as notes.");
   }
-  function writeNote(c, p, note2) {
+  function writeNote(c, p, note3) {
     const mixed = channelState(p, c.id) === "both";
     if (!convertQuietly(c, p) && !mixed) thisTake().kept.set(c.id, c.name);
     thisTake().played.add(place(c, p));
-    p.notes[c.id].push(note2);
+    p.notes[c.id].push(note3);
     engine.invalidateScore();
   }
   function recordStep(c, p, i) {
@@ -16628,9 +16790,9 @@ ${source}
     if (!pattern.notes[channel.id] || !Project.patterns.includes(pattern)) return false;
     const span = Math.max(unit || MIN_NOTE, snapAt(positionAt(time3) - phase, unit));
     if (start >= pattern.length) return false;
-    const note2 = pianoNote(key3, start, Math.min(pattern.length - start, span), velocity);
-    writeNote(channel, pattern, note2);
-    engine.monitored.set(note2, held2.position);
+    const note3 = pianoNote(key3, start, Math.min(pattern.length - start, span), velocity);
+    writeNote(channel, pattern, note3);
+    engine.monitored.set(note3, held2.position);
     return true;
   }
   function finishRecordings2(time3) {
@@ -16945,6 +17107,7 @@ ${source}
     syncMasterDisplay();
     drawRoll();
     reflectNotes();
+    drawPlaylist();
   }
   function restoreMusic(next) {
     const beforeChannels = Project.channels;
@@ -17186,6 +17349,7 @@ ${source}
     mixView.slot = index;
     const fx = makeFx(type, amount);
     mixView.shared = mixView.via && byId(mixView.via)?.route === id ? { channel: mixView.via, fx: fx.id } : null;
+    mixView.ask = null;
     mixerEdit(label, () => data2.slots[index] = fx);
   }
   function removeEffect(id, index) {
@@ -17225,7 +17389,7 @@ ${source}
     const open = () => {
       showPane("mixer", "rack");
       selectStrip(c.route, true);
-      mixView.via = c.id;
+      mixView.via = mixView.ask = c.id;
       mixView.shared = null;
       renderInspector();
       showEffects();
@@ -17277,7 +17441,7 @@ ${source}
   }
   function selectStrip(id, scroll = false) {
     if (mixView.id !== id) {
-      mixView.via = mixView.shared = null;
+      mixView.via = mixView.shared = mixView.ask = null;
       mixView.id = id;
       mixView.slot = Math.max(0, stripById(id).slots.findIndex(Boolean));
       for (const row2 of $("mixBank").querySelectorAll(".mixStrip")) row2.classList.toggle("selected", Number(row2.dataset.id) === id);
@@ -17409,6 +17573,7 @@ ${source}
     const title = el("div", "caps flex", "Effects");
     title.append(el("span", "small", "Drag to reorder. Knobs set mix"));
     detail.append(title);
+    askFirst(detail, id);
     const slots = el("div", "fxSlots");
     detail.append(slots);
     data2.slots.forEach((fx2, index) => {
@@ -17543,12 +17708,12 @@ ${source}
         engine.mixer.sync();
       };
       if (tips) {
-        const row2 = el("div", "segments"), note2 = el("p", "infoLine");
+        const row2 = el("div", "segments"), note3 = el("p", "infoLine");
         row2.setAttribute("role", "radiogroup");
         row2.setAttribute("aria-label", label);
         const paint2 = () => {
           for (const [i, b] of [...row2.children].entries()) b.setAttribute("aria-checked", String(choices[i] === fx.values[key3]));
-          note2.textContent = tips[choices.indexOf(fx.values[key3])];
+          note3.textContent = tips[choices.indexOf(fx.values[key3])];
         };
         choices.forEach((v, i) => {
           const b = btn(names2[i], label + " " + names2[i] + " • " + tips[i], () => {
@@ -17561,7 +17726,7 @@ ${source}
           row2.append(b);
         });
         paint2();
-        wrap.append(el("span", "caps", label), row2, note2);
+        wrap.append(el("span", "caps", label), row2, note3);
       } else if (choices) {
         const input = el("select");
         options(input, key3 === "sidechain" ? sidechainOptions(id) : choices.map((v) => [v, v]), fx.values[key3]);
@@ -17621,13 +17786,32 @@ ${source}
     }, samePreset);
     if (mixView.keyNote === fx.id) sharedKey(panel2, fx, id);
   }
+  var nameList = (names2) => names2.length > 3 ? names2.slice(0, 3).join(", ") + " and " + (names2.length - 3) + " more" : names2.length > 1 ? names2.slice(0, -1).join(", ") + " and " + names2.at(-1) : names2[0];
+  function askFirst(detail, id) {
+    const c = mixView.ask && byId(mixView.ask);
+    if (c?.route !== id) return;
+    const others = Project.channels.filter((x) => x !== c && feeds(x, id)).map((x) => x.name);
+    if (!others.length) return;
+    const line = el("div", "keyNote askFirst infoLine", nameList(others) + (others.length > 1 ? " play" : " plays") + " on " + stripName(id) + " too. An effect here changes " + (others.length > 1 ? "them" : "it") + " as well. " + (freeInsert() ? "" : "No insert is free for " + c.name + " alone. "));
+    if (freeInsert()) line.append(btn("Give this one its own track", "Move " + c.name + " to a free insert. The others stay here", () => {
+      const free = freeInsert(), had = stripById(id).slots.some(Boolean);
+      if (!free) return;
+      routeChannel(c, free.id);
+      channelFX(c);
+      toast(c.name + " now plays on " + stripName(free.id) + (had ? ", without the effects of " + stripName(id) : "") + ".");
+    }), " ");
+    line.append(btn("Use for all of them", "Go on with " + stripName(id) + " for all of these sounds", () => {
+      mixView.ask = null;
+      renderInspector();
+    }));
+    detail.append(line);
+  }
   function sharedKey(panel2, fx, id) {
     const source = sidechainSource(fx), heard3 = source ? Project.channels.filter((c) => feeds(c, source)) : [], kick = heard3.find((c) => c.type === "kick");
     if (!kick || heard3.length < 2) return;
-    const names2 = heard3.map((c) => c.name), line = el("div", "keyNote infoLine");
-    const list2 = names2.length > 3 ? names2.slice(0, 3).join(", ") + " and " + (names2.length - 3) + " more" : names2.slice(0, -1).join(", ") + " and " + names2.at(-1);
+    const line = el("div", "keyNote infoLine");
     line.append(
-      "Listening to Insert " + source + ": " + list2 + ". For kick only, give the kick its own insert. ",
+      "Listening to Insert " + source + ": " + nameList(heard3.map((c) => c.name)) + ". For kick only, give the kick its own insert. ",
       btn("Move " + kick.name, "Move " + kick.name + " to a free insert and listen to it there", () => {
         const free = freeInsert();
         if (!free || !canSidechain(Project, id, free.id)) {
@@ -18124,7 +18308,7 @@ ${source}
       }
     } catch (err) {
       showWake2("Could not start audio. Check the output device and browser sound permission. " + err.message, true);
-      note(err);
+      note2(err);
     } finally {
       unlocking = false;
     }
@@ -18491,7 +18675,7 @@ ${source}
     ["Zoom horizontally", "+ or = / −"],
     ["Select all, copy, paste notes or clips", "Ctrl / Cmd + A, C, V"],
     ["Duplicate notes or clips, paint a row of clips", "Ctrl / Cmd + drag"],
-    ["Move the view of the Timeline", "Drag empty space, or the middle button"],
+    ["Move the view of the Timeline or Piano Roll", "Middle button, or V and drag"],
     ["Duplicate clips", "Ctrl / Cmd + D"],
     ["Repeat notes or clips to the right", "Ctrl / Cmd + B"],
     ["Toggle selection", "Shift + click"],
@@ -18521,14 +18705,14 @@ ${source}
     ["Help and shortcuts", "?"]
   ];
   var firstBeat = [
-    "Click {New Project} at the top left, then {Blank Project}. The {Beat Grid} shows one row for each drum, with 16 boxes. If you don’t see it, press F6.",
+    "Click {New Project} (+) at the top left, then {Blank Project}. The {Beat Grid} shows one row for each drum, with 16 boxes. If you don’t see it, press F6.",
     "In the row {Kick}, click the boxes 1, 5, 9 and 13. That is the pulse.",
     "In the row {Clap}, click the boxes 5 and 13.",
     "In the row {Closed Hat}, click every second box: 1, 3, 5 and so on.",
     "Press Space. Your beat plays round and round. Click more boxes while it plays, and right-click a box to clear it.",
     "Click the big number beside {BPM}, type 100 and press Enter. Now it is slower. Try 140.",
     "Click {Add Channel}, then {FM Duo}. Close its window and click a few boxes in the new row: a melody sound joins in.",
-    "Click {Save in browser}. For a sound file to send to a friend, click {Export}, then {Export WAV}."
+    "Click {Save in browser}, type a name, press Enter. For a sound file to send to a friend, click {Export}, then {Export WAV}."
   ];
   var firstSong = [
     "In the {Beat Grid}, click the three dots beside the pattern’s name, then {Clone pattern}.",
@@ -18553,7 +18737,7 @@ ${source}
     "{Mixer} sets how loud each sound is and adds effects."
   ];
   var saving = [
-    "Clankbox keeps a copy of unsaved work in this browser about every half minute, to bring it back after a crash. Your song is saved only when you click {Save in browser}.",
+    "Clankbox keeps a copy of unsaved work in this browser every half minute, to bring it back after a crash. Your song is saved only when you click {Save in browser}.",
     "Saved songs stay in this browser on this computer. Deleting the browser’s site data deletes them too. For the songs you care about, click the name of your song, then {Save to file}.",
     "If a song uses sounds you recorded or imported, choose {Song with sounds}. Then it plays on another computer too."
   ];
@@ -18563,9 +18747,9 @@ ${source}
     "Is a channel muted? A lit {M} silences a row. A lit {S} silences all the others.",
     "Do the bars in the {Master} panel move, but you hear nothing? Then the sound goes to other speakers. Check the sound output of your computer."
   ];
-  function list(lines2, tag = "ul") {
+  function list(lines3, tag = "ul") {
     const box = el(tag, "helpList");
-    for (const line of lines2) box.append(say(line, "li", ""));
+    for (const line of lines3) box.append(say(line, "li", ""));
     return box;
   }
   function fold(title, ...parts4) {
@@ -18683,6 +18867,11 @@ ${source}
           fn2();
           return;
         }
+        if (key3 === "v") {
+          e.preventDefault();
+          if (!e.repeat) moveTool();
+          return;
+        }
       }
       if (paneActive("mixer") && ["delete", "backspace"].includes(key3)) {
         e.preventDefault();
@@ -18706,6 +18895,11 @@ ${source}
         if (fn2) {
           e.preventDefault();
           fn2();
+          return;
+        }
+        if (key3 === "v") {
+          e.preventDefault();
+          if (!e.repeat) moveNotesTool();
           return;
         }
       }

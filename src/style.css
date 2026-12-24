@@ -241,6 +241,8 @@ output .valueEdit.invalid{border-color:var(--error);outline:1px solid var(--erro
 .lane{position:relative;flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:center}
 .lane>.steps{flex:none;width:100%;height:var(--row)}
 .row[data-kind=notes]{height:var(--row-notes)}.row[data-kind=both]{height:var(--row-both)}
+/* The button has a line of its own, so it covers no note, and stays in view in a long pattern. */
+.row.turned{height:calc(var(--row-notes) + var(--row-back))}
 .row[data-kind=both] .lane{justify-content:flex-start}
 .step{position:relative;height:var(--step);border:1px solid var(--line);border-radius:var(--corner-step);background:var(--step-off)}
 .step:hover{background:var(--hover);border-color:var(--text)}
@@ -254,6 +256,7 @@ output .valueEdit.invalid{border-color:var(--error);outline:1px solid var(--erro
 .step:focus-visible{outline:2px solid var(--text);outline-offset:1px}
 .noteBox,.notePreview{position:relative;flex:none;width:calc(100% - 11px);padding:0;overflow:hidden;border:1px solid var(--line);border-radius:var(--corner-step);background:var(--night)}
 .noteBox{height:var(--note-box);min-height:0}
+.boxesBack{position:sticky;left:calc(var(--labels) + 4px);flex:none;align-self:flex-start;height:22px;margin-top:4px;padding:0 8px;font-size:var(--text-small)}
 .noteBox:hover,.row.selected :is(.noteBox,.notePreview){border-color:var(--text)}
 .notePreview{height:var(--preview)}
 .noteBox canvas,.notePreview canvas{display:block;width:100%;height:100%;pointer-events:none}
@@ -877,6 +880,8 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
 .layerList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 14px;max-height:240px;overflow:auto;padding:3px}
 #content .layerList .line{gap:8px;padding:3px 0;border:0}.layerList span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Smaller windows. Labels go first, and every button keeps its name and tooltip. */
+/* At 1366 the hand alone keeps the tools of the Piano Roll in one line. */
+@container(max-width:1070px){#moveNotes{width:var(--control);padding:0;font-size:0;gap:0}.transpose button{width:36px}}
 @container(max-width:1010px){#loopPattern{width:var(--control);padding:0;font-size:0;gap:0}}
 @container(max-width:560px){
  #mixBody{flex-direction:column}
@@ -887,7 +892,12 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
  #plLabels{max-width:38%}
 }
 @media(max-width:1340px){.topbar{gap:4px}.topbar .group{gap:4px}.brand{margin-right:2px}}
-@media(max-width:1290px){#newProject,#openProject,#saveNow,#saveFile,#exportNow{width:var(--control);padding:0;font-size:0;gap:0}}
+/* The names go in steps, and those of Save in browser and Export last. */
+@media(max-width:1320px){#newProject,#openProject{width:var(--control);padding:0;font-size:0;gap:0}}
+@media(max-width:1190px){#saveFile{width:var(--control);padding:0;font-size:0;gap:0}}
+@media(max-width:1090px){#saveNow,#exportNow{width:var(--control);padding:0;font-size:0;gap:0}}
+@media(max-width:1090px){.topbar:has(#micPanel:not([hidden])) #projectName{max-width:80px}}
+@media(max-width:1400px){.topbar:has(#micPanel:not([hidden])) #saveNow{width:var(--control);padding:0;font-size:0;gap:0}}
 @media(max-width:1200px){.toolbar{gap:5px}.toolbar .group{gap:5px}.barControl{margin-left:0}#play{width:var(--control-play);padding:0;font-size:0;gap:0}.lcd{padding:0 8px}#position{gap:6px}}
 @media(max-width:1060px){#position span,#mixHelp{display:none}}
 @media(max-width:900px){.brand .logoName{display:none}}

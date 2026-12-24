@@ -5,7 +5,7 @@ import {Project,barSize,newId} from '../core/project.js';
 import {$,btn,canvas2d,el,options,pct,toast} from './dom.js';
 import {parseEntry} from '../core/value-entry.js';
 import {actionButton,drag,editable,flushWheel,modal} from './controls.js';
-import {arrangement,drawPlaylist,editPlaylist,plGrid,plTool,plX,plY,playlistVisible,songCanvas,
+import {arrangement,drawPlaylist,editPlaylist,plGrid,plTool,playlistVisible,songCanvas,
  songPosition,songX,songY} from './playlist.js';
 import {newAutomation,targetInfo} from '../core/automation.js';
 import {clipSpan} from '../core/clips.js';
@@ -25,9 +25,9 @@ function createAutomation(target){
   pl.clips.push(clip);arrangement.selected=new Set([clip.id]);arrangement.track=track;
  });
  playlistVisible(true);plTool('Draw');
- if(songX(start)<0||songX(start+length)>songCanvas.clientWidth)plX.scrollLeft=Math.max(0,start*arrangement.px-24);
- if(songY(track)<arrangement.top||songY(track)+arrangement.h>songCanvas.clientHeight)plY.scrollTop=track*arrangement.h;
- drawPlaylist();toast('Automation · '+info.label+' · Double-click the clip to edit');
+ // The view stays where it is, so a clip outside it says where to look.
+ const seen=songX(start)>=0&&songX(start)<songCanvas.clientWidth-8&&songY(track)>=arrangement.top&&songY(track)+arrangement.h<=songCanvas.clientHeight;
+ drawPlaylist();toast('Automation · '+info.label+' · '+(seen?'':'Bar '+(Math.floor(start/barSize())+1)+' on '+pl.tracks[track].name+', outside the view · ')+'Double-click the clip to edit');
 }
 function drawAutomation(g,clip,x,y,w,h,color,selected=-1){
  const X=p=>x+w*p.step/clip.length,Y=p=>y+h*(1-p.value);

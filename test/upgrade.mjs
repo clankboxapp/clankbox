@@ -52,7 +52,7 @@ const songOf=async page=>JSON.parse(await kept(page,'json',async()=>{
  const go=page.locator('#licenceReview button:has-text("Continue")');if(await go.count())await go.click();
 }));
 const wavOf=page=>kept(page,'wav',async()=>{
- await page.click('#exportNow');await page.selectOption('#dialog select >> nth=0','song');await page.click('#dialog button:has-text("Export WAV")');
+ await page.click('#exportNow');await page.selectOption('#dialog select >> nth=0','song');await page.selectOption('#dialog select >> nth=2','0');await page.click('#dialog button:has-text("Export WAV")');
 }).then(async wav=>{await page.evaluate(()=>{const d=document.getElementById('dialog');if(d.open)d.close();});return wav;});
 const close=page=>page.evaluate(()=>{const d=document.getElementById('dialog');if(d.open)d.close();});
 const named=(page,text)=>page.waitForFunction(t=>document.getElementById('projectName').textContent.startsWith(t),text);
@@ -150,6 +150,8 @@ async function after(page,url,old){
  return done;
 }
 for(const name of option('browser','chrome').split(',')){
+ // Firefox would ignore the temporary folder and start with the profile of whoever sits here.
+ if(!['chrome','edge'].includes(name))throw Error('Only chrome and edge. '+name+' was not started.');
  const {chromium}=createRequire(import.meta.url)('playwright'),dir=mkdtempSync(join(tmpdir(),'clankbox-upgrade-'));
  let root=from;
  const server=createServer((q,r)=>{if(q.url!=='/')return r.writeHead(204).end();r.setHeader('Content-Type','text/html;charset=utf-8');r.setHeader('Cache-Control','no-store');r.end(readFileSync(join(root,'index.html')));});

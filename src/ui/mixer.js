@@ -44,7 +44,7 @@ function putEffect(id,index,type){
  mixView.id=id;mixView.slot=index;
  const fx=makeFx(type,amount);
  // Reached through a channel's FX button: say who else the effect changes.
- mixView.shared=mixView.via&&byId(mixView.via)?.route===id?{channel:mixView.via,fx:fx.id}:null;
+ mixView.shared=mixView.via&&byId(mixView.via)?.route===id?{channel:mixView.via,fx:fx.id}:null;mixView.ask=null;
  mixerEdit(label,()=>data.slots[index]=fx);
 }
 function removeEffect(id,index){
@@ -81,7 +81,7 @@ function showEffects(){
  detail.scrollTop=slots.offsetTop+slots.offsetHeight-detail.offsetTop>detail.clientHeight?top:0;
 }
 function channelFX(c){
- const open=()=>{showPane('mixer','rack');selectStrip(c.route,true);mixView.via=c.id;mixView.shared=null;renderInspector();showEffects();};
+ const open=()=>{showPane('mixer','rack');selectStrip(c.route,true);mixView.via=mixView.ask=c.id;mixView.shared=null;renderInspector();showEffects();};
  if(c.route){open();return;}
  const box=modal('FX · '+c.name),strip=freeInsert();
  box.append(el('p','infoLine',strip?'This channel feeds Master directly. Use '+strip.name+' for its own effects.':'No insert is free. Choose a shared insert in the Beat Grid output selector.'));
@@ -112,7 +112,7 @@ function slotMenu(anchor,id,index){
 }
 function selectStrip(id,scroll=false){
  if(mixView.id!==id){
-  mixView.via=mixView.shared=null;
+  mixView.via=mixView.shared=mixView.ask=null;
   mixView.id=id;mixView.slot=Math.max(0,stripById(id).slots.findIndex(Boolean));
   for(const row of $('mixBank').querySelectorAll('.mixStrip'))row.classList.toggle('selected',Number(row.dataset.id)===id);
   renderInspector();$('mixDetail').scrollTop=0;
@@ -204,7 +204,7 @@ function renderInspector(){
  const others=mixView.shared&&data.slots.some(fx=>fx?.id===mixView.shared.fx)?Project.channels.filter(c=>c.id!==mixView.shared.channel&&feeds(c,id)):[];
  if(others.length)detail.append(el('div','sharedInsert infoLine',stripName(id)+' also carries: '+others.map(c=>c.name).join(', ')));
  const title=el('div','caps flex','Effects');
- title.append(el('span','small','Drag to reorder. Knobs set mix'));detail.append(title);
+ title.append(el('span','small','Drag to reorder. Knobs set mix'));detail.append(title);askFirst(detail,id);
  const slots=el('div','fxSlots');detail.append(slots);
  data.slots.forEach((fx,index)=>{
   const row=el('div','fxRow'+(mixView.slot===index?' selected':''));
@@ -340,13 +340,25 @@ function effectControls(panel,fx,id,index){
  },samePreset);
  if(mixView.keyNote===fx.id)sharedKey(panel,fx,id);
 }
+const nameList=names=>names.length>3?names.slice(0,3).join(', ')+' and '+(names.length-3)+' more':names.length>1?names.slice(0,-1).join(', ')+' and '+names.at(-1):names[0];
+// Opened with the FX button of a channel that is not alone on its insert: before anything is added.
+function askFirst(detail,id){
+ const c=mixView.ask&&byId(mixView.ask);if(c?.route!==id)return;
+ const others=Project.channels.filter(x=>x!==c&&feeds(x,id)).map(x=>x.name);if(!others.length)return;
+ const line=el('div','keyNote askFirst infoLine',nameList(others)+(others.length>1?' play':' plays')+' on '+stripName(id)+' too. An effect here changes '+(others.length>1?'them':'it')+' as well. '+(freeInsert()?'':'No insert is free for '+c.name+' alone. '));
+ if(freeInsert())line.append(btn('Give this one its own track','Move '+c.name+' to a free insert. The others stay here',()=>{
+  const free=freeInsert(),had=stripById(id).slots.some(Boolean);if(!free)return;
+  routeChannel(c,free.id);channelFX(c);toast(c.name+' now plays on '+stripName(free.id)+(had?', without the effects of '+stripName(id):'')+'.');
+ }),' ');
+ line.append(btn('Use for all of them','Go on with '+stripName(id)+' for all of these sounds',()=>{mixView.ask=null;renderInspector();}));
+ detail.append(line);
+}
 // A kick preset that listens to a shared insert ducks for every sound on it.
 function sharedKey(panel,fx,id){
  const source=sidechainSource(fx),heard=source?Project.channels.filter(c=>feeds(c,source)):[],kick=heard.find(c=>c.type==='kick');
  if(!kick||heard.length<2)return;
- const names=heard.map(c=>c.name),line=el('div','keyNote infoLine');
- const list=names.length>3?names.slice(0,3).join(', ')+' and '+(names.length-3)+' more':names.slice(0,-1).join(', ')+' and '+names.at(-1);
- line.append('Listening to Insert '+source+': '+list+'. For kick only, give the kick its own insert. ',
+ const line=el('div','keyNote infoLine');
+ line.append('Listening to Insert '+source+': '+nameList(heard.map(c=>c.name))+'. For kick only, give the kick its own insert. ',
   btn('Move '+kick.name,'Move '+kick.name+' to a free insert and listen to it there',()=>{
    const free=freeInsert();
    if(!free||!canSidechain(Project,id,free.id)){toast('No insert is free for '+kick.name+'.');return;}

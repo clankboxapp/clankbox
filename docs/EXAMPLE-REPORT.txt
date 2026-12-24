@@ -1,4 +1,4 @@
-Clankbox report · 2026-12-23 21:56:25
+Clankbox report · 2026-12-24 00:12:17
 
 What happened?
 I changed the pattern while the song played. The notes in the Beat Grid vanished, and the song got louder.
@@ -7,9 +7,9 @@ What did you expect?
 To see the notes of the other pattern.
 
 Program
-  Clankbox version: 1.0.1
+  Clankbox version: 1.0.2
   File format version: 9
-  Opened: 2026-12-23 21:56:23
+  Opened: 2026-12-24 00:12:15
   Minutes since then: 0
 
 Computer
@@ -33,15 +33,15 @@ Sound
   Mode: Song
   Position: step 1 of 128
   BPM: 144
-  Worst lateness, ms: 18.2
+  Worst lateness, ms: 14.9
   Late moments: 0
   Voices sounding: 0
   Limiter: active
   Sound processors: ready
   Not a number in: nothing
   Mixer peaks:
-    Master: -4.6 dB now, -4.6 dB highest
-    Insert 1: -7.5 dB now, -7.5 dB highest
+    Master: -1.2 dB now, -1.2 dB highest
+    Insert 1: -4.7 dB now, -4.7 dB highest
     Insert 2: silent
     Insert 3: silent
     Insert 4: silent
@@ -57,7 +57,7 @@ Sound
     Insert 14: silent
     Insert 15: silent
     Insert 16: silent
-    Send A: -53.6 dB now, -53.6 dB highest
+    Send A: -53 dB now, -53 dB highest
     Send B: silent
     Send C: silent
     Send D: silent
@@ -66,50 +66,50 @@ Faults
   Not playing as set now:
     limiter2 · Master · slot 3 · stopped working
   Stopped on this visit:
-    21:56:24 · limiter2 · Master · slot 3
+    00:12:16 · limiter2 · Master · slot 3
 
 Errors
-  21:56:23 · TypeError · no device · 2 times
+  00:12:15 · TypeError · no device · 2 times
       (no name) · page 10:82
-      AudioEngine.unlock · page 8195:32
-      startAudio · page 18110:20
-      $.onclick · page 18194:34
+      AudioEngine.unlock · page 8246:32
+      startAudio · page 18294:20
+      $.onclick · page 18378:34
       (no name) · page 11:13
       (no name) · page 388:23
-  21:56:24 · Limiter stopped processing. Replace the effect or reload.
-      processorStopped · page 4592:12
-      worklet.onprocessorerror · page 7966:40
+  00:12:16 · Limiter stopped processing. Replace the effect or reload.
+      processorStopped · page 4613:12
+      worklet.onprocessorerror · page 7994:40
       (no name) · page 15:166
       (no name) · page 388:23
-  21:56:24 · TypeError · g.roundRect is not a function
-      still · page 10723:11
-      drawView · page 10741:118
-      reflectNotes · page 11358:7
-      syncEditors · page 15753:5
-      showPattern · page 11214:5
-      pickPattern · page 14183:53
-      $.onchange · page 14291:36
+  00:12:17 · TypeError · g.roundRect is not a function
+      still · page 10776:11
+      drawView · page 10794:118
+      reflectNotes · page 11428:7
+      syncEditors · page 15904:5
+      showPattern · page 11281:5
+      pickPattern · page 14315:53
+      $.onchange · page 14423:36
       (no name) · page 17:122
 
 Last actions
-  21:56:23 · Song opened
-  21:56:23 · Pressed · Enable audio for this session
-  21:56:23 · Pressed · Save a report about what went wrong
-  21:56:23 · Window opened · Report a problem
-  21:56:23 · Pressed · Close (Esc)
-  21:56:23 · Pressed · Enable audio for this session
-  21:56:23 · Song opened
-  21:56:23 · Pressed · Play or resume (Space)
-  21:56:23 · Play · playing
-  21:56:24 · Pressed · Piano Roll (F7)
-  21:56:24 · Pressed · Show the Beat Grid (F6)
-  21:56:24 · Chosen in a list · Select a pattern
-  21:56:25 · Pressed · Stop and rewind (Enter)
-  21:56:25 · Stop · stopped
-  21:56:25 · Pressed · Clankbox help and keyboard shortcuts (?)
-  21:56:25 · Window opened · Clankbox help
-  21:56:25 · Pressed · Save a report about what went wrong
-  21:56:25 · Window opened · Report a problem
+  00:12:15 · Song opened
+  00:12:15 · Pressed · Enable audio for this session
+  00:12:15 · Pressed · Save a report about what went wrong
+  00:12:15 · Window opened · Report a problem
+  00:12:15 · Pressed · Close (Esc)
+  00:12:15 · Pressed · Enable audio for this session
+  00:12:15 · Song opened
+  00:12:15 · Pressed · Play or resume (Space)
+  00:12:16 · Play · playing
+  00:12:16 · Pressed · Piano Roll (F7)
+  00:12:17 · Pressed · Show the Beat Grid (F6)
+  00:12:17 · Chosen in a list · Select a pattern
+  00:12:17 · Pressed · Stop and rewind (Enter)
+  00:12:17 · Stop · stopped
+  00:12:17 · Pressed · Clankbox help and keyboard shortcuts (?)
+  00:12:17 · Window opened · Clankbox help
+  00:12:17 · Pressed · Save a report about what went wrong
+  00:12:17 · Window opened · Report a problem
 
 Song in numbers
   Channels: 9
@@ -160,13 +160,13 @@ The same again for a program:
 --- DATA ---
 {
  "report": 1,
- "made": "2026-12-24T02:56:25.403Z",
+ "made": "2026-12-24T05:12:17.739Z",
  "happened": "I changed the pattern while the song played. The notes in the Beat Grid vanished, and the song got louder.",
  "expected": "To see the notes of the other pattern.",
  "Program": {
-  "Clankbox version": "1.0.1",
+  "Clankbox version": "1.0.2",
   "File format version": 9,
-  "Opened": "2026-12-23 21:56:23",
+  "Opened": "2026-12-24 00:12:15",
   "Minutes since then": 0
  },
  "Computer": {
@@ -190,15 +190,15 @@ The same again for a program:
   "Mode": "Song",
   "Position": "step 1 of 128",
   "BPM": 144,
-  "Worst lateness, ms": 18.2,
+  "Worst lateness, ms": 14.9,
   "Late moments": 0,
   "Voices sounding": 0,
   "Limiter": "active",
   "Sound processors": "ready",
   "Not a number in": "nothing",
   "Mixer peaks": {
-   "Master": "-4.6 dB now, -4.6 dB highest",
-   "Insert 1": "-7.5 dB now, -7.5 dB highest",
+   "Master": "-1.2 dB now, -1.2 dB highest",
+   "Insert 1": "-4.7 dB now, -4.7 dB highest",
    "Insert 2": "silent",
    "Insert 3": "silent",
    "Insert 4": "silent",
@@ -214,7 +214,7 @@ The same again for a program:
    "Insert 14": "silent",
    "Insert 15": "silent",
    "Insert 16": "silent",
-   "Send A": "-53.6 dB now, -53.6 dB highest",
+   "Send A": "-53 dB now, -53 dB highest",
    "Send B": "silent",
    "Send C": "silent",
    "Send D": "silent"
@@ -225,69 +225,69 @@ The same again for a program:
    "limiter2 · Master · slot 3 · stopped working"
   ],
   "Stopped on this visit": [
-   "21:56:24 · limiter2 · Master · slot 3"
+   "00:12:16 · limiter2 · Master · slot 3"
   ]
  },
  "Errors": [
   {
-   "Time": "21:56:23",
+   "Time": "00:12:15",
    "Message": "TypeError · no device",
    "Times": 2,
    "Calls": [
     "(no name) · page 10:82",
-    "AudioEngine.unlock · page 8195:32",
-    "startAudio · page 18110:20",
-    "$.onclick · page 18194:34",
+    "AudioEngine.unlock · page 8246:32",
+    "startAudio · page 18294:20",
+    "$.onclick · page 18378:34",
     "(no name) · page 11:13",
     "(no name) · page 388:23"
    ]
   },
   {
-   "Time": "21:56:24",
+   "Time": "00:12:16",
    "Message": "Limiter stopped processing. Replace the effect or reload.",
    "Times": 1,
    "Calls": [
-    "processorStopped · page 4592:12",
-    "worklet.onprocessorerror · page 7966:40",
+    "processorStopped · page 4613:12",
+    "worklet.onprocessorerror · page 7994:40",
     "(no name) · page 15:166",
     "(no name) · page 388:23"
    ]
   },
   {
-   "Time": "21:56:24",
+   "Time": "00:12:17",
    "Message": "TypeError · g.roundRect is not a function",
    "Times": 1,
    "Calls": [
-    "still · page 10723:11",
-    "drawView · page 10741:118",
-    "reflectNotes · page 11358:7",
-    "syncEditors · page 15753:5",
-    "showPattern · page 11214:5",
-    "pickPattern · page 14183:53",
-    "$.onchange · page 14291:36",
+    "still · page 10776:11",
+    "drawView · page 10794:118",
+    "reflectNotes · page 11428:7",
+    "syncEditors · page 15904:5",
+    "showPattern · page 11281:5",
+    "pickPattern · page 14315:53",
+    "$.onchange · page 14423:36",
     "(no name) · page 17:122"
    ]
   }
  ],
  "Last actions": [
-  "21:56:23 · Song opened",
-  "21:56:23 · Pressed · Enable audio for this session",
-  "21:56:23 · Pressed · Save a report about what went wrong",
-  "21:56:23 · Window opened · Report a problem",
-  "21:56:23 · Pressed · Close (Esc)",
-  "21:56:23 · Pressed · Enable audio for this session",
-  "21:56:23 · Song opened",
-  "21:56:23 · Pressed · Play or resume (Space)",
-  "21:56:23 · Play · playing",
-  "21:56:24 · Pressed · Piano Roll (F7)",
-  "21:56:24 · Pressed · Show the Beat Grid (F6)",
-  "21:56:24 · Chosen in a list · Select a pattern",
-  "21:56:25 · Pressed · Stop and rewind (Enter)",
-  "21:56:25 · Stop · stopped",
-  "21:56:25 · Pressed · Clankbox help and keyboard shortcuts (?)",
-  "21:56:25 · Window opened · Clankbox help",
-  "21:56:25 · Pressed · Save a report about what went wrong",
-  "21:56:25 · Window opened · Report a problem"
+  "00:12:15 · Song opened",
+  "00:12:15 · Pressed · Enable audio for this session",
+  "00:12:15 · Pressed · Save a report about what went wrong",
+  "00:12:15 · Window opened · Report a problem",
+  "00:12:15 · Pressed · Close (Esc)",
+  "00:12:15 · Pressed · Enable audio for this session",
+  "00:12:15 · Song opened",
+  "00:12:15 · Pressed · Play or resume (Space)",
+  "00:12:16 · Play · playing",
+  "00:12:16 · Pressed · Piano Roll (F7)",
+  "00:12:17 · Pressed · Show the Beat Grid (F6)",
+  "00:12:17 · Chosen in a list · Select a pattern",
+  "00:12:17 · Pressed · Stop and rewind (Enter)",
+  "00:12:17 · Stop · stopped",
+  "00:12:17 · Pressed · Clankbox help and keyboard shortcuts (?)",
+  "00:12:17 · Window opened · Clankbox help",
+  "00:12:17 · Pressed · Save a report about what went wrong",
+  "00:12:17 · Window opened · Report a problem"
  ],
  "Song in numbers": {
   "Channels": 9,

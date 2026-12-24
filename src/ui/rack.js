@@ -22,7 +22,7 @@ import {channelFX} from './mixer.js';
 import {tellFault} from './status.js';
 import {channelState,inside,usesNotes} from '../core/steps-or-notes.js';
 import {clearViews,drawView,drawViews,forgetView,laneRows,noteView,stepWidth} from './note-box.js';
-import {USES_NOTES,convertNotes,convertSteps,count,gateSteps} from './steps-or-notes.js';
+import {USES_NOTES,boxesBack,convertNotes,convertSteps,count,gateSteps,turnedToNotes,usesNotesHere} from './steps-or-notes.js';
 import {practice,recordStep} from './live.js';
 import {syncDirty} from './projects.js';
 
@@ -260,7 +260,7 @@ function updateMute(){
 // step. Steps never shrink.
 function fitLanes(){
  const {notes,both}=laneRows(),box=$('rackScroller'),grid=$('grid');
- const room=box.clientHeight-sizes.ruler-(Project.channels.length-notes-both)*sizes.row;let less=0;
+ const room=box.clientHeight-sizes.ruler-(Project.channels.length-notes-both)*sizes.row-grid.querySelectorAll('.turned').length*sizes.rowBack;let less=0;
  const lane=(full,by)=>Math.max(sizes.step,full-by),tall=by=>notes*(lane(sizes.noteBox,by)+sizes.rowNotes-sizes.noteBox)+both*(lane(sizes.preview,by)+sizes.rowBoth-sizes.preview);
  if(box.clientHeight)while(tall(less)>room&&less<sizes.preview-sizes.step)less++;
  const noteBox=lane(sizes.noteBox,less),preview=lane(sizes.preview,less);
@@ -271,6 +271,7 @@ function laneKind(p,c){return channelState(p,c.id)==='both'?'both':usesNotes(p,c
 function fillLane(c,p,kind){
  const row=$('row'+c.id),lane=row.querySelector('.lane');
  row.dataset.kind=kind;forgetView(c.id);heads.delete(c.id);lane.replaceChildren();row.querySelector('.bothTag')?.remove();
+ const back=kind==='notes'&&turnedToNotes(c,p)?boxesBack(c,p):null;row.classList.toggle('turned',!!back);
  if(kind!=='notes'){
   const group=el('div','steps');group.id='track'+c.id;
   group.append(...blankSteps(p.length));group.onpointerdown=e=>stepGesture(e,c);
@@ -282,6 +283,7 @@ function fillLane(c,p,kind){
  if(kind==='steps')return;
  const box=kind==='notes'?btn('','',()=>openRoll(c),'noteBox'):el('div','notePreview');
  box.append(...noteView(c,p,kind));lane.append(box);
+ if(back)lane.append(btn(back[0],'These steps became notes. Turn the notes of '+c.name+' back into steps',back[1],'boxesBack'));
  if(kind==='both'){
   // Part of the name button, which is taller here. A click on it says what to do.
   const tag=el('small','bothTag','Steps + notes');tag.title='This channel plays its steps and its notes in this pattern. Click to convert them';
@@ -448,7 +450,7 @@ function installRack(){
  $('rackScroller').onscroll=()=>{showMore();drawGraph();};
  $('resetGraph').onclick=()=>{
   const p=patternById(displayed),key=$('laneMode').value,c=current();
-  if(usesNotes(p,c)){toast(USES_NOTES);return;}
+  if(usesNotes(p,c)){usesNotesHere(c,p);return;}
   stayOn();engine.change(()=>{for(let i=0;i<p.length;i++)p.tracks[c.id][i][key]=graphParams[key].reset;});
   commitEdit('Reset step '+graphParams[key].label);
   for(let i=0;i<p.length;i++)updateStep(c,i);

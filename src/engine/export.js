@@ -151,6 +151,15 @@ async function renderAudio(scope,tail=0,progress=()=>{},job=null){
   frame?.remove();
  }
 }
+// The render up to a moment after its last audible sample. All of it counts, so the pause
+// between two echoes ends nothing. Without a sound after the song it is exactly the song.
+function untilSilent(buffer,seconds){
+ const rate=buffer.sampleRate,song=Math.round(seconds*rate),sides=[0,1].map(c=>buffer.getChannelData(c));
+ let last=buffer.length;
+ while(last>song&&sides.every(s=>Math.abs(s[last-1])<limits.TAIL_SILENCE))last--;
+ const length=last>song?Math.min(buffer.length,last+Math.round(limits.TAIL_MOMENT*rate)):song;
+ return {length,sampleRate:rate,numberOfChannels:2,duration:length/rate,getChannelData:c=>sides[c].subarray(0,length)};
+}
 async function encodeWav(buffer,bits,progress=()=>{},job=null){
  checkExport(job);
  if(![16,24].includes(bits)||buffer.numberOfChannels!==2)throw new Error('Expected stereo audio at 16 or 24 bits.');
@@ -231,4 +240,4 @@ function patternMidi(){
  return new Blob([new Uint8Array(header),new Uint8Array(track)],{type:'audio/midi'});
 }
 
-export {checkExport,encodeWav,patternMidi,renderAudio,renderSeconds,yieldUI};
+export {checkExport,encodeWav,patternMidi,renderAudio,renderSeconds,untilSilent,yieldUI};

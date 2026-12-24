@@ -7,6 +7,7 @@ import {engine} from '../engine/audio-engine.js';
 import {encodeWav} from '../engine/export.js';
 import {library} from '../storage/library.js';
 import {$} from '../ui/dom.js';
+import {shippedPage} from './shipped-page.js';
 import {displayed,held,showDock,showPane} from '../ui/dock.js';
 import {examples} from '../ui/example-songs.js';
 import {exportPanel} from '../ui/export.js';
@@ -21,18 +22,7 @@ export async function firstUpdateChecks({test,assert,until,nap,loadDocument}){
  const close=()=>{$('menu').hidden=true;$('licenceReview')?.close();if($('dialog').open)$('dialog').close();};
  const load=async(p,name='Update')=>{await loadDocument(toDocument(p,name,[]));close();$('toast').hidden=true;$('toast').textContent='';};
  const press=(text,box=$('dialog'))=>[...box.querySelectorAll('button')].find(b=>b.textContent.trim()===text).click();
- async function onPage(use){
-  const frame=document.createElement('iframe'),key='clankerstudio.dock',kept=localStorage.getItem(key);
-  const doc=()=>frame.contentDocument,at=id=>doc().getElementById(id),drawn=async()=>{for(let i=0;i<4;i++)await new Promise(ok=>frame.contentWindow.requestAnimationFrame(ok));};
-  const size=async(w,h)=>{frame.style.width=w+'px';frame.style.height=h+'px';await drawn();};
-  frame.style.cssText='position:fixed;left:0;top:0;z-index:99;border:0;width:1920px;height:945px;visibility:visible';
-  try{
-   localStorage.removeItem(key);frame.src='index.html';document.body.append(frame);
-   await until(()=>doc()?.getElementById('rows')?.children.length===9&&at('start'),'the app in a frame',20000);
-   at('start').click();await until(()=>at('overlay').hidden,'audio in the frame');await doc().fonts.ready;
-   await use({at,doc,size,drawn,box:n=>n.getBoundingClientRect(),style:n=>frame.contentWindow.getComputedStyle(n)});
-  }finally{frame.remove();if(kept===null)localStorage.removeItem(key);else localStorage.setItem(key,kept);}
- }
+ const onPage=use=>shippedPage(until,use);
  await test('Clankbox 1.0.1 · 64 steps fit at 1920, and a pattern that does not fit says so beside the steps',()=>onPage(async({at,size,drawn,box})=>{
   const wrong=[],scroller=at('rackScroller'),length=async n=>{[...at('lengths').children].find(b=>b.textContent===String(n)).click();if(at('dialog').open)at('dialogFoot').firstChild.click();await drawn();assert(at('marks').children.length===n,'length '+n);};
   const last=()=>box(at('marks').lastChild).right;
@@ -225,7 +215,7 @@ export async function firstUpdateChecks({test,assert,until,nap,loadDocument}){
   try{
    for(const [state,want] of [['unsaved',/^Brings back work that was not saved: “Lost”, from .*2026/],['saved',/^Opens “Lost”, from .*\. It was saved\.$/],['discarded',/^Brings back changes you chose not to save: “Lost”/]]){
     await library.write(['sessions'],s=>{s('sessions').clear();s('sessions').put({updated:Date.UTC(2026,11,23,20,15),id:'lost',state,doc:toDocument(p,'Lost',[])},'last');});
-    await showProjects();await until(()=>$('dialog').querySelector('.recoverRow'),'the recovery');const row=$('dialog').querySelector('.recoverRow');
+    await showProjects();await until(()=>$('dialog').querySelector('.recoverRow')&&/kept in this browser/.test($('content').textContent),'the recovery and where the songs are');const row=$('dialog').querySelector('.recoverRow');
     assert(want.test(row.querySelector('small').textContent),state+': '+row.textContent);assert(row.querySelector('button').textContent==='Recover last session','the button');
     const text=$('content').textContent;assert(!/persist|writer|quota|evict|denied|unavailable/i.test(text),'technical words: '+text);assert(/kept in this browser, on this computer/.test(text),'where the songs are: '+text);close();
    }

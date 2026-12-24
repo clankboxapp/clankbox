@@ -7,7 +7,7 @@ import {commitEdit} from './history.js';
 import {paintTransport} from './transport.js';
 import {$,el,canvas2d,options,pct,toast,toggle,tint} from './dom.js';
 import {current,displayed,dock,hidePane,resizer,selected,showPane} from './dock.js';
-import {actionButton,applyDialog,field,modal,drag,popup,wheelDelta} from './controls.js';
+import {actionButton,applyDialog,field,modal,drag,moveView,popup,wheelDelta} from './controls.js';
 import {pickPattern} from './patterns.js';
 import {noteName} from '../storage/library.js';
 import {panText,reflectNotes,reflectSteps,renderRack,selectChannel,stayOn} from './rack.js';
@@ -19,7 +19,7 @@ import {instrumentFor} from '../core/registry.js';
 import {pitchRoom,placeSteps,shiftStep,readSteps,stepsFit} from '../core/step-notes.js';
 import {songDraft} from './typing.js';
 import {channelState} from '../core/steps-or-notes.js';
-import {convertNotes,convertSteps,gateNotes,timingOf} from './steps-or-notes.js';
+import {boxesBack,convertNotes,convertSteps,gateNotes,timingOf} from './steps-or-notes.js';
 
 // Piano roll coordinates are in sixteenths and MIDI pitches, independent of zoom.
 const scales={
@@ -28,7 +28,7 @@ const scales={
  'Harmonic minor':[0,2,3,5,7,8,11],Mixolydian:[0,2,4,5,7,9,10],Chromatic:range(12)
 };
 const intervals={Single:[0],Maj:[0,4,7],Min:[0,3,7],'7th':[0,4,7,10],Maj7:[0,4,7,11],Min7:[0,3,7,10],Sus2:[0,2,7],Sus4:[0,5,7],Dim:[0,3,6],Aug:[0,4,8]};
-const roll={visible:false,tool:'draw',h:19,zoom:1,step:50,gutter:sizes.rollKeys,ruler:sizes.ruler,selection:new Set(),
+const roll={visible:false,tool:'draw',before:'draw',h:19,zoom:1,step:50,gutter:sizes.rollKeys,ruler:sizes.ruler,selection:new Set(),
  lastLength:null,clipboard:[],caret:0,focus:null,center:60,open:true,top:0,box:null,lastCursor:null,manualHeight:false,viewportHeight:0};
 const pitchScroll=$('pitchScroll'),timeScroll=$('timeScroll');
 const patternHere=()=>patternById(displayed);
@@ -87,10 +87,13 @@ function rollPoint(e){
  return {x,y,t:(x-roll.gutter+timeScroll.scrollLeft)/roll.step,
   key:clamp(limits.MIDI_MAX-Math.floor((y-roll.ruler+pitchScroll.scrollTop)/roll.h),0,limits.MIDI_MAX)};
 }
+// Move remembers the tool before it, so the same key goes back.
+const moveNotesTool=()=>rollTool(roll.tool==='move'?roll.before:'move');
 function rollTool(tool){
+ if(tool==='move'&&roll.tool!=='move')roll.before=roll.tool;
  roll.tool=tool;
- for(const type of ['draw','paint','select','erase'])toggle($(type+'Notes'),tool===type);
- $('rollTip').textContent=(tool==='draw'?'Drag to draw or resize · Ctrl-drag copies · Right-click erases':
+ for(const type of ['draw','paint','select','erase','move'])toggle($(type+'Notes'),tool===type);
+ $('rollTip').textContent=tool==='move'?'Drag anywhere to move the view · No note changes · V goes back to the last tool':(tool==='draw'?'Drag to draw or resize · Ctrl-drag copies · Right-click erases':
   tool==='paint'?'Drag to repeat notes along the grid':tool==='select'?'Drag a selection box · Shift-click toggles a note · Ctrl-drag copies':'Drag across notes to erase')+
   (tool==='erase'?'':' · Alt bypasses snap');
 }
@@ -359,7 +362,7 @@ function placeCopies(list,at,label,told=''){
   const clips=Project.playlist.clips.some(c=>c.patternId===p.id)?' Its Timeline clips keep their old length.':'';
   if(gone||clips)told+=(told||said?' ':'')+p.name+' is now '+p.length+' steps long.'+gone+clips;
  }
- if(told||said)toast(said+told);
+ if(told||said)toast(said+told,said?boxesBack(current(),p):null);
  notesChanged();commitEdit(label);
 }
 function pasteNotes(){
@@ -493,8 +496,9 @@ function editNote(n){
  inputs.start.focus();songDraft(Object.values(inputs),applyDialog);
 }
 function pianoGesture(e){
- if(e.button!==0&&e.button!==2)return;
+ if(![0,1,2].includes(e.button))return;
  e.preventDefault();
+ if(e.button===1){moveView(e,timeScroll,pitchScroll);return;}
  const p=patternHere(),id=selected,origin=rollPoint(e),len=p.length;
  const valid=()=>displayed===p.id&&selected===id&&roll.visible;
  if(origin.y<roll.ruler){
@@ -514,6 +518,7 @@ function pianoGesture(e){
   },()=>inputOff(token));
   return;
  }
+ if(roll.tool==='move'){if(e.button===0)moveView(e,timeScroll,pitchScroll);return;}
  stayOn();const hit=noteAt(origin);
  if(e.button===2||roll.tool==='erase'){
   function erase(point){
@@ -561,7 +566,7 @@ function pianoGesture(e){
    stamp(start,origin.key);finishNotes(p,added);commitEdit('Draw note');toast(told);
   });
   if(said===null)return;
-  if(said)toast(said);
+  if(said)toast(said,boxesBack(current(),p));
   stamp(start,origin.key);
   const spacing=unit||1;
   let last=0,lastKey=origin.key;
@@ -673,6 +678,8 @@ function installPianoRoll(){
   e.preventDefault();stayOn();edit(e);drag(e,edit,notesChanged,'Edit note '+key);
  };
  $('pianoCanvas').onpointerdown=pianoGesture;
+ // Otherwise the browser starts its own scrolling.
+ $('pianoCanvas').onmousedown=e=>{if(e.button===1)e.preventDefault();};
  $('pianoCanvas').ondblclick=e=>{
   const point=rollPoint(e);
   if(point.y<roll.ruler||point.x<roll.gutter)return;
@@ -682,7 +689,7 @@ function installPianoRoll(){
   if(e.buttons)return;
   const point=rollPoint(e),hit=noteAt(point);
   $('pianoCanvas').style.cursor=point.x<roll.gutter||point.y<roll.ruler?'pointer':
-   roll.tool==='erase'?'not-allowed':!hit?'crosshair':
+   roll.tool==='move'?'grab':roll.tool==='erase'?'not-allowed':!hit?'crosshair':
    !hit.step&&point.x>=timeX(hit.start+hit.length)-Math.min(8,hit.length*roll.step*.35)?'ew-resize':'move';
  };
  for(const canvas of [$('pianoCanvas'),$('noteLane')])canvas.addEventListener('wheel',e=>{
@@ -696,7 +703,7 @@ function installPianoRoll(){
  options($('scaleRoot'),range(12).map(n=>[n,noteName(n+60).slice(0,-1)]),9);
  options($('scaleMode'),Object.keys(scales).map(n=>[n,n]),'Minor');
  for(const id of ['noteSnap','scaleRoot','scaleMode','ghosts','noteProperty'])$(id).onchange=drawRoll;
- for(const tool of ['draw','paint','select','erase'])$(tool+'Notes').onclick=()=>rollTool(tool);
+ for(const tool of ['draw','paint','select','erase','move'])$(tool+'Notes').onclick=()=>rollTool(tool);
  $('repeatNotes').onclick=repeatNotes;
  $('rollActions').onclick=()=>popup($('rollActions'),[
   ['Select all   Ctrl+A',selectAllNotes],['Copy   Ctrl+C',copyNotes],['Paste   Ctrl+V',pasteNotes],
@@ -724,6 +731,6 @@ function installPianoRoll(){
  rollTool('draw');
 }
 
-export {blackKey,copyNotes,deleteNotes,drawRoll,keyLabel,drawRollCursor,installPianoRoll,notesChanged,openRoll,
+export {blackKey,copyNotes,deleteNotes,drawRoll,keyLabel,drawRollCursor,installPianoRoll,moveNotesTool,notesChanged,openRoll,
  pasteNotes,patternHere,pitchScroll,quantizeNotes,roll,seekRoll,selectAllNotes,
  recordUnit,repeatNotes,snapAt,snapUnit,stepNotes,syncEditors,timeScroll,transposeNotes,zoomRoll};

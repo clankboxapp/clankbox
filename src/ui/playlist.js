@@ -11,7 +11,7 @@ import {alignSplits,clipRate,clipSpan,copyRun,detachMoved,placeAudio,requestedRa
 import {$,btn,canvas2d,el,options,toast,toggle,tint} from './dom.js';
 import {syncDirty} from './projects.js';
 import {renderRack,routes} from './rack.js';
-import {actionButton,applyDialog,drag,field,modal,popup,wheelDelta} from './controls.js';
+import {actionButton,applyDialog,drag,field,modal,moveView,popup,wheelDelta} from './controls.js';
 import {dock,hidePane,showPane} from './dock.js';
 import {patternTools,pickPattern} from './patterns.js';
 import {clearDrop,loadForPlacement,safe} from './browser.js';
@@ -24,7 +24,7 @@ import {songDraft,songField} from './typing.js';
 
 // Arrangement coordinates are song steps. Screen state is deliberately outside
 // Project so scrolling, tool selection and the play cursor never consume history.
-const arrangement={visible:false,tool:'Draw',px:8,fit:true,h:sizes.trackRow,top:sizes.trackRuler,pattern:Project.pattern,track:0,
+const arrangement={visible:false,tool:'Draw',before:'Draw',px:8,fit:true,h:sizes.trackRow,top:sizes.trackRuler,pattern:Project.pattern,track:0,
  selected:new Set(),clipboard:[],caret:0,box:null,drop:null};
 const plX=$('plHorz'),plY=$('plVert'),songCanvas=$('plCanvas');
 const placed=()=>Project.playlist.clips.filter(c=>arrangement.selected.has(c.id));
@@ -43,10 +43,13 @@ function clipPoint(e){
 function clipAt(pt){
  return Project.playlist.clips.findLast(c=>c.track===pt.track&&pt.t>=c.start&&pt.t<c.start+clipSpan(c));
 }
+// Move remembers the tool before it, so the same key goes back.
+const moveTool=()=>plTool(arrangement.tool==='Move'?arrangement.before:'Move');
 function plTool(tool){
+ if(tool==='Move'&&arrangement.tool!=='Move')arrangement.before=arrangement.tool;
  arrangement.tool=tool;
- for(const name of ['Draw','Select','Split','Erase'])toggle($('clip'+name),name===tool);
- $('plHint').textContent={Draw:'Click to place a clip · Drag to move the view · Ctrl-drag to paint a row or copy · Right edge resizes',Select:'Drag a box to select · Shift-click to add · Ctrl+C / V to copy',Split:'Click inside a clip to split it at the snap line',Erase:'Drag across clips to erase them'}[tool];
+ for(const name of ['Draw','Select','Split','Erase','Move'])toggle($('clip'+name),name===tool);
+ $('plHint').textContent={Draw:'Click to place a clip · Drag to move the view · Ctrl-drag to paint a row or copy · Right edge resizes',Select:'Drag a box to select · Shift-click to add · Ctrl+C / V to copy',Split:'Click inside a clip to split it at the snap line',Erase:'Drag across clips to erase them',Move:'Drag anywhere to move the view · No clip changes · V goes back to the last tool'}[tool];
 }
 function playlistVisible(on){
  if(on){
@@ -54,7 +57,10 @@ function playlistVisible(on){
  }else hidePane('arrange');
  paintTransport();
 }
-function layoutPlaylist(){
+// What the view and the song were when the view was fitted last. A resize fits again only while they still are.
+const viewNow=()=>{const {past,future}=Project.history;return [past.length,past.at(-1),future.length,arrangement.px,plX.scrollLeft,plY.scrollTop];};
+let fitted=[];
+function layoutPlaylist(resized){
  if(!arrangement.visible)return;
  const pl=Project.playlist,a=arrangement,w=songCanvas.clientWidth;
  if(!w)return;
@@ -63,9 +69,12 @@ function layoutPlaylist(){
  options($('clipPattern'),Project.patterns.map(p=>[p.id,p.name]),a.pattern);
  tint($('clipPattern'),p.color);
  const span=Math.max(barSize()*2,songLength(),pl.region[1]);
- if(a.fit)a.px=clamp((w-10)/span,.3,48);
+ // Opening a song and the Fit button ask for it once. No edit does.
+ const fit=a.fit||resized===true&&viewNow().every((v,i)=>v===fitted[i]);
+ if(fit){a.fit=false;a.px=clamp((w-10)/span,.3,48);}
  plX.firstChild.style.width=Math.ceil(Math.max(span+barSize()*8,w/a.px*1.5,plTime(w)+barSize()*4)*a.px)+'px';
  plY.firstChild.style.height=(limits.TRACKS*a.h+a.top)+'px';
+ if(fit)fitted=viewNow();
  const titles=$('trackTitles');titles.replaceChildren();
  pl.tracks.forEach((track,i)=>{
   const row=el('div','trackTitle'+(i===a.track?' chosen':''));
@@ -295,19 +304,10 @@ function setRegion(left,right){
   Project.playlist.region=[left,end];Project.playlist.useRegion=true;Project.loop=true;
  },true);
 }
-// Holding and dragging moves the view. A press that stays where it is, is a click.
-function moveView(e,click=()=>{}){
- const x=plX.scrollLeft,y=plY.scrollTop,was=songCanvas.style.cursor;let moved=false;
- drag(e,ev=>{
-  const dx=ev.clientX-e.clientX,dy=ev.clientY-e.clientY;
-  if(!moved&&Math.abs(dx)+Math.abs(dy)<4)return;
-  moved=true;songCanvas.style.cursor='grabbing';plX.scrollLeft=x-dx;plY.scrollTop=y-dy;
- },ev=>{songCanvas.style.cursor=was;if(!moved&&ev.type==='pointerup')click();});
-}
 function playlistGesture(e){
  if(![0,1,2].includes(e.button))return;
  e.preventDefault();
- if(e.button===1){moveView(e);return;}
+ if(e.button===1){moveView(e,plX,plY);return;}
  const a=arrangement,pl=Project.playlist,pt=clipPoint(e),grid=plGrid();
  const snapped=plSnap(pt.t);
  if(pt.y<a.top){
@@ -331,6 +331,7 @@ function playlistGesture(e){
   }
   return;
  }
+ if(a.tool==='Move'){if(e.button===0)moveView(e,plX,plY);return;}
  const hit=clipAt(pt),many=e.ctrlKey||e.metaKey,mark=()=>{a.track=pt.track;a.caret=snapped;markTrack();};
  const p=patternById(a.pattern),start=Math.floor(pt.t/grid)*grid;
  const place=x=>{
@@ -339,7 +340,7 @@ function playlistGesture(e){
   pl.clips.push(clip);a.selected.add(clip.id);
  };
  if(!hit&&a.tool==='Draw'&&e.button===0&&!e.shiftKey&&!many){
-  moveView(e,()=>{mark();a.selected.clear();place(start);editPlaylist('Paint pattern clips',()=>{});});return;
+  moveView(e,plX,plY,()=>{mark();a.selected.clear();place(start);editPlaylist('Paint pattern clips',()=>{});});return;
  }
  mark();
  if(e.button===2||a.tool==='Erase'){
@@ -445,7 +446,7 @@ function installPlaylist(){
   if(e.buttons)return;
   const pt=clipPoint(e),c=clipAt(pt);
   songCanvas.style.cursor=pt.y<arrangement.top?(e.shiftKey?'ew-resize':'pointer'):
-   arrangement.tool==='Erase'?'not-allowed':!c||arrangement.tool==='Split'?'crosshair':
+   arrangement.tool==='Move'?'grab':arrangement.tool==='Erase'?'not-allowed':!c||arrangement.tool==='Split'?'crosshair':
    pt.x>=songX(c.start+clipSpan(c))-9?'ew-resize':'move';
  };
  $('clipTempo').onclick=()=>clipTempoEditor();
@@ -481,7 +482,7 @@ function installPlaylist(){
   drawPlaylist();
  };
  plY.onscroll=drawPlaylist;
- plObserver=new ResizeObserver(layoutPlaylist);
+ plObserver=new ResizeObserver(()=>layoutPlaylist(true));
  plObserver.observe($('plView'));
  $('clipPattern').onchange=e=>{
   arrangement.pattern=Number(e.target.value);
@@ -505,7 +506,7 @@ function installPlaylist(){
   if(clips.length)setRegion(Math.floor(Math.min(...clips.map(c=>c.start))),Math.ceil(Math.max(...clips.map(c=>c.start+clipSpan(c)))));
   else setRegion(0,songLength());
  };
- for(const name of ['Draw','Select','Split','Erase'])$('clip'+name).onclick=()=>plTool(name);
+ for(const name of ['Draw','Select','Split','Erase','Move'])$('clip'+name).onclick=()=>plTool(name);
  $('clipActions').onclick=()=>popup($('clipActions'),[
   ['Select all   Ctrl+A',selectClips],['Copy   Ctrl+C',copyClips],['Paste   Ctrl+V',pasteClips],
   ['Duplicate   Ctrl+D',duplicateClips],['Repeat   Ctrl+B',duplicateClips],['Delete   Del',deleteClips,'danger']
@@ -514,6 +515,6 @@ function installPlaylist(){
 }
 
 export {addAudioClip,arrangement,copyClips,deleteClips,drawPlaylist,drawSongHead,duplicateClips,
- editPlaylist,installPlaylist,layoutPlaylist,pasteClips,plGrid,plTool,plX,plY,playlistVisible,
+ editPlaylist,installPlaylist,layoutPlaylist,moveTool,pasteClips,plGrid,plTool,plX,plY,playlistVisible,
  selectClips,setRegion,songCanvas,songPosition,songSeek,songX,songY,splitClip,trackDialog,
  zoomSong};

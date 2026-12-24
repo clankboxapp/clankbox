@@ -10,14 +10,14 @@ name here when it changes there.
 
 The same steps are in Help.
 
-1. Click **New Project** at the top left, then **Blank Project**. The **Beat Grid** shows one row for each drum, with 16 boxes. If you don’t see it, press F6.
+1. Click **New Project** (+) at the top left, then **Blank Project**. The **Beat Grid** shows one row for each drum, with 16 boxes. If you don’t see it, press F6.
 2. In the row **Kick**, click the boxes 1, 5, 9 and 13. That is the pulse.
 3. In the row **Clap**, click the boxes 5 and 13.
 4. In the row **Closed Hat**, click every second box: 1, 3, 5 and so on.
 5. Press Space. Your beat plays round and round. Click more boxes while it plays, and right-click a box to clear it.
 6. Click the big number beside **BPM**, type 100 and press Enter. Now it is slower. Try 140.
 7. Click **Add Channel**, then **FM Duo**. Close its window and click a few boxes in the new row: a melody sound joins in.
-8. Click **Save in browser**. For a sound file to send to a friend, click **Export**, then **Export WAV**.
+8. Click **Save in browser**, type a name, press Enter. For a sound file to send to a friend, click **Export**, then **Export WAV**.
 
 ## Turn your beat into a song
 
@@ -62,12 +62,15 @@ From **Blank Project** choose **Add Channel**, then **Triple Osc**, pick a prese
 - **Snap** on **Line** follows the finest grid line at the current zoom, so zoom in for shorter notes. Hold Alt to place notes freely.
 - **Paint** repeats notes and **Chord** puts several at once.
 - Double-click a note to change its start, length, MIDI key, velocity or pan.
+- A channel uses steps or notes in a pattern. When you draw a note for a sound that has steps, its steps become notes, and its row shows them instead of the boxes. **Get the boxes back**, in the message and in the row, turns the notes back into steps. So does a right-click on the channel, then **Convert notes to steps**.
+- Drag with the middle mouse button to move the view, with every tool and also from a note. Without a middle button, press V for **Move**, the tool with the hand, and V again to go back.
 - You can zoom out to 16 bars. Drawing in the dim area on the right makes the pattern longer, up to 256 steps.
 
 ### Placing patterns in the Timeline
 
 - With **Paint**, click an empty place to put the chosen pattern there. Hold Ctrl and drag to paint a whole row.
-- Drag an empty place to move the view. The middle mouse button does that with every tool, also on a clip.
+- Drag an empty place to move the view. The middle mouse button does that with every tool, also on a clip. So does **Move**, the tool with the hand. Press V for it and V again to go back.
+- The view stays where you put it while you work. **Fit** shows the whole song.
 - Drag a clip to move it, or its right edge to change its length. Hold Shift and drag to select several.
 
 ### Playing a part of the song
@@ -155,7 +158,7 @@ Choose **FM Duo** in **Essentials** for bells, keys and bass.
 
 An insert is a strip of the **Mixer** with its own effects.
 
-- Press **FX** on a playing channel, then route it to a free insert if needed. Click an empty slot and search for **Delay**. While its **Sync** is on, **Time** is dimmed and has no effect.
+- Press **FX** on a playing channel, then route it to a free insert if needed. If other sounds share its insert, a line names them. **Give this one its own track** moves this channel to a free insert, **Use for all of them** leaves everything as it is. Click an empty slot and search for **Delay**. While its **Sync** is on, **Time** is dimmed and has no effect.
 - If all inserts are busy, share an output from the **Beat Grid**. When you add an effect this way, the Mixer names the other channels on that insert.
 - F9 and an empty effect slot open the studio effects: **Finisher**, **Compressor**, **Gate**, **Studio EQ**, **Limiter**, **Reverb** and **Soft clipper / shaper**. Select an effect to edit it or to load a preset.
 - These effects need a part of the browser called AudioWorklet. If it is missing, or an effect stops, the badge at the bottom of the **Master** panel counts the faults. Click it for the list, which the Mixer and the **Export** panel show too. If AudioWorklet is missing, try clankbox.app, or a newer browser.
@@ -232,7 +235,7 @@ Right-click a channel level or pan, the filter of **Triple Osc**, **Advanced Syn
 
 ## Saving
 
-**Save in browser** (Ctrl+S) keeps the song in this browser on this computer, in a store called IndexedDB. Always open Clankbox the same way, at clankbox.app or from the same downloaded file, or your songs will not be there. Deleting the browser’s site data deletes your songs too.
+**Save in browser** (Ctrl+S) keeps the song in this browser on this computer, in a store called IndexedDB. The first time, a song called Untitled asks for a name. Enter or a second Ctrl+S saves it. Always open Clankbox the same way, at clankbox.app or from the same downloaded file, or your songs will not be there. Deleting the browser’s site data deletes your songs too.
 
 **Save to file** writes a file you can keep or send. It opens a window to choose the place where the browser has one. Otherwise the download setting of your browser decides where the file goes.
 
@@ -264,6 +267,8 @@ A sound that cannot be found by its content is muted, never swapped for another 
 ## Playback and export
 
 **Export** starts on **Full song** when the Timeline has clips, and shows the length beside the range.
+
+- **Extra time for tails** starts on **Until silent** for the full song: the file goes on until the last echo is gone, at most 12 seconds, and the window says how much was added. A pattern or a loop region starts on **None**, because a loop needs its exact length. You can always choose another value.
 
 - A loop region exports its first pass, which plays the same as those bars in the full song.
 - **Export** shows the estimated memory for the WAV. At 512 MB or more, consider shorter loop regions. Firefox may schedule the entire selection before it starts to render.

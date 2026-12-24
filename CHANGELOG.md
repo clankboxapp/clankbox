@@ -3,6 +3,18 @@
 What changed in each build, newest first. [docs/MANUAL.md](docs/MANUAL.md) says how to use and build Clankbox.
 The app was called Pulse Studio until Phase 6 and ClankerStudio until Phase 25.6.
 
+## 1.0.2
+
+- **The Timeline holds still while you work.** It fits the song when you open it and when you press Fit. Placing, moving, deleting, undoing or recording never zooms or scrolls it again.
+- **Moving around in the Piano Roll.** Drag with the middle mouse button to move the view, with every tool and also from a note. **Move**, a new tool with a hand, does the same with the left button. The Timeline has it too. The key is V.
+- **Echoes are no longer cut off at the end of an export.** For the full song, **Extra time for tails** now starts on **Until silent**: at most 12 seconds, and the window says how much was added. Patterns and loop regions still have their exact length.
+- **The first save asks for a name.** Untitled is filled in and marked. Enter saves, and so does a second Ctrl+S.
+- **An effect on one sound no longer surprises the others.** When a channel shares its insert, **FX** names the others before you add anything, and offers **Give this one its own track** beside **Use for all of them**.
+- **Getting the boxes back.** When the steps of a row have become notes, the message and the row itself offer **Get the boxes back**.
+- **Names on the buttons in narrow windows.** **Save in browser**, **Save to file** and **Export** keep their names at 1280 pixels. Below that, **Save in browser** and **Export** lose theirs last.
+- The small notes in the clips of an open Timeline are up to date after you add, clone or delete a channel beside it.
+- While a song plays, changing something during a rising or falling automation line no longer makes the control jump for a moment. Exports never had this.
+
 ## 1.0.1
 
 - **64 steps fit on a wide screen.** At 1920 pixels the whole pattern shows without scrolling. When a pattern is longer than the window, a soft shade at the right edge says that more steps follow.

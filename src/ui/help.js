@@ -22,7 +22,7 @@ const shortcuts=[
  ['Zoom horizontally','+ or = / −'],
  ['Select all, copy, paste notes or clips','Ctrl / Cmd + A, C, V'],
  ['Duplicate notes or clips, paint a row of clips','Ctrl / Cmd + drag'],
- ['Move the view of the Timeline','Drag empty space, or the middle button'],['Duplicate clips','Ctrl / Cmd + D'],
+ ['Move the view of the Timeline or Piano Roll','Middle button, or V and drag'],['Duplicate clips','Ctrl / Cmd + D'],
  ['Repeat notes or clips to the right','Ctrl / Cmd + B'],
  ['Toggle selection','Shift + click'],['Delete notes, clips or mixer effect','Delete / Backspace'],
  ['Transpose notes by semitone','↑ / ↓'],['Transpose by octave','Shift + ↑ / ↓'],
@@ -43,14 +43,14 @@ const shortcuts=[
 
 // Steps for someone who has never made a beat. ship.mjs follows them on the shipped page.
 const firstBeat=[
- 'Click {New Project} at the top left, then {Blank Project}. The {Beat Grid} shows one row for each drum, with 16 boxes. If you don’t see it, press F6.',
+ 'Click {New Project} (+) at the top left, then {Blank Project}. The {Beat Grid} shows one row for each drum, with 16 boxes. If you don’t see it, press F6.',
  'In the row {Kick}, click the boxes 1, 5, 9 and 13. That is the pulse.',
  'In the row {Clap}, click the boxes 5 and 13.',
  'In the row {Closed Hat}, click every second box: 1, 3, 5 and so on.',
  'Press Space. Your beat plays round and round. Click more boxes while it plays, and right-click a box to clear it.',
  'Click the big number beside {BPM}, type 100 and press Enter. Now it is slower. Try 140.',
  'Click {Add Channel}, then {FM Duo}. Close its window and click a few boxes in the new row: a melody sound joins in.',
- 'Click {Save in browser}. For a sound file to send to a friend, click {Export}, then {Export WAV}.'
+ 'Click {Save in browser}, type a name, press Enter. For a sound file to send to a friend, click {Export}, then {Export WAV}.'
 ];
 // It goes on with that beat. ship.mjs follows it too.
 const firstSong=[
@@ -75,7 +75,7 @@ const screens=[
  '{Mixer} sets how loud each sound is and adds effects.'
 ];
 const saving=[
- 'Clankbox keeps a copy of unsaved work in this browser about every half minute, to bring it back after a crash. Your song is saved only when you click {Save in browser}.',
+ 'Clankbox keeps a copy of unsaved work in this browser every half minute, to bring it back after a crash. Your song is saved only when you click {Save in browser}.',
  'Saved songs stay in this browser on this computer. Deleting the browser’s site data deletes them too. For the songs you care about, click the name of your song, then {Save to file}.',
  'If a song uses sounds you recorded or imported, choose {Song with sounds}. Then it plays on another computer too.'
 ];

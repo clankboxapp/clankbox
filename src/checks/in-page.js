@@ -1062,7 +1062,7 @@ async function runChecks(results,suites){
   const item=await library.add(tone,{name:'Review.wav',folder:'Loops'});
   await library.edit(item.id,{licence:'CC-BY',author:'Composer'});
   await installSample(library.item(item.id));
-  const downloads=[];setDownload((_,name)=>downloads.push(name));
+  const downloads=[];setDownload((_,name)=>downloads.push(name));window.showSaveFilePicker=undefined;
   exportPanel();$('dialogFoot').lastChild.click();
   const prompt=()=>document.querySelector('#licenceReview[open]');
   assert(prompt()?.textContent.includes('Composer')&&!rendering&&!downloads.length,'WAV review');

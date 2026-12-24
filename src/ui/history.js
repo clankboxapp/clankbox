@@ -14,7 +14,7 @@ import {mixView,renderMixer} from './mixer.js';
 import {syncMasterDisplay} from './status.js';
 import {current,setSelected} from './dock.js';
 import {drawGraph,reflectNotes,renderRack,updateMute,updateStep} from './rack.js';
-import {layoutPlaylist} from './playlist.js';
+import {drawPlaylist,layoutPlaylist} from './playlist.js';
 import {friendly} from './browser.js';
 import {act} from '../core/journal.js';
 import {refreshPads} from './pads.js';
@@ -47,8 +47,8 @@ function commitEdit(label,take=null){
  }
  act('Changed',label);
  lastMusic=data;historyButtons();syncDirty();syncMasterDisplay();
- // Step edits, tempo, swing and gate length all change what the roll shows.
- drawRoll();reflectNotes();
+ // Step edits, tempo, swing and gate length all change what the roll shows. The clips of an open Timeline show notes too.
+ drawRoll();reflectNotes();drawPlaylist();
 }
 function restoreMusic(next){
  const beforeChannels=Project.channels;

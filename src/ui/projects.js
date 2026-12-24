@@ -133,6 +133,28 @@ async function saveProject(name=sessionName,asCopy=false){
   return key;
  }catch(error){saveFailed('browser',error);throw error;}finally{savingProject=false;}
 }
+// A new song has no name of its own yet. Where saving cannot work, that comes first.
+const unnamed=()=>projectKey===null&&sessionName==='Untitled'&&!!library.db&&!storageState.blocked;
+function nameField(box){
+ const input=field(box,'Song name',el('input'));
+ input.type='text';input.value=sessionName;input.maxLength=limits.PROJECT_NAME;
+ return {input,value:()=>input.value.trim()||sessionName};
+}
+function saveNow(){
+ // Over another window it saves at once, so that nothing typed there gets lost.
+ if(!unnamed()||$('dialog').open||savingProject||projectBusy||rendering)return saveProject();
+ applyTyping();
+ const box=modal('Save in browser'),{input,value}=nameField(box);
+ const save=btn('Save','Save to this browser · Ctrl+S',safe(async()=>{
+  save.disabled=true;
+  try{await saveProject(value());$('dialog').close();}finally{save.disabled=false;}
+ }),'primary','save');
+ // A second Ctrl+S presses it.
+ save.dataset.save='';
+ input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();save.click();}};
+ $('dialogFoot').append(btn('Cancel','Go on without saving',()=>$('dialog').close()),save);
+ input.focus();input.select();
+}
 // Recovery snapshots and explicit saves have different purposes. Only a
 // confirmed save or an open establishes a clean baseline. `requestedState` is the
 // state last handed to a download that the browser does not confirm. `storedState`
@@ -266,7 +288,7 @@ function adoptSong(doc,key){
  setDisplayed(Project.pattern);roll.selection.clear();roll.focus=null;roll.clipboard=[];roll.caret=0;timeScroll.scrollLeft=0;
  arrangement.selected.clear();arrangement.clipboard=[];arrangement.pattern=Project.pattern;
  arrangement.caret=0;arrangement.track=0;arrangement.fit=true;plX.scrollLeft=0;plY.scrollTop=0;
- mixView.id=0;mixView.slot=0;mixView.drag=mixView.via=mixView.shared=null;
+ mixView.id=0;mixView.slot=0;mixView.drag=mixView.via=mixView.shared=mixView.ask=null;
  historyQueue.length=0;setLastMusic(musicalSnapshot());
 }
 function drawSong(){
@@ -423,13 +445,14 @@ function openRequested(target,key=null,recovery=null,sounds=[]){
  const fresh=typeof target==='function';
  if(!fresh)validateDocument(structuredClone(target),[],[]);
  const dialog=$('dialog');
+ let name=null;
  const proceed=safe(async(save,discard=false)=>{
   if(switchingProject)return;
   requireProjectIdle();
   switchingProject=true;dialog.inert=true;
   try{
    const leaving=work.id;
-   if(save)await saveProject();
+   if(save)await saveProject(name?.value());
    // Not prompted after a download, so make sure a recovery copy exists.
    else if(!discard&&checkDirty())await autosave(true);
    // If we just saved over the selected row, its displayed copy is stale.
@@ -450,6 +473,7 @@ function openRequested(target,key=null,recovery=null,sounds=[]){
  box.append(el('p','','Save changes to “'+sessionName+'” before switching projects?'),
   ...(requested?[el('p','warning','The download is not confirmed and no recovery copy exists.')]:[]),
   el('p','infoLine','Save writes to this browser. Discard leaves your last saved copy unchanged.'));
+ if(unnamed())name=nameField(box);
  const cancel=btn('Cancel','Keep working on the current project',()=>dialog.close());
  $('dialogFoot').append(cancel,
   btn('Discard','Continue without saving these edits',()=>proceed(false,true),'danger'),
@@ -567,7 +591,7 @@ function installProjects(){
  $('openProject').onclick=safe(()=>showProjects(true));
  $('projects').onclick=safe(()=>showProjects());
  $('saveFile').onclick=()=>saveToFile(sessionName);
- $('saveNow').onclick=safe(()=>saveProject());
+ $('saveNow').onclick=safe(saveNow);
  $('loadProjectFile').onchange=safe(async e=>{
   const file=e.target.files[0];if(file)await openFile(file);
  });

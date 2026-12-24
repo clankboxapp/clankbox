@@ -54,7 +54,7 @@ export const sizes={
  textSmall:11.5,textSize:12.5,textMenu:13,textPlugin:13.5,textStrong:14,textLarge:17,textDialog:18,title:15,titleWelcome:32,titleBig:20,number:21,
  control:28,controlSmall:24,controlPlugin:32,controlPlay:36,controlDialog:34,menuRow:30,
  gap:6,panelGap:9,topRow:30,playRow:40,statusRow:20,
- row:29,rowNotes:60,rowBoth:84,step:23,preview:54,noteBox:54,nameBoth:42,knob:24,knobStrip:25,knobBar:30,ruler:18,
+ row:29,rowNotes:60,rowBoth:84,rowBack:26,step:23,preview:54,noteBox:54,nameBoth:42,knob:24,knobStrip:25,knobBar:30,ruler:18,
  rollKeys:54,rollKeysNamed:118,trackRow:50,trackRuler:32,loopBar:11,meterBar:11,stripMeter:7,meterBlock:14,
  titleSection:13,knobPlugin:34,knobBig:46,
  // Steps are evenly spaced in time. Inside a group of four they move together.

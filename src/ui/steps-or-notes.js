@@ -1,7 +1,7 @@
 // The one gate for commands that add steps or notes, and the two conversions.
 // A channel uses steps or notes in a pattern. Only songs that already mix them
 // go on doing so.
-import {Project,pianoNote} from '../core/project.js';
+import {Project,byId,pianoNote} from '../core/project.js';
 import {songLength} from '../core/clips.js';
 import {STEP_KEYS,channelState,hiddenNotes,inside,notesOnly,planNotes,planSteps,usesNotes} from '../core/steps-or-notes.js';
 import {readSteps} from '../core/step-notes.js';
@@ -25,8 +25,18 @@ const stepList=(c,p)=>readSteps(p,c.id,timingOf(c));
 const inSong=()=>[Project.playlist.clips,songLength(),Project.playlist.useRegion?Project.playlist.region:null];
 const plan=(c,p,steps)=>planNotes(p,c,steps,timingOf(c),...inSong());
 const became=n=>count(n,'step became a note.','steps became notes.');
+// Rows that lost their boxes since this song was opened. They say how to get them back.
+const turned=new Set(),rowKey=(c,p)=>c.id+'/'+p.id;let song=null;
+export const turnedToNotes=(c,p)=>song===Project.history&&turned.has(rowKey(c,p));
+export const boxesBack=(c,p)=>['Get the boxes back',()=>{
+ // Undo may have put other objects in their place.
+ const channel=byId(c.id),pattern=Project.patterns.find(q=>q.id===p.id);if(channel&&pattern)convertNotes(channel,pattern);
+}];
+export const usesNotesHere=(c,p)=>toast(USES_NOTES,notesOnly(c)?null:boxesBack(c,p));
 // Turns the planned steps into notes. The caller commits.
 function applyNotes(c,p,{notes}){
+ if(song!==Project.history){turned.clear();song=Project.history;}
+ turned.add(rowKey(c,p));
  const made=notes.map(n=>pianoNote(n.key,n.start,n.length,n.velocity));
  engine.change(()=>{for(const n of notes)n.step.step.on=false;p.notes[c.id].push(...made);engine.invalidateScore();});
  if(p===patternHere()){reflectSteps(c);notesChanged();}
@@ -76,7 +86,7 @@ export function gateTake(c,p,go){
  const steps=stepList(c,p);
  if(channelState(p,c.id)!=='steps'){go(null);return;}
  const wanted=plan(c,p,steps),start=()=>{
-  const before=structuredClone(p.tracks[c.id]),made=new Set(applyNotes(c,p,wanted).map(n=>n.id));toast(became(steps.length));
+  const before=structuredClone(p.tracks[c.id]),made=new Set(applyNotes(c,p,wanted).map(n=>n.id));toast(became(steps.length),boxesBack(c,p));
   const undo=()=>{
    if(!p.notes[c.id])return;
    engine.change(()=>{
@@ -97,7 +107,7 @@ export function gateTake(c,p,go){
 }
 // Call before adding steps. False means that the channel uses notes.
 export function gateSteps(c,p,tell=true){
- if(usesNotes(p,c)){if(tell)toast(USES_NOTES);return false;}
+ if(usesNotes(p,c)){if(tell)usesNotesHere(c,p);return false;}
  const hidden=hiddenNotes(p,c.id);
  if(hidden.length&&channelState(p,c.id)==='empty'){
   // They would come back among the steps when the pattern grows again.
@@ -115,7 +125,7 @@ export function convertSteps(c=current(),p=patternHere()){
  const go=()=>{
   const made=applyNotes(c,p,wanted);
   if(c.id===current().id&&p===patternHere())roll.selection=new Set(made.map(n=>n.id));
-  notesChanged();commitEdit('Convert steps to notes');toast(became(made.length));
+  notesChanged();commitEdit('Convert steps to notes');toast(became(made.length),boxesBack(c,p));
  };
  if(wanted.exact)go();else ask('Convert steps to notes',lost(wanted),go);
 }

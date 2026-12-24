@@ -29,8 +29,12 @@ export const CACHE_BYTES=48*MiB, CACHE_ITEMS=8, MANIFEST_BYTES=64*MiB, MIME_LENG
 export const SONG_FILE=512*MiB, SONG_SOUNDS=1024, SONG_DECODED=2048*MiB;
 export const THUMBNAIL=256, FFT_SIZE=2048, BINS=FFT_SIZE/2;
 export const EXPORT_WARNING_MIB=512, PCM_FRAMES=32768, RENDER_SECONDS=.25;
+// The end an export finds by itself: at most this long, silent below -80 dB, and a moment after the last sound.
+export const TAIL_SECONDS=12, TAIL_SILENCE=1e-4, TAIL_MOMENT=.1;
 // Silence a new compressor of the browser gets live, enough for the longest release.
 export const SETTLE_SECONDS=1, TIME_NUDGE=1e-10, FADE_GAP=1e-8;
+// About one sample. Firefox compares times in whole samples, so anything closer counts as the same moment.
+export const LIVE_GAP=3e-5;
 export const FINISHER_LOOKAHEAD=4, KEY_DELAY=.1;
 export const QUANTUM=128, RENDER_MARGIN=2*QUANTUM, AUTOMATION_SEGMENTS=64;
 export const TAG_INPUT=512, TAP_COUNT=7, BACKUP_INTERVAL=30*86400000, NOTICE_REST=7*86400000;

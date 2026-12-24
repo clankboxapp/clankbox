@@ -106,7 +106,9 @@ export async function themeChecks({test,assert,nap,until,log,loadDocument}){
   Plugins:async()=>{await leave();await menu('Plugins',()=>at('libraryMenu').click());return 'dialog';},
   'New sample folder':async()=>{await leave();await menu('New sample folder',()=>at('libraryMenu').click());return 'dialog';},
   'Sample details':async()=>{await leave();await menu('Sound details',async()=>{at('soundsTab').click();await frames();right(q('.sampleItem'));});return 'dialog';},
-  'Studio EQ':async()=>{await leave();await split('mixer');at('mixStrip9').querySelector('.trackLabel').click();await frames();if(q('#mixDetail .mixHeader strong').textContent!=='Insert 09')throw Error('another strip is selected');q('#mixDetail .fxName.empty').click();q('[data-plugin=eq7]',at('content')).click();await frames();return 'mixDetail';},
+  'Studio EQ':async()=>{await leave();await split('mixer');at('mixStrip9').querySelector('.trackLabel').click();await frames();if(q('#mixDetail .mixHeader strong').textContent!=='Insert 09')throw Error('another strip is selected');q('#mixDetail .fxName.empty').click();q('[data-plugin=eq7]',at('content')).click();
+   // The audio thread sends the curve. A picture that comes after the first reading has other smooth edges.
+   await wait(()=>{const c=at('eqCurve');return c&&(c.width!==300||c.height!==150);},'the curve');await frames();return 'mixDetail';},
   Automation:async()=>{await leave();const knob=q('#mixDetail .fxPanel .knob');right(knob);await frames();button('Create automation',at('menu')).click();await frames();
    // The new clip lies on the lowest track in use. A double-click on an empty track does nothing.
    const end=at('plCanvas').getBoundingClientRect().bottom;for(let i=at('trackTitles').children.length-1;i>=0&&!at('dialog').open;i--)if(at('trackTitles').children[i].getBoundingClientRect().bottom<end)await clipAt(i,'dblclick');return 'dialog';},

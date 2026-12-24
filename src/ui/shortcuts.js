@@ -8,8 +8,8 @@ import {current,paneActive,setZoom,zoom} from './dock.js';
 import {audition,drawGraph,gridSize,removeChannel} from './rack.js';
 import {projectBusy,rendering,switchingProject} from './projects.js';
 import {settings} from './instrument.js';
-import {copyNotes,deleteNotes,pasteNotes,quantizeNotes,repeatNotes,selectAllNotes,transposeNotes,zoomRoll} from './piano-roll.js';
-import {copyClips,deleteClips,duplicateClips,pasteClips,selectClips,zoomSong} from './playlist.js';
+import {copyNotes,deleteNotes,moveNotesTool,pasteNotes,quantizeNotes,repeatNotes,selectAllNotes,transposeNotes,zoomRoll} from './piano-roll.js';
+import {copyClips,deleteClips,duplicateClips,moveTool,pasteClips,selectClips,zoomSong} from './playlist.js';
 import {keyboardInput} from './live.js';
 import {closePads} from './pads.js';
 
@@ -64,6 +64,7 @@ function installShortcuts(){
   if(paneActive('arrange')){
    const fn={delete:deleteClips,backspace:deleteClips,'+':()=>zoomSong(1.25),'=':()=>zoomSong(1.25),'-':()=>zoomSong(.8)}[key];
    if(fn){e.preventDefault();fn();return;}
+   if(key==='v'){e.preventDefault();if(!e.repeat)moveTool();return;}
   }
   if(paneActive('mixer')&&['delete','backspace'].includes(key)){
    e.preventDefault();if(!e.repeat){const name=removeEffect(mixView.id,mixView.slot);if(name)toast(name+' removed. Ctrl + Z brings it back.');}return;
@@ -73,6 +74,7 @@ function installShortcuts(){
     arrowup:()=>transposeNotes(e.shiftKey?12:1),arrowdown:()=>transposeNotes(e.shiftKey?-12:-1),
     '+':()=>zoomRoll(1.25),'=':()=>zoomRoll(1.25),'-':()=>zoomRoll(.8)}[key];
    if(fn){e.preventDefault();fn();return;}
+   if(key==='v'){e.preventDefault();if(!e.repeat)moveNotesTool();return;}
   }
   const commands={
    ' ':async()=>{if(engine.playing)return engine.halt(true);const timeline=paneActive('arrange');await startAudio(true);if(timeline)tellPatternOnly();},

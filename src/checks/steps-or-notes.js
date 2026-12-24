@@ -32,7 +32,7 @@ export async function stepsOrNotesChecks({test,assert,nap,log,key,gesture,until,
  const find=(label,root)=>[...root.querySelectorAll('button')].find(b=>b.textContent.includes(label));
  const press=(label,root=$('dialog'))=>{const b=find(label,root);assert(b,'missing button '+label);b.click();};
  const menu=label=>{$('rollActions').click();press(label,$('menu'));};
- const text=()=>$('dialog').open?$('content').textContent:'',said=()=>$('toast').hidden?'':$('toast').textContent;
+ const text=()=>$('dialog').open?$('content').textContent:'',said=()=>$('toast').hidden?'':$('toast').firstChild.textContent;
  const hush=()=>{$('toast').hidden=true;$('toast').textContent='';};
  const music=()=>JSON.stringify([Project.patterns,Project.channels.map(c=>c.id)]);
  const p=()=>Project.patterns[0],state=(ch=c)=>channelState(p(),ch.id);

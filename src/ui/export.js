@@ -1,7 +1,7 @@
 import * as limits from '../core/limits.js';
 import {Project,sampleRefs,selectedPattern} from '../core/project.js';
 import {library,projectSamples} from '../storage/library.js';
-import {checkExport,encodeWav,patternMidi,renderAudio,renderSeconds} from '../engine/export.js';
+import {checkExport,encodeWav,patternMidi,renderAudio,renderSeconds,untilSilent} from '../engine/export.js';
 import {engine} from '../engine/audio-engine.js';
 import {$,btn,el,options} from './dom.js';
 import {historyButtons,waitingForSamples} from './history.js';
@@ -27,24 +27,29 @@ function exportPanel(){
  const span=el('output');span.id='exportLength';scope.before(span);
  options(depth,[[24,'24-bit PCM'],[16,'16-bit PCM']],24);
  const tail=field(box,'Extra time for tails',el('select'));
- options(tail,[[0,'None'],[1,'1 second'],[3,'3 seconds'],[6,'6 seconds'],[12,'12 seconds']],0);
+ options(tail,[['auto','Until silent'],[0,'None'],[1,'1 second'],[3,'3 seconds'],[6,'6 seconds'],[12,'12 seconds']],0);
+ // A song ends with its last echo. A loop or a single pattern needs its exact length. What someone chose stays.
+ let chosen=false;const suggest=()=>{if(!chosen)tail.value=scope.value==='song'?'auto':'0';},auto=()=>tail.value==='auto';
+ const note=el('p','infoLine');note.id='exportTail';note.setAttribute('aria-live','polite');
  const details=el('p','infoLine'),status=el('p','infoLine'),bar=el('progress');
  bar.style.width='100%';bar.max=1;bar.value=0;bar.hidden=true;bar.setAttribute('aria-label','WAV export progress');
  const memory=el('p','infoLine');
  memory.id='exportMemory';memory.setAttribute('aria-live','polite');
  const continuous=typeof OfflineAudioContext.prototype.suspend!=='function'||typeof OfflineAudioContext.prototype.resume!=='function';
+ const length=seconds=>{const tenths=Math.round(seconds*10);return Math.floor(tenths/600)+' min '+tenths%600/10+' s';};
  function info(){
-  const range=renderSeconds(scope.value),duration=range+Number(tail.value),tenths=Math.round(duration*10);
-  span.textContent=Math.floor(tenths/600)+' min '+tenths%600/10+' s';
+  const range=renderSeconds(scope.value),most=auto()?limits.TAIL_SECONDS:Number(tail.value),duration=range+most;
+  span.textContent=length(auto()?range:duration);
+  note.hidden=!auto();note.textContent='The end is added by itself, until it is silent and at most '+limits.TAIL_SECONDS+' seconds.';
   const {bytes,warn}=exportMemory(Math.round(duration*engine.ctx.sampleRate),Number(depth.value));
   memory.className=warn?'warning':'infoLine';
   memory.textContent='Estimated audio buffers · '+inMB(bytes)+', plus samples and effects.'+
    (continuous?' This browser renders continuously and schedules the entire selection in memory.':'')+
    (warn?' High memory use (≥ '+inMB(exportWarning)+'). The tab may run out of memory. Export shorter loop regions.':'');
-  details.textContent=engine.ctx.sampleRate+' Hz · '+inMB(duration*engine.ctx.sampleRate*Number(depth.value)/4,1);
+  details.textContent=engine.ctx.sampleRate+' Hz · '+(auto()?'at most ':'')+inMB(duration*engine.ctx.sampleRate*Number(depth.value)/4,1);
  }
- for(const input of [scope,depth,tail])input.onchange=info;
- info();box.append(details,memory);
+ tail.onchange=()=>{chosen=true;info();};scope.onchange=()=>{suggest();info();};depth.onchange=info;
+ suggest();info();box.append(note,details,memory);
  const missing=[...sampleRefs(Project)].filter(id=>!library.cache.get(id)?.normal);
  if(missing.length)box.append(el('p','warning','Missing audio will be silent • '+missing.map(id=>Project.samples.find(s=>s.id===id)?.name||id).join(', ')));
  const faults=playbackIssues();if(faults)box.append(faults);
@@ -79,14 +84,19 @@ function exportPanel(){
    engine.halt();setRendering(true);activeExport=controller;
    bar.hidden=clock.hidden=cancel.hidden=cancel.disabled=false;
    for(const c of controls)c.disabled=true;
-   const audio=await renderAudio(scope.value,Number(tail.value),progress,job);
+   const range=renderSeconds(scope.value),whole=await renderAudio(scope.value,auto()?limits.TAIL_SECONDS:Number(tail.value),progress,job);
    checkExport(job);
+   const audio=auto()?untilSilent(whole,range):whole,added=Math.round((audio.duration-range)*10)/10;
    const blob=await encodeWav(audio,job.bits,progress,job);
    checkExport(job);
    const label=scope.value==='pattern'?selectedPattern().name:scope.value;
    if(!$('dialog').open)controller.abort();checkExport(job);
    download(blob,fileName(sessionName+' - '+label)+'.wav');
    progress(1,'WAV ready');
+   if(auto()){
+    span.textContent=length(audio.duration);details.textContent=audio.sampleRate+' Hz · '+inMB(blob.size,1);
+    note.textContent=added>0?'Added '+added+' s at the end'+(audio.length===whole.length?', the most there is.':', until it is silent.'):'Nothing added. The song is silent at its end.';
+   }
   }catch(error){
    bar.hidden=true;status.textContent=job.signal.aborted?'Export cancelled. No file was saved.':'Export failed. '+friendly(error)+
     (error.name==='PartStopped'?' No file was saved. Replace that part or reload the page, then export again.':' Try a shorter loop region.');

@@ -1,4 +1,4 @@
-# Clankbox 1.0.1
+# Clankbox 1.0.2
 
 Open `Clankbox.html` to make music. A build writes the same page as `index.html`. **Help** or **?** shows the basics, and [GUIDE.md](GUIDE.md) is the long guide. To take a song with your own sounds to another computer, use **Save to file → Song with sounds**.
 
@@ -57,15 +57,15 @@ Without AudioWorklet, the studio processors pass dry audio and retain their sett
 |---|---|
 | Browser · F8 | Open **… → Plugins** for the read-only list of plugin IDs, versions, kinds and availability. Preview drum sounds, import audio, search and star samples. Drag a sample onto the Beat Grid, an existing sampler or a Timeline lane. |
 | Beat Grid · F6 | Click or paint steps. Right-drag to erase. A box with bars instead of buttons means that the channel uses notes here: click it to open the Piano Roll. Use the graph for velocity, semitones and probability. Double-click an instrument name for settings. |
-| Piano Roll · F7 | Draw, Paint, resize or move notes. Double-click a note to edit it. Select a root, scale or chord. Change the lower lane between velocity and pan. Quantize, transpose or humanize a selection. |
-| Timeline · F5 | With **Paint**, click empty space to place the chosen pattern, drag empty space to move the view, and Ctrl-drag to paint a row. The middle mouse button moves the view with every tool. Drag a clip to move it and its right edge to change its span, or use Split. Click or drag anywhere on the ruler to seek. Shift-drag at least a beat to define a loop region. Double-click a track name for its name, color and audio output. |
+| Piano Roll · F7 | Draw, Paint, resize or move notes. Drag with the middle mouse button, or with the tool **Move** (V), to move the view. Double-click a note to edit it. Select a root, scale or chord. Change the lower lane between velocity and pan. Quantize, transpose or humanize a selection. |
+| Timeline · F5 | With **Paint**, click empty space to place the chosen pattern, drag empty space to move the view, and Ctrl-drag to paint a row. The middle mouse button moves the view with every tool, and so does **Move** (V). The view fits when a song opens and with **Fit**, and no edit changes it. Drag a clip to move it and its right edge to change its span, or use Split. Click or drag anywhere on the ruler to seek. Shift-drag at least a beat to define a loop region. Double-click a track name for its name, color and audio output. |
 | Mixer · F9 | Select a strip, route its output, adjust sends and load effects. Drag a populated slot to change effect order. |
 | Master | Watch the scope, spectrum, peak holds and clip indicator. Adjust the master level and pitch. The level is also a knob in the top bar. Master pitch affects instrument pitches, while Timeline audio uses its own speed. |
 | Keys · F4 | Select the receiving channel and velocity. Enable MIDI and choose a device. Arm recording with R, optionally enable a one-bar count-in and quantization, then play. |
 
 ### How do I hear an effect?
 
-Choose **Layout → Left / right**, pick **Beat Grid** and **Mixer**, then apply. Press Play and click **FX** on a sounding channel. If it goes straight to Master, choose **Route to a free insert**. When all inserts are busy, choose a shared output in the Beat Grid. On the highlighted strip, click an empty slot, search for “echoes” and choose Delay. Adjust Mix or bypass the slot to compare. All channels on the same insert share the change, and the Mixer names them.
+Choose **Layout → Left / right**, pick **Beat Grid** and **Mixer**, then apply. Press Play and click **FX** on a sounding channel. If it goes straight to Master, choose **Route to a free insert**. If other channels play on the same insert, a line above the effects names them and offers **Give this one its own track** beside **Use for all of them**. When all inserts are busy, choose a shared output in the Beat Grid. On the highlighted strip, click an empty slot, search for “echoes” and choose Delay. Adjust Mix or bypass the slot to compare. All channels on the same insert share the change, and the Mixer names them.
 
 Use **Layout** for any two of Beat Grid, Piano Roll, Timeline and Mixer, stacked or side by side. Drag the divider or focus it and use arrows. Click a pane to direct shortcuts there. **Layout** also holds the Glow switch and the seven themes, which this browser remembers. In Pattern, **Loop this pattern** in Piano Roll mirrors transport Loop. Edit notes during playback and hear them on the next pass. Opening Timeline during playback leaves the mode alone. Layout stays in this browser when local storage is available. Choose **Single panel** to go back.
 
@@ -292,7 +292,7 @@ Splitting links the right piece to its predecessor's end. Tempo changes recomput
 
 **Open Project** shows browser saves newest first with name, local date and time, size and BPM. That size excludes audio files. **Open file** reads a song file, `.clankbox` or `.json`, and so does dropping one on the window. **Example songs** lists Night Stocker and Night Shift. Click the current project name to manage browser saves, use **Save as new**, or **Save to file**.
 
-**Save in browser** (Ctrl/Cmd+S) writes to the `projects` store in IndexedDB for this browser profile and page origin. Reopen from the same browser and address. Changing the host or port, switching from a file URL to localhost, or clearing site data can separate you from those saves. A value that is still being typed is applied first.
+**Save in browser** (Ctrl/Cmd+S) writes to the `projects` store in IndexedDB for this browser profile and page origin. Reopen from the same browser and address. Changing the host or port, switching from a file URL to localhost, or clearing site data can separate you from those saves. A value that is still being typed is applied first. The first save of a song called Untitled asks for a name, and so does **Save** in the question about unsaved changes. Enter or a second Ctrl+S saves. While another window is open, the song is saved at once under the name it has. The recovery copy never asks.
 
 **Save to file** uses a native file picker where available. Otherwise the browser’s download settings choose a folder or ask where to save. The browser cannot confirm such a download, so the app says **Download requested**, keeps the project unsaved and keeps its recovery copy. It does not ask about unsaved changes again until you edit, as long as a recovery copy of this state was written. Otherwise it still asks. Canceling the picker keeps your edits.
 
@@ -341,7 +341,7 @@ The combined stacks hold at most **128 edits or 40 MiB**, whichever comes first.
 <a id="s11"></a>
 ## 11. Export
 
-Choose **Export**. WAV ranges are full song, marked loop region and current pattern. Full song is chosen at first when the Timeline has clips. The length stands beside the range. A region exports its first pass. Select stereo 16-bit or 24-bit integer PCM and optional extra time for effect tails (0, 1, 3, 6 or 12 seconds). The sample rate follows the audio device. Full-song duration rounds the arrangement end up to a sixteenth. Region and pattern exports start from their selected range with a fresh mix graph. Add tail time to avoid cutting a release or echo. The export excludes the preview and metronome.
+Choose **Export**. WAV ranges are full song, marked loop region and current pattern. Full song is chosen at first when the Timeline has clips. The length stands beside the range. A region exports its first pass. Select stereo 16-bit or 24-bit integer PCM and extra time for effect tails: **Until silent**, **None**, 1, 3, 6 or 12 seconds. **Until silent** is chosen for the full song. It renders 12 seconds more, ends the file 0.1 seconds after the last sample above −80 dB and says how much that added. A region or a pattern starts on **None** and has its exact length. The sample rate follows the audio device. Full-song duration rounds the arrangement end up to a sixteenth. Region and pattern exports start from their selected range with a fresh mix graph. Without tail time a release or echo is cut off at the end. The export excludes the preview and metronome.
 
 Playback stops for rendering. The panel shows progress, elapsed time and an estimate. **Cancel** discards immediately. **Esc** or the close button opens an inline choice between keeping and discarding the export. Esc again dismisses that choice and leaves the export visible. An actual dialog close also cancels an active job.
 
@@ -396,7 +396,8 @@ Generated from the same `shortcuts` array that supplies Help. The active panel d
 | Play focused on-screen key | Enter |
 | Zoom horizontally | + or = / − |
 | Select all, copy, paste notes or clips | Ctrl / Cmd + A, C, V |
-| Duplicate notes or clips | Ctrl / Cmd + drag |
+| Duplicate notes or clips, paint a row of clips | Ctrl / Cmd + drag |
+| Move the view of the Timeline or Piano Roll | Middle button, or V and drag |
 | Duplicate clips | Ctrl / Cmd + D |
 | Repeat notes or clips to the right | Ctrl / Cmd + B |
 | Toggle selection | Shift + click |

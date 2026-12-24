@@ -52,7 +52,8 @@ export async function drive(job){
    if($('dialog').open)$('closeDialog').click();
    $('rows').lastElementChild.querySelector('[data-i="2"]').click();
   }
-  $('saveNow').click();await until(()=>/^Saved .* in this browser/.test($('toast').textContent),'save');
+  // The first save of a new song asks for its name.
+  $('saveNow').click();if($('content').querySelector('input').value!=='Untitled')throw Error('no question for the name');await press('Save');await until(()=>/^Saved .* in this browser/.test($('toast').textContent),'save');
   $('saveFile').click();const song=await until(()=>files.find(f=>f.type.includes('json')),'project file');result.song=await song.text();
  }
  if(job.open){
@@ -65,7 +66,7 @@ export async function drive(job){
   $('projects').click();await press('Report a problem');await press('Copy');text=await until(()=>text,'report');result.version=JSON.parse(text.slice(text.lastIndexOf('--- DATA ---')+12)).Program['Clankbox version'];$('closeDialog').click();
  }
  $('exportNow').click();
- $('dialog').querySelector('select').value='pattern';await press('Export WAV');
+ {const range=$('dialog').querySelector('select');range.value='pattern';range.dispatchEvent(new Event('change'));}await press('Export WAV');
  const wav=await until(()=>files.find(f=>f.type.includes('wav')),'WAV');
  const bytes=new Uint8Array(await wav.arrayBuffer());let text='';
  for(let i=0;i<bytes.length;i+=32768)text+=String.fromCharCode(...bytes.subarray(i,i+32768));
@@ -106,7 +107,7 @@ export async function carry(job){
   $('saveFile').click();await press('Song with sounds');await press('Continue',await until(()=>$('licenceReview'),'the review'));
   result.file=await text64(await until(()=>files.find(f=>f.type==='application/octet-stream'),'the song file'));
  }
- $('exportNow').click();$('dialog').querySelector('select').value='pattern';await press('Export WAV');await press('Continue',await until(()=>$('licenceReview'),'the review of the export'));
+ $('exportNow').click();{const range=$('dialog').querySelector('select');range.value='pattern';range.dispatchEvent(new Event('change'));}await press('Export WAV');await press('Continue',await until(()=>$('licenceReview'),'the review of the export'));
  result.wav=await text64(await until(()=>files.find(f=>f.type.includes('wav')),'WAV'));result.errors=errors;
  return JSON.stringify(result);
 }
@@ -158,7 +159,10 @@ async function beatAndReport({ruler,track}){
  await real(tempo,'');out.marked=marked();await nap(600);await real(tempo,'');out.caret=marked();tempo.blur();
  await real(tempo,'',0,-20);out.dragged=[Number(tempo.value)>100,document.activeElement===tempo].join();await real(tempo,'100\n');await press('Add Channel');await until(()=>$('dialog').open,'the choice');(await until(()=>$('dialog').querySelector('[data-plugin=fmDuo]'),'FM Duo')).click();await nap(200);if($('dialog').open)$('closeDialog').click();
  for(const i of [1,4,7])box('FM Duo',i);out.beat=['Kick','Clap','Closed Hat','FM Duo'].map(name=>row(name).querySelectorAll('.step.active').length).join();out.tempo=$('tempo').value;
- await press('Save in browser');await until(()=>/^Saved Untitled/.test($('toast').textContent),'the save');await press('Export');await until(()=>named('Export WAV'),'Export WAV');$('closeDialog').click();$('stop').click();
+ // Ctrl+S asks for a name, and Ctrl+S again saves with it.
+ const ctrlS=()=>document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'s',code:'KeyS',ctrlKey:true,bubbles:true,cancelable:true}));
+ ctrlS();out.nameAsked=[$('dialog').open,$('dialogTitle').textContent,getSelection().toString()||$('content').querySelector('input').value].join();ctrlS();
+ await until(()=>/^Saved Untitled/.test($('toast').textContent)&&!$('dialog').open,'the save');await press('Export');await until(()=>named('Export WAV'),'Export WAV');$('closeDialog').click();$('stop').click();
  // “Turn your beat into a song”, the eight steps after that.
  const key=(key,code=key)=>document.body.dispatchEvent(new KeyboardEvent('keydown',{key,code,bubbles:true,cancelable:true})),choose=async name=>{const list=$('clipPattern');list.value=[...list.options].find(o=>o.text===name).value;list.dispatchEvent(new Event('change',{bubbles:true}));await nap(60);};
  const steps=name=>row(name).querySelectorAll('.step.active').length;
@@ -180,7 +184,16 @@ async function beatAndReport({ruler,track}){
  await rest();const before=clips();
  await real(canvas,'',-160,-30,at(2,3));out.dragged2=[view()[0]>100,view()[1]>10,clips()===before].join();
  await rest();await real(canvas,'',-160,-30,{...at(2,0,30),button:1});out.middle=[view()[0]>100,view()[1]>10,clips()===before].join();
- await rest();const from=at(1,4),to=at(2,4);await real(canvas,'',to.x-from.x,0,{...from,ctrl:true});out.row=(await saved()).filter(c=>/ 4 /.test(c)).length;CanvasRenderingContext2D.prototype.fillText=write;
+ await rest();const from=at(1,4),to=at(2,4);await real(canvas,'',to.x-from.x,0,{...from,ctrl:true});out.row=(await saved()).filter(c=>/ 4 /.test(c)).length;
+ // A long pattern placed near the end reaches beyond the view, and the view stays.
+ key('F6');await nap(100);[...$('lengths').children].find(b=>b.textContent==='64').click();await until(()=>$('marks').children.length===64,'64 steps');key('F5');await until(()=>seen(canvas),'the Timeline once more');
+ await choose($('pattern').selectedOptions[0].text);$('plFit').click();await nap(100);const place=()=>[bars.get(1),bars.get(2),...view()].map(v=>v.toFixed(2)).join(),still=place(),long=$('songDuration').textContent;
+ await real(canvas,'',0,0,at(4,6));await nap(100);out.still=[place()===still,$('songDuration').textContent!==long].join(); // The same in the Piano Roll, on a channel without steps. Draw draws, and the middle button starts on that very note.
+ const rollList=$('rollChannel');key('F7');await until(()=>seen($('pianoCanvas')),'the Piano Roll');rollList.value=[...rollList.options].find(o=>o.text==='Glass Pluck').value;rollList.dispatchEvent(new Event('change',{bubbles:true}));await nap(150);
+ const piano=$('pianoCanvas'),spot=()=>{const r=piano.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};},where=()=>[$('timeScroll').scrollLeft,$('pitchScroll').scrollTop],stat=()=>$('rollStat').textContent.replace(/^.*\/ /,'');
+ const pulls=async(more={})=>{const [x,y]=where(),count=clips(),notes=stat();await real(piano,'',-120,40,{...spot(),...more});const [a,b]=where();return [Math.abs(a-x-120)<2,Math.abs(y-b-40)<2,clips()===count,stat()===notes].join();};
+ const count=Number(clips());await real(piano,'',120,0,spot());out.drew=[stat(),Number(clips())-count].join();out.pulled=[await pulls({button:1})];
+ key('v','KeyV');out.pulled.push(await pulls());key('v','KeyV');out.pulled.push($('drawNotes').classList.contains('on'));CanvasRenderingContext2D.prototype.fillText=write;
  out.asked=performance.getEntriesByType('resource').map(e=>e.name).filter(n=>!/^(blob|data):/.test(n));out.opened=opened;return JSON.stringify(out);
 }
 async function reported(b,url,name){
@@ -193,8 +206,8 @@ async function reported(b,url,name){
  const {Errors:errors,Faults:faults,Sound:sound}=r.data;
  assert(errors.some(e=>/roundRect/.test(e.Message)&&e.Calls.some(c=>/ · page \d+:\d+$/.test(c))),'the drawing error and its place · '+JSON.stringify(errors));
  assert(faults['Stopped on this visit'].some(f=>/slot \d/.test(f)),'the effect that stopped · '+JSON.stringify(faults));assert.equal(typeof sound['Sample rate'],'number');
- assert.equal(r.beat,'4,2,8,3','the first beat');assert.equal(r.tempo,'100');assert.deepEqual(r.tempos,['100','140','100'],'the tempo after one click and typing, as Help says');
- assert.deepEqual([r.marked,r.caret,r.dragged],['100','','true,false'],'first click, second click, drag');assert.equal(r.copy,'3,4','the copy of the pattern');assert.equal(r.song,true,'Song mode');assert.deepEqual(r.clips,['Pattern 1 0 1','Pattern 1 0 2','Pattern 1 0 3','Pattern 1 copy 0 4'],'the clips of the song');assert.match(r.range,/^Full song/);assert.deepEqual([r.dragged2,r.middle,r.row],['true,true,true','true,true,true',2],'a drag, the middle button, Ctrl and drag on the Timeline');assert.deepEqual(r.asked,[],'requests');assert.deepEqual(r.opened,[],'windows');
+ assert.equal(r.beat,'4,2,8,3','the first beat');assert.equal(r.nameAsked,'true,Save in browser,Untitled','the first save asks for a name');assert.equal(r.tempo,'100');assert.deepEqual(r.tempos,['100','140','100'],'the tempo after one click and typing, as Help says');
+ assert.deepEqual([r.marked,r.caret,r.dragged],['100','','true,false'],'first click, second click, drag');assert.equal(r.copy,'3,4','the copy of the pattern');assert.equal(r.song,true,'Song mode');assert.deepEqual(r.clips,['Pattern 1 0 1','Pattern 1 0 2','Pattern 1 0 3','Pattern 1 copy 0 4'],'the clips of the song');assert.match(r.range,/^Full song/);assert.deepEqual([r.dragged2,r.middle,r.row],['true,true,true','true,true,true',2],'a drag, the middle button, Ctrl and drag on the Timeline');assert.equal(r.still,'true,true','a clip beyond the end leaves the view alone, and makes the song longer');assert.deepEqual([r.drew,...r.pulled],['1 notes,1','true,true,true,true','true,true,true,true',true],'Draw, the middle button and Move in the Piano Roll');assert.deepEqual(r.asked,[],'requests');assert.deepEqual(r.opened,[],'windows');
  const example=process.argv.find(a=>a.startsWith('--example='));if(example)writeFileSync(example.slice(10),r.report);
  console.log(name+' first beat, that beat as a song, a real mouse on the Timeline, a report after a real error, no request');
 }
@@ -308,7 +321,7 @@ async function chromium(bin,name){
 // Stock Firefox speaks WebDriver BiDi, which also reaches file pages.
 async function firefox(bin){
  const dir=mkdtempSync(join(tmpdir(),'clankerstudio-ship-'));
- writeFileSync(join(dir,'user.js'),'user_pref("media.autoplay.default",0);\nuser_pref("browser.shell.checkDefaultBrowser",false);\nuser_pref("browser.startup.homepage_override.mstone","ignore");');
+ writeFileSync(join(dir,'user.js'),'user_pref("media.autoplay.default",0);\nuser_pref("browser.shell.checkDefaultBrowser",false);\nuser_pref("browser.startup.homepage_override.mstone","ignore");\nuser_pref("media.volume_scale","0.0");');
  const child=spawn(bin,['-headless','-no-remote','-profile',dir,'--remote-debugging-port','0'],{windowsHide:true,stdio:['ignore','ignore','pipe']});
  const close=async()=>{
   if(child.exitCode===null){const gone=once(child,'exit');child.kill();await gone;}

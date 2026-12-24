@@ -28,6 +28,15 @@ function drag(ev,move,end=()=>{},action=''){
  target.addEventListener('pointermove',track);
  for(const event of ['lostpointercapture','pointerup','pointercancel'])target.addEventListener(event,done);
 }
+// A drag that moves the view of a canvas with its two scroll boxes. A press that stays in place is a click.
+function moveView(e,across,down,click=()=>{}){
+ const canvas=e.currentTarget,x=across.scrollLeft,y=down.scrollTop,was=canvas.style.cursor;let moved=false;
+ drag(e,ev=>{
+  const dx=ev.clientX-e.clientX,dy=ev.clientY-e.clientY;
+  if(!moved&&Math.abs(dx)+Math.abs(dy)<4)return;
+  moved=true;canvas.style.cursor='grabbing';across.scrollLeft=x-dx;down.scrollTop=y-dy;
+ },ev=>{canvas.style.cursor=was;if(!moved&&ev.type==='pointerup')click();});
+}
 function tip(e,text){
  const box=$('tip');
  if(!$('dialog').open&&box.parentElement!==document.body)document.body.append(box);
@@ -341,4 +350,4 @@ function installControls(){
 }
 
 export {actionButton,activeDrags,applyDialog,askName,confirmAction,drag,editable,field,fieldControl,flushWheel,
- formatTimeParam,installControls,modal,parameter,popup,tip,wheelBurst,wheelDelta,wheelWriting,levelText};
+ formatTimeParam,installControls,modal,moveView,parameter,popup,tip,wheelBurst,wheelDelta,wheelWriting,levelText};
