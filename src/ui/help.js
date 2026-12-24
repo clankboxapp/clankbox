@@ -21,7 +21,8 @@ const shortcuts=[
  ['Lower or raise keyboard octave','Z / X'],['Play focused on-screen key','Enter'],
  ['Zoom horizontally','+ or = / −'],
  ['Select all, copy, paste notes or clips','Ctrl / Cmd + A, C, V'],
- ['Duplicate notes or clips','Ctrl / Cmd + drag'],['Duplicate clips','Ctrl / Cmd + D'],
+ ['Duplicate notes or clips, paint a row of clips','Ctrl / Cmd + drag'],
+ ['Move the view of the Timeline','Drag empty space, or the middle button'],['Duplicate clips','Ctrl / Cmd + D'],
  ['Repeat notes or clips to the right','Ctrl / Cmd + B'],
  ['Toggle selection','Shift + click'],['Delete notes, clips or mixer effect','Delete / Backspace'],
  ['Transpose notes by semitone','↑ / ↓'],['Transpose by octave','Shift + ↑ / ↓'],
@@ -51,6 +52,17 @@ const firstBeat=[
  'Click {Add Channel}, then {FM Duo}. Close its window and click a few boxes in the new row: a melody sound joins in.',
  'Click {Save in browser}. For a sound file to send to a friend, click {Export}, then {Export WAV}.'
 ];
+// It goes on with that beat. ship.mjs follows it too.
+const firstSong=[
+ 'In the {Beat Grid}, click the three dots beside the pattern’s name, then {Clone pattern}.',
+ 'This copy is your second part. Click some boxes in its row {Snare}.',
+ 'Press F5 for the {Timeline}. In its list choose Pattern 1, then click the first track under 1, 2 and 3.',
+ 'Choose Pattern 1 copy there and click under 4.',
+ 'Click {Song} and press Space. The parts play one after another.',
+ 'Press F6. In the row {FM Duo}, click {FX}. The {Mixer} opens.',
+ 'Click the first + under {Effects}, then {Delay}. Your melody echoes.',
+ 'Click {Export}, then {Export WAV}.'
+];
 // {Name} marks what is written on the screen. test/help.test.js looks for each of them there.
 function say(text,tag='p',css='infoLine'){
  const line=el(tag,css);line.append(...text.split(/\{([^}]+)\}/).map((part,i)=>i%2?el('b','',part):part));return line;
@@ -63,10 +75,9 @@ const screens=[
  '{Mixer} sets how loud each sound is and adds effects.'
 ];
 const saving=[
- 'Clankbox keeps a copy of unsaved work in this browser about every half minute, to bring it back after a crash. That is a safety net. Your song is saved only when you click {Save in browser}.',
+ 'Clankbox keeps a copy of unsaved work in this browser about every half minute, to bring it back after a crash. Your song is saved only when you click {Save in browser}.',
  'Saved songs stay in this browser on this computer. Deleting the browser’s site data deletes them too. For the songs you care about, click the name of your song, then {Save to file}.',
- 'If a song uses sounds you recorded or imported, choose {Song with sounds}. Then it plays on another computer too.',
- 'For a sound file, click {Export}, then {Export WAV}.'
+ 'If a song uses sounds you recorded or imported, choose {Song with sounds}. Then it plays on another computer too.'
 ];
 const silent=[
  'Is something playing? Press Space. {Pattern} plays only the pattern you see, {Song} plays the {Timeline}.',
@@ -87,6 +98,7 @@ function installHelp(){
   more.append(btn('Full guide','Open the full guide in a new tab',()=>openGuide()),el('span','grow','The full guide needs the internet.'),
    btn('Report a problem','Save a report about what went wrong',showReport));
   box.append(more,el('h3','','Your first beat'),list(firstBeat,'ol'),
+   el('h3','','Turn your beat into a song'),list(firstSong,'ol'),
    el('h3','','What each screen is for'),list(screens),
    el('h3','','Save and export'),list(saving),
    el('h3','','No sound?'),list(silent),

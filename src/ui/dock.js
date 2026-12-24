@@ -181,9 +181,12 @@ function installDock(){
 }
 function setSelected(value){selected=value;}
 function setDisplayed(value){displayed=value;}
+// Someone works in the pattern shown, so the song that plays does not change it.
+let held=false;
+function setHeld(value){held=value;}
 function setZoom(value){zoom=value;}
 function setActiveColumn(value){activeColumn=value;}
 function setActivePattern(value){activePattern=value;}
-export {activeColumn,activePattern,current,defaultDock,displayed,dock,dockNames,graphVisible,hidePane,
+export {activeColumn,activePattern,current,defaultDock,displayed,dock,dockNames,graphVisible,held,hidePane,
  installDock,paneActive,readDock,resizer,selected,setActiveColumn,setActivePattern,
- setDisplayed,setSelected,setZoom,showDock,showPane,updateViews,views,zoom};
+ setDisplayed,setHeld,setSelected,setZoom,showDock,showPane,updateViews,views,zoom};

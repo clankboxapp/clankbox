@@ -40,7 +40,7 @@ export async function firstSongChecks({test,assert,until,nap,loadDocument}){
   try{
    const rows=()=>[...$('dialog').querySelectorAll('.fileRow button')].filter(b=>examples.some(e=>b.title==='Open '+e.name)&&b.closest('.fileRow').parentNode.textContent.startsWith('Example songs'));
    await loadDocument(toDocument(createProject(true),'Untitled',[]));
-   for(const [name,mode,tempo] of [['Night Shift','pat',122],['Night Stocker','song',144]]){
+   for(const [name,mode,tempo] of [['Night Shift','song',122],['Night Stocker','song',144]]){
     setTempo(131);await showProjects(true);assert(rows().length===2,rows().length+' example songs');
     assert($('content').lastChild.textContent.startsWith('Example songs'),'saved songs come after the examples');
     rows().find(b=>b.title==='Open '+name).click();await until(()=>$('dialogTitle').textContent==='Unsaved changes','the question');assert(Project.tempo===131,'opened without asking');

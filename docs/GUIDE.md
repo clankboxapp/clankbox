@@ -19,6 +19,19 @@ The same steps are in Help.
 7. Click **Add Channel**, then **FM Duo**. Close its window and click a few boxes in the new row: a melody sound joins in.
 8. Click **Save in browser**. For a sound file to send to a friend, click **Export**, then **Export WAV**.
 
+## Turn your beat into a song
+
+This goes on with that beat. The same steps are in Help.
+
+1. In the **Beat Grid**, click the three dots beside the pattern’s name, then **Clone pattern**.
+2. This copy is your second part. Click some boxes in its row **Snare**.
+3. Press F5 for the **Timeline**. In its list choose Pattern 1, then click the first track under 1, 2 and 3.
+4. Choose Pattern 1 copy there and click under 4.
+5. Click **Song** and press Space. The parts play one after another.
+6. Press F6. In the row **FM Duo**, click **FX**. The **Mixer** opens.
+7. Click the first + under **Effects**, then **Delay**. Your melody echoes.
+8. Click **Export**, then **Export WAV**.
+
 ## Finding your way around
 
 Click to start the audio. Press Space to play and pause. Enter stops and goes back to the start.
@@ -27,6 +40,9 @@ The first time you hear Night Stocker, a song you can change as you like. You ca
 
 - F6 opens the **Beat Grid**, F5 the **Timeline**, F7 the **Piano Roll**, F8 the **Browser** and F9 the **Mixer**.
 - **Pattern** plays the pattern you are working on. **Song** plays the whole arrangement in the **Timeline**.
+- A song with clips in its **Timeline** opens in **Song**, every other one in **Pattern**.
+- While a song plays, the **Beat Grid** shows the pattern you hear. Change something in it, or pick a pattern, and that one stays until you press Play again.
+- When a pattern is too long for the window, a shade at the right edge says that more steps follow.
 - Double-click a pattern in the **Timeline** for its notes, or an audio clip to fit it to the tempo.
 
 ## Working with the keyboard alone
@@ -47,6 +63,12 @@ From **Blank Project** choose **Add Channel**, then **Triple Osc**, pick a prese
 - **Paint** repeats notes and **Chord** puts several at once.
 - Double-click a note to change its start, length, MIDI key, velocity or pan.
 - You can zoom out to 16 bars. Drawing in the dim area on the right makes the pattern longer, up to 256 steps.
+
+### Placing patterns in the Timeline
+
+- With **Paint**, click an empty place to put the chosen pattern there. Hold Ctrl and drag to paint a whole row.
+- Drag an empty place to move the view. The middle mouse button does that with every tool, also on a clip.
+- Drag a clip to move it, or its right edge to change its length. Hold Shift and drag to select several.
 
 ### Playing a part of the song
 
@@ -203,6 +225,7 @@ Right-click a channel level or pan, the filter of **Triple Osc**, **Advanced Syn
 - **New Project** offers **Blank Project** (120 BPM, 4/4) or **Starter Demo** (Night Shift). A blank song has no reverb sends. Click a step in its **Beat Grid** to add your first sound.
 - **Open Project** lists recent saves and the example songs Night Stocker and Night Shift. **Open file** opens a song file, and you can also drop one on the window. Your library stays either way.
 - When you switch, **Save** keeps your changes in this browser first, **Discard** continues without saving and **Cancel** stays in the open song.
+- **Recover last session** says which song it brings back, from when, and whether that work was saved.
 - Recovered work counts as unsaved until you save it. The window behind the name of your song lists earlier unsaved work under **Unsaved work kept for recovery**, until you save or discard it.
 - Finish imports and exports and turn recording off before switching.
 - A saved song that is damaged stays in the list with its name and can be saved to a file. It never hides the others.
@@ -220,7 +243,7 @@ Right-click a channel level or pan, the filter of **Triple Osc**, **Advanced Syn
 
 A browser cannot confirm a download. **Save in browser** therefore gets a blue edge with a ring, and the song still counts as unsaved. Library backups work the same way.
 
-**Export library backup**, in the menu of the **Browser**, saves all your sounds at once. When the backup has reached your disk, press **The file arrived** in the notice to record it. Song files that leave the sounds out need this backup.
+**Export library backup**, in the menu of the **Browser**, saves all your sounds at once. When the backup has reached your disk, press **The file arrived** in the notice to record it. Song files that leave the sounds out need this backup. You can close the notice. It returns when you add another sound, or after a week.
 
 ### Sounds that are missing
 
@@ -235,7 +258,7 @@ A sound that cannot be found by its content is muted, never swapped for another 
 - **Browser**, **Sounds** searches names and tags and filters by licence. Click a sound to hear it, or drag it to a **Sampler**, the **Beat Grid** or the **Timeline**.
 - The 19 own / CC0 starter sounds are generated at 24 kHz.
 - The menu beside a sound renames imports and sets author, source, licence, tags and root note. Choose CC0, CC-BY, own or unknown. If you did not make a sound yourself, note where it is from.
-- Before a WAV, a library backup or a song with sounds is written, Clankbox lists the CC-BY and unknown items for review. Continue or cancel.
+- Before a WAV, a library backup or a song with sounds is written, Clankbox asks **Did you make this sound yourself?** about sounds without a licence. It asks once for each sound. Sounds that need a credit are listed every time. Continue or cancel.
 - Royalty-free does not mean that you may pass the sound itself on. Only generated or CC0 sounds may be bundled with Clankbox.
 
 ## Playback and export
@@ -251,7 +274,7 @@ A sound that cannot be found by its content is muted, never swapped for another 
 
 - **Master** in the top bar is the level of the whole song. It is the same control as the **Master** fader. It reads as a share of full level: a new song starts at 80%. Type 65% or a level such as −6 dB.
 - Click the number of a knob, fader or slider to type a value, or focus the control and press Enter. Type in the displayed unit, such as 1.2k for Hz or −6 dB for level. Enter applies one edit and Escape cancels. A value outside the range becomes the nearest one that is allowed.
-- Drag a knob vertically, or drag a fader along its track. Shift slows dragging. Double-click resets.
+- Drag a knob vertically, or drag a fader along its track. Shift slows dragging. Double-click resets. The master level goes back to where it was when you opened the song.
 - Wheel up increases and wheel down decreases. Hold Shift for fine steps, or Ctrl or Alt for coarse ones.
 - Frequency-like controls move by ratios. Whole-number controls such as **Hold** round to whole values.
 

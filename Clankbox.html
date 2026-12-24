@@ -93,7 +93,9 @@
  --step-gap-long:5px;
  --step-pull-long:1px;
  --step-least:22px;
+ --step-fit:18px;
  --rack-with-graph:436px;
+ --more-steps:12px;
  --corner-hair:2px;
  --corner-small:3px;
  --corner-step:5px;
@@ -361,7 +363,9 @@ output .valueEdit.invalid{border-color:var(--error);outline:1px solid var(--erro
 /* 1920 × 1080 at 125 %. The recording timer takes the room of these names again. */
 @media(min-width:1530px){.topbar:has(#micPanel[hidden]) .tabs .always{width:auto;padding:0 7px;font-size:inherit;gap:6px}}
 @media(min-width:1530px) and (max-width:1799px){#projectName{max-width:88px}}
-@media(min-width:1800px){.topbar:has(#micPanel[hidden]) .tabs button{width:auto;padding:0 10px;font-size:inherit;gap:6px}}
+@media(min-width:1800px){.topbar:has(#micPanel[hidden]) .tabs button{width:auto;padding:0 10px;font-size:inherit;gap:6px}.topbar:has(#micPanel[hidden]) .tabs kbd{display:inline;opacity:.65;font-weight:500}}
+/* The F keys fit there with a long name only when the rest gives a little. */
+@media(min-width:1800px) and (max-width:1919px){#projectName{max-width:88px}.topbar:has(#micPanel[hidden]) .tabs{gap:5px}.topbar:has(#micPanel[hidden]) .tabs button{padding:0 5px;gap:4px}}
 /* While recording, the timer takes the room of two labels. Nothing left of them moves. */
 @media(max-width:1500px){.topbar:has(#micPanel:not([hidden])) :is(#saveFile,#exportNow){width:var(--control);padding:0;font-size:0;gap:0}}
 #micPanel{gap:4px;padding:0 2px 0 8px;border:2px solid var(--text);border-radius:var(--corner-control);background:var(--error);color:var(--ink);font-weight:700}
@@ -471,6 +475,9 @@ output .valueEdit.invalid{border-color:var(--error);outline:1px solid var(--erro
 #lengths button{padding:0 7px}
 #songOrder:empty{display:none}
 #rackScroller{position:relative;flex:1;min-height:80px;overflow:auto;scroll-padding-left:var(--labels)}
+/* Steps that do not fit. The shade stands on a border beside them, never on a step. */
+#rackScroller.wide{border-right:var(--more-steps) solid transparent}
+#rackScroller.more{background:linear-gradient(90deg,transparent,var(--line)) right/var(--more-steps) 100% no-repeat border-box}
 #grid{width:100%;min-width:calc(var(--labels) + var(--gridWidth) + 11px)}
 /* Each row is drawn on its own, so that a change in one leaves the others as they are. */
 .row{position:relative;z-index:0;height:var(--row)}
@@ -483,7 +490,8 @@ output .valueEdit.invalid{border-color:var(--error);outline:1px solid var(--erro
 .steps>button{min-width:0;min-height:0;padding:0}
 .step:nth-child(4n+1){left:calc(1.5*var(--pull))}.step:nth-child(4n+2){left:calc(.5*var(--pull))}.step:nth-child(4n+3){left:calc(-.5*var(--pull))}.step:nth-child(4n){left:calc(-1.5*var(--pull))}
 .mark{position:relative;height:100%;border:0;border-radius:var(--corner-small);background:transparent;color:var(--quiet);font-size:var(--text-small)}
-.mark:nth-child(4n+1){padding-left:calc(3*var(--pull))!important}.mark:nth-child(4n){padding-right:calc(3*var(--pull))!important}
+/* The number stands over its box. A narrow one gives up that shift before two digits stick out. */
+.mark:nth-child(4n+1){padding-left:clamp(0px,100% - 14px,3*var(--pull))!important}.mark:nth-child(4n){padding-right:clamp(0px,100% - 14px,3*var(--pull))!important}
 .mark.beat{color:var(--text);font-weight:700}
 .mark.current{background:var(--text);color:var(--ink)}
 .lane{position:relative;flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:center}
@@ -778,6 +786,7 @@ label.switch:has(:focus-visible){outline:2px solid var(--text);outline-offset:2p
 #wake #start{min-height:52px;gap:9px;border-radius:var(--corner-panel);font-size:var(--text-large);font-weight:700}
 #start svg{width:23px;height:23px}
 #startMsg{max-width:300px;font-size:var(--text-plugin);text-align:center}
+#recoverNote{margin-top:-7px;color:var(--quiet);text-align:center;overflow-wrap:anywhere}
 #storageWake{padding:9px 12px;border-radius:var(--corner-segment);background:var(--warn);color:var(--ink);font-weight:600;overflow-wrap:anywhere}
 /* Menus and dialogs */
 #menu{position:fixed;z-index:14;min-width:190px;max-height:80vh;overflow:auto;padding:5px;border:1px solid var(--line);border-radius:var(--corner-menu);background:var(--night);color:var(--text)}
@@ -827,6 +836,8 @@ summary{cursor:pointer;font-weight:600}
 #dialog .fileRow{display:flex;align-items:center;gap:8px;padding:10px 2px;border-top:1px solid var(--soft)}
 .fileRow strong,.fileRow small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #dialog .fileRow .grow{min-width:0}
+#dialog .recoverRow{display:flex;align-items:center;gap:8px;padding:8px 2px}
+.recoverRow small{color:var(--quiet);overflow-wrap:anywhere}
 progress{appearance:none;width:100%;height:12px;margin:14px 0 6px;overflow:hidden;border:1px solid var(--line);border-radius:var(--corner-small);background:var(--night)}
 progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progress-value{background:var(--on)}progress::-moz-progress-bar{background:var(--on)}
 .menuActions{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
@@ -1277,7 +1288,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
    <select id="clipPattern" title="Pattern to paint" aria-label="Pattern to paint"></select>
    <button id="clipPatterns" data-icon="more" class="flat icon" title="Create, rename, duplicate, delete or recolor patterns" aria-label="Manage patterns"></button>
    <div id="clipTools" class="segment">
-    <button id="clipDraw" title="Paint pattern clips on empty track space">Paint</button>
+    <button id="clipDraw" title="Click places a clip of the chosen pattern. Drag moves the view. Ctrl + drag paints a row of clips">Paint</button>
     <button id="clipSelect" title="Select clips with a box">Select</button>
     <button id="clipSplit" title="Split clips at the clicked time">Split</button>
     <button id="clipErase" title="Drag to remove clips">Erase</button>
@@ -1296,7 +1307,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
   </div>
   <div id="songStage">
    <div id="plLabels"><div id="plHeader">Tracks <span>16</span></div><div id="trackTitles"></div></div>
-   <div id="plView"><canvas id="plCanvas" title="Drag a sample here or paint a pattern. Click or drag the ruler to seek. Shift-drag at least one beat to set loop markers."></canvas><canvas id="plHead"></canvas></div>
+   <div id="plView"><canvas id="plCanvas" title="Click to place a pattern, or drag a sample here. The middle button moves the view. Click or drag the ruler to seek. Shift-drag at least one beat to set loop markers."></canvas><canvas id="plHead"></canvas></div>
    <div id="plVert" title="Scroll tracks"><div></div></div>
   </div>
   <div id="plHorz" title="Scroll timeline"><div></div></div>
@@ -1400,7 +1411,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
 <footer class="foot"><span id="status"></span><span id="hint" class="grow">Click or drag steps to paint · Right-click to erase</span><span id="latency"></span></footer>
 </div>
 <input type="file" accept=".clankbox,.json,application/json" hidden id="loadProjectFile">
-<div id="overlay"><div id="wake"><div class="brand"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="50 10 220 290" width="220" height="290"><rect x="60" y="20" width="200" height="262" rx="26" fill="#ff5c8a"></rect><rect x="78" y="282" width="34" height="14" fill="#000000"></rect><rect x="208" y="282" width="34" height="14" fill="#000000"></rect><rect x="78" y="40" width="118" height="150" rx="10" fill="#0d0408"></rect><rect x="86" y="146" width="28" height="38" rx="6" fill="#58e052"></rect><rect x="90" y="146" width="20" height="6" fill="#e3e6e8"></rect><rect x="86" y="102" width="28" height="38" rx="6" fill="#58e052"></rect><rect x="90" y="102" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="146" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="146" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="102" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="102" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="58" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="58" width="20" height="6" fill="#e3e6e8"></rect><rect x="160" y="146" width="28" height="38" rx="6" fill="#ffffff"></rect><rect x="164" y="146" width="20" height="6" fill="#e3e6e8"></rect><circle cx="228" cy="66" r="16" fill="#0d0408"></circle><rect x="225" y="54" width="6" height="24" rx="3" fill="#58e052"></rect><rect x="78" y="208" width="164" height="54" rx="10" fill="#0d0408"></rect><g style="transform: rotate(-78deg); transform-origin: 160px 236px"><rect x="146" y="214" width="28" height="42" rx="6" fill="#58e052"></rect></g></svg><span class="logoName">Clankbox</span></div><button id="start" class="primary" data-icon="speaker" title="Enable audio for this session">Click to start audio</button><span id="startMsg">Then press Space to play</span><small id="startVersion">Clankbox 1.0</small><div id="storageWake" hidden></div><button id="recover" hidden title="Open your last automatic save">Recover last session</button><button id="startReport" hidden title="Save a report about what went wrong">Report a problem</button></div></div>
+<div id="overlay"><div id="wake"><div class="brand"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="50 10 220 290" width="220" height="290"><rect x="60" y="20" width="200" height="262" rx="26" fill="#ff5c8a"></rect><rect x="78" y="282" width="34" height="14" fill="#000000"></rect><rect x="208" y="282" width="34" height="14" fill="#000000"></rect><rect x="78" y="40" width="118" height="150" rx="10" fill="#0d0408"></rect><rect x="86" y="146" width="28" height="38" rx="6" fill="#58e052"></rect><rect x="90" y="146" width="20" height="6" fill="#e3e6e8"></rect><rect x="86" y="102" width="28" height="38" rx="6" fill="#58e052"></rect><rect x="90" y="102" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="146" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="146" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="102" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="102" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="58" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="58" width="20" height="6" fill="#e3e6e8"></rect><rect x="160" y="146" width="28" height="38" rx="6" fill="#ffffff"></rect><rect x="164" y="146" width="20" height="6" fill="#e3e6e8"></rect><circle cx="228" cy="66" r="16" fill="#0d0408"></circle><rect x="225" y="54" width="6" height="24" rx="3" fill="#58e052"></rect><rect x="78" y="208" width="164" height="54" rx="10" fill="#0d0408"></rect><g style="transform: rotate(-78deg); transform-origin: 160px 236px"><rect x="146" y="214" width="28" height="42" rx="6" fill="#58e052"></rect></g></svg><span class="logoName">Clankbox</span></div><button id="start" class="primary" data-icon="speaker" title="Enable audio for this session">Click to start audio</button><span id="startMsg">Then press Space to play</span><small id="startVersion">Clankbox 1.0.1</small><div id="storageWake" hidden></div><button id="recover" hidden title="Open your last automatic save">Recover last session</button><small id="recoverNote" hidden></small><button id="startReport" hidden title="Save a report about what went wrong">Report a problem</button></div></div>
 <div id="menu" hidden></div><div id="toast" role="status" hidden></div><div id="tip" hidden></div><div id="filesHint" hidden></div>
 <dialog id="dialog" aria-labelledby="dialogTitle"><div class="flex"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="50 10 220 290" width="220" height="290"><rect x="60" y="20" width="200" height="262" rx="26" fill="#ff5c8a"></rect><rect x="78" y="282" width="34" height="14" fill="#000000"></rect><rect x="208" y="282" width="34" height="14" fill="#000000"></rect><rect x="78" y="40" width="118" height="150" rx="10" fill="#0d0408"></rect><rect x="86" y="146" width="28" height="38" rx="6" fill="#58e052"></rect><rect x="90" y="146" width="20" height="6" fill="#e3e6e8"></rect><rect x="86" y="102" width="28" height="38" rx="6" fill="#58e052"></rect><rect x="90" y="102" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="146" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="146" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="102" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="102" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="58" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="58" width="20" height="6" fill="#e3e6e8"></rect><rect x="160" y="146" width="28" height="38" rx="6" fill="#ffffff"></rect><rect x="164" y="146" width="20" height="6" fill="#e3e6e8"></rect><circle cx="228" cy="66" r="16" fill="#0d0408"></circle><rect x="225" y="54" width="6" height="24" rx="3" fill="#58e052"></rect><rect x="78" y="208" width="164" height="54" rx="10" fill="#0d0408"></rect><g style="transform: rotate(-78deg); transform-origin: 160px 236px"><rect x="146" y="214" width="28" height="42" rx="6" fill="#58e052"></rect></g></svg><h2 id="dialogTitle" class="grow"></h2><button class="icon flat" data-history="Undo" data-icon="undo" disabled></button><button class="icon flat" data-history="Redo" data-icon="redo" disabled></button><button class="flat icon" id="closeDialog" data-icon="close" title="Close (Esc)" aria-label="Close"></button></div><div id="content"></div><div id="dialogFoot" class="flex"></div></dialog>
 <script>
@@ -1508,6 +1519,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
     MIN_NOTE: () => MIN_NOTE,
     MiB: () => MiB,
     NOISE_BUFFERS: () => NOISE_BUFFERS,
+    NOTICE_REST: () => NOTICE_REST,
     OCTAVE_MAX: () => OCTAVE_MAX,
     OCTAVE_MIN: () => OCTAVE_MIN,
     PADS: () => PADS,
@@ -1660,6 +1672,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
   var TAG_INPUT = 512;
   var TAP_COUNT = 7;
   var BACKUP_INTERVAL = 30 * 864e5;
+  var NOTICE_REST = 7 * 864e5;
   var EQ_BINS = 240;
   var WAVE_ZOOM = 64;
   var MIN_NOTE = 1 / 48;
@@ -1955,7 +1968,9 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
     stepGapLong: 5,
     stepPullLong: 1,
     stepLeast: 22,
-    rackWithGraph: 436
+    stepFit: 18,
+    rackWithGraph: 436,
+    moreSteps: 12
   };
   var windows = {
     hexa: [1180, 624],
@@ -2138,9 +2153,9 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
     const k = "op" + n, { a, p } = c[k + "Harm"], sh = c[k + "Sh"], fl = c[k + "Fl"], top2 = Math.max(1, Math.min(HARMONICS, limit | 0));
     const bandLimited = c[k + "Limit"] === "On", count4 = bandLimited ? top2 : HARMONICS;
     const sines = new Float64Array(count4 + 1), cosines = new Float64Array(count4 + 1);
-    const keep3 = 1 - Math.min(1, sh * 3);
+    const keep4 = 1 - Math.min(1, sh * 3);
     for (let h = 1; h <= count4; h++) {
-      let s = a[h - 1] * keep3 * Math.cos(2 * Math.PI * p[h - 1]), co = a[h - 1] * keep3 * Math.sin(2 * Math.PI * p[h - 1]);
+      let s = a[h - 1] * keep4 * Math.cos(2 * Math.PI * p[h - 1]), co = a[h - 1] * keep4 * Math.sin(2 * Math.PI * p[h - 1]);
       if (sh > 0 && bandLimited) s += shapeCoefficient(h, sh);
       let gain3 = 1;
       if (fl > 0) gain3 /= 1 + ((h - 1) / 128 ** (1 - fl)) ** 2;
@@ -3824,7 +3839,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
   var FORMAT = "Clankbox";
   var FORMATS = [FORMAT, "ClankerStudio", "Pulse Studio"];
   var projectVersion = 9;
-  var build = false ? "0" : "1.0";
+  var build = false ? "0" : "1.0.1";
   var features = {};
   var needsOf = (project) => Object.entries(features).filter(([, f]) => f.used(project)).map(([feature, { build: build2 }]) => ({ feature, build: build2 }));
   var unknownSound = (sound) => Object.fromEntries(Object.entries(sound).filter(([key3]) => !known.sound.has(key3)));
@@ -4190,6 +4205,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
     }
     for (const c of data2.playlist.clips) move(c, "sampleId");
   }
+  var opensIn = (project) => project.playlist.clips.some((c) => c.type !== "automation") ? "song" : "pat";
   function startupChannel() {
     return (Project.channels.find((c) => capabilities(c).startup) || Project.channels.find((c) => capabilities(c).pitched) || Project.channels[0]).id;
   }
@@ -5007,7 +5023,7 @@ ${source}
     const seen2 = /* @__PURE__ */ new Set();
     for (const c of p.channels) {
       for (const m of c.macros) {
-        const keep3 = [];
+        const keep4 = [];
         for (const link of m.mappings) {
           const t = link.target, id = targetId(t);
           let problem2 = "";
@@ -5023,10 +5039,10 @@ ${source}
             dropped.push(reason);
           } else {
             seen2.add(id);
-            keep3.push(link);
+            keep4.push(link);
           }
         }
-        if (dropped) m.mappings = keep3;
+        if (dropped) m.mappings = keep4;
       }
     }
   }
@@ -5361,8 +5377,8 @@ ${source}
       this.step.velocity = v;
     }
   };
-  function stepLength(i, key3, p, { hold = () => null, stepSeconds, swing } = {}) {
-    const seconds2 = hold(key3);
+  function stepLength(i, key3, p, { hold: hold2 = () => null, stepSeconds, swing } = {}) {
+    const seconds2 = hold2(key3);
     return seconds2 == null ? 1 : unwarp(warp(i, p.length, swing) + seconds2 / stepSeconds, p.length, swing) - i;
   }
   function readSteps(p, channel, timing) {
@@ -5453,10 +5469,10 @@ ${source}
       if (n.pan) misfits.pan++;
       taken.add(i);
       steps.push({ index: i, pitch: n.key - STEP_KEY, velocity: n.velocity });
-      const holds2 = timing.holds(n.key), hold = timing.hold(n.key), all = holds2.length ? holds2 : hold == null ? [] : [hold];
+      const holds2 = timing.holds(n.key), hold2 = timing.hold(n.key), all = holds2.length ? holds2 : hold2 == null ? [] : [hold2];
       if (all.length) {
         const now = seconds(n.start, Math.min(n.length, p.length - n.start), p.length, timing);
-        if (Math.max(...all) > now + SAME || Math.min(...all) >= now - SAME && clipDiffers(p, c, { start: n.start, length: n.length, hold }, timing, runs, frames2, region)) longer++;
+        if (Math.max(...all) > now + SAME || Math.min(...all) >= now - SAME && clipDiffers(p, c, { start: n.start, length: n.length, hold: hold2 }, timing, runs, frames2, region)) longer++;
         else if (Math.min(...all) < now - SAME) shorter++;
       }
       if (timing.varies(n.key)) random++;
@@ -5921,6 +5937,10 @@ ${source}
     const { id, size: size2, hash, original } = item;
     return { ...unknownSound(from), id, ...metadata(item), ...size2 ? { size: size2 } : {}, ...hash ? { hash } : {}, ...original ? { original } : {} };
   }
+  var credited = (s) => {
+    const mine = s.licence === "unknown" && library.item(s.id);
+    return mine && (!s.hash || mine.hash === s.hash) ? { ...s, licence: mine.licence } : s;
+  };
   function projectSamples(data2, known4 = data2.samples || []) {
     const previous = new Map(known4.map((s) => [s.id, s]));
     const ids2 = sampleRefs(data2);
@@ -5928,7 +5948,7 @@ ${source}
     return [...ids2].map((id) => {
       const old = previous.get(id), item = library.item(id);
       if (old?.hash && item?.hash !== old.hash) return sampleDescriptor(old, old);
-      return sampleDescriptor(old ? { ...item, ...old } : item || { id, name: id }, old);
+      return credited(sampleDescriptor(old ? { ...item, ...old } : item || { id, name: id }, old));
     });
   }
   var STORAGE_GONE = "The browser’s storage for Clankbox is gone, for example because its site data was cleared. Use Save to file to keep this song, then reload.";
@@ -6148,9 +6168,9 @@ ${source}
       this.evict(id);
       return buffer;
     }
-    evict(keep3) {
+    evict(keep4) {
       const active = sampleRefs(Project);
-      active.add(keep3);
+      active.add(keep4);
       let bytes = 0;
       for (const [id, entry] of [...this.cache].reverse()) {
         if (active.has(id)) continue;
@@ -6242,6 +6262,14 @@ ${source}
         }
         await noteLibraryChange();
       }
+    }
+    // Someone said that they made these sounds. It counts at once, also where nothing can be stored.
+    async own(ids2) {
+      const items = ids2.map((id) => ({ ...this.index.get(id), licence: "own" }));
+      for (const item of items) this.index.set(item.id, item);
+      if (this.db && !storageState.blocked) await this.write(["samples"], (s) => {
+        for (const item of items) s("samples").put(item, item.id);
+      });
     }
     // Saved work that needs this sound. Its ID, a second ID for the same bytes or
     // its hash can name it. Files from before hashes also match by name and size.
@@ -6695,9 +6723,9 @@ ${source}
       const span = (c.end - c.start) / rate2;
       const noteLength = duration ?? c.gateSteps * e.stepSeconds;
       const gated = c.mode === "gate";
-      const held = live && gated;
+      const held2 = live && gated;
       const naturalEnd = c.loop ? Infinity : span;
-      const gateLength = held ? Infinity : gated || c.loop ? noteLength : span;
+      const gateLength = held2 ? Infinity : gated || c.loop ? noteLength : span;
       const end = Math.min(naturalEnd, gateLength + (gated ? c.release : 0));
       super(e, host, time3, end, bus, velocity, 0);
       this.rate = rate2;
@@ -6706,7 +6734,7 @@ ${source}
       this.loopStart = c.loopStart;
       this.loopEnd = c.loopEnd;
       this.chokeGroup = c.choke;
-      this.held = held;
+      this.held = held2;
       this.release = Math.max(2e-3, c.release);
       const src = this.ctx.createBufferSource();
       this.src = src;
@@ -6909,7 +6937,7 @@ ${source}
     };
   }
   var SynthVoice = class extends Voice {
-    constructor(engine2, c, time3, velocity, note2, from, hold) {
+    constructor(engine2, c, time3, velocity, note2, from, hold2) {
       const patch = c.synth;
       super(engine2, c, time3, Infinity, engine2.buses.get(c.id).gain, velocity * 0.48, 0);
       this.note = note2;
@@ -6984,7 +7012,7 @@ ${source}
         this.track(src);
         src.start(lfo.target === "pitch" ? begin : time3);
       }
-      if (Number.isFinite(hold)) this.noteOff(time3 + hold);
+      if (Number.isFinite(hold2)) this.noteOff(time3 + hold2);
     }
     noteOff(time3) {
       if (this.cancelled || this.released || !this.sources.length) return;
@@ -7092,7 +7120,7 @@ ${source}
     }
     // Without an envelope the raw generator's own 2 ms fade starts and ends the
     // note. Its key closes on the exact frame of the note-off.
-    startGraph(output, env2, hold) {
+    startGraph(output, env2, hold2) {
       const start = this.block?.start ?? this.start;
       if (env2) {
         const level2 = this.keep(this.ctx.createGain());
@@ -7108,7 +7136,7 @@ ${source}
         if (offset === void 0) src.start(start);
         else src.start(start, offset);
       }
-      if (Number.isFinite(hold)) this.noteOff(this.start + hold);
+      if (Number.isFinite(hold2)) this.noteOff(this.start + hold2);
       return this;
     }
     noteOff(time3) {
@@ -9634,11 +9662,11 @@ ${source}
   var key = "clankerstudio.dock" + (testMode ? ".test" : "") + ".theme";
   var theme = "";
   var currentTheme = () => theme;
-  function setTheme(name, keep3 = true) {
+  function setTheme(name, keep4 = true) {
     theme = useTheme(name);
     document.documentElement.dataset.theme = theme;
     document.querySelector("meta[name=theme-color]").content = colors.night;
-    if (keep3) try {
+    if (keep4) try {
       localStorage.setItem(key, theme);
     } catch {
     }
@@ -9780,7 +9808,7 @@ ${source}
   };
   var parts2 = {
     async Program() {
-      return { "Clankbox version": "1.0", "File format version": projectVersion, Opened: clock(journal.opened, true), "Minutes since then": round((Date.now() - journal.opened) / 6e4) };
+      return { "Clankbox version": "1.0.1", "File format version": projectVersion, Opened: clock(journal.opened, true), "Minutes since then": round((Date.now() - journal.opened) / 6e4) };
     },
     async Computer() {
       const more = await navigator.userAgentData?.getHighEntropyValues(["fullVersionList", "platformVersion", "architecture"]).catch(() => null);
@@ -10928,6 +10956,20 @@ ${source}
   }
 
   // src/ui/rack.js
+  function hold(id) {
+    if (Project.mode !== "song" || engine.state === "stopped") return;
+    if (Project.pattern !== id) {
+      Project.pattern = id;
+      syncDirty();
+    }
+    if (held) return;
+    setHeld(true);
+    toast("“" + patternById(id).name + "” stays open here until you press Play again.");
+  }
+  function stayOn(id = displayed) {
+    hold(id);
+    if (held && displayed !== id) showPattern(id);
+  }
   function selectChannel(c) {
     if (selected === c.id) return;
     setSelected(c.id);
@@ -11028,8 +11070,14 @@ ${source}
   function conversions(c) {
     const p = patternById(displayed), state = channelState(p, c.id);
     return [
-      ...["steps", "both"].includes(state) ? [["Convert steps to notes", () => convertSteps(c, p)]] : [],
-      ...["notes", "both"].includes(state) ? [["Convert notes to steps", () => convertNotes(c, p)]] : []
+      ...["steps", "both"].includes(state) ? [["Convert steps to notes", () => {
+        stayOn(p.id);
+        convertSteps(c, p);
+      }]] : [],
+      ...["notes", "both"].includes(state) ? [["Convert notes to steps", () => {
+        stayOn(p.id);
+        convertNotes(c, p);
+      }]] : []
     ];
   }
   var panText = (v) => v === 0 ? "Center" : Math.round(Math.abs(v) * 100) + "% " + (v < 0 ? "L" : "R");
@@ -11060,6 +11108,7 @@ ${source}
   function fillTools() {
     const c = current(), p = patternById(displayed);
     function edit(fn, adds = true) {
+      stayOn(p.id);
       if (adds && !gateSteps(c, p)) return;
       engine.change(() => {
         const track = p.tracks[c.id];
@@ -11079,7 +11128,13 @@ ${source}
     const n = patternById(displayed).length;
     $("grid").style.setProperty("--n", n);
     $("grid").classList.toggle("long", n > 32);
-    $("grid").style.setProperty("--gridWidth", Math.round(n * sizes.stepLeast * zoom) + "px");
+    $("grid").style.setProperty("--gridWidth", Math.round(n * (zoom === 1 && n === 64 ? sizes.stepFit : sizes.stepLeast) * zoom) + "px");
+  }
+  function showMore() {
+    const box = $("rackScroller"), wide = box.classList.contains("wide"), room = box.clientWidth + (wide ? sizes.moreSteps : 0);
+    const needs = parseFloat(getComputedStyle($("grid")).minWidth) > room + 0.5;
+    if (needs !== wide) box.classList.toggle("wide", needs);
+    box.classList.toggle("more", needs && box.scrollLeft + box.clientWidth < box.scrollWidth - 12);
   }
   var blankRow = el("div");
   function blankSteps(n) {
@@ -11190,6 +11245,7 @@ ${source}
     b.setAttribute("aria-label", b.title);
   }
   function paint(c, i, value, individual = true) {
+    stayOn();
     selectChannel(c);
     if (value && !gateSteps(c, patternById(displayed))) return;
     engine.change(() => patternById(displayed).tracks[c.id][i].on = value);
@@ -11307,7 +11363,7 @@ ${source}
     drawGraph();
   }
   function renderRack(patternId) {
-    const playingFrame = engine.playing && Project.mode === "song" ? engine.frame(engine.at(engine.ctx.currentTime)) : null;
+    const playingFrame = engine.playing && Project.mode === "song" && !held ? engine.frame(engine.at(engine.ctx.currentTime)) : null;
     const p = patternById(patternId) || playingFrame?.pattern || selectedPattern();
     waiting3 = [];
     setDisplayed(p.id);
@@ -11376,6 +11432,7 @@ ${source}
       fillLane(c, p, laneKind(p, c));
     });
     fitLanes();
+    showMore();
     updateMute();
     drawGraph();
     syncEditors();
@@ -11444,11 +11501,14 @@ ${source}
   function installRack() {
     installLevels();
     $("graph").repaint = drawGraph;
+    const more = () => requestAnimationFrame(showMore);
     new ResizeObserver(() => {
+      more();
       drawViews();
       moveHeads();
     }).observe($("marks"));
     new ResizeObserver(() => {
+      more();
       fitLanes();
       drawViews();
     }).observe($("rackScroller"));
@@ -11469,6 +11529,7 @@ ${source}
         if (p.length === n) return;
         const resize = () => {
           if (!Project.patterns.includes(p)) return;
+          stayOn(p.id);
           engine.change(() => {
             for (const track of Object.values(p.tracks)) {
               while (track.length < n) track.push(newStep());
@@ -11488,13 +11549,17 @@ ${source}
       $("lengths").append(b);
     }
     $("laneMode").onchange = drawGraph;
-    $("rackScroller").onscroll = drawGraph;
+    $("rackScroller").onscroll = () => {
+      showMore();
+      drawGraph();
+    };
     $("resetGraph").onclick = () => {
       const p = patternById(displayed), key3 = $("laneMode").value, c = current();
       if (usesNotes(p, c)) {
         toast(USES_NOTES);
         return;
       }
+      stayOn();
       engine.change(() => {
         for (let i = 0; i < p.length; i++) p.tracks[c.id][i][key3] = graphParams[key3].reset;
       });
@@ -11515,6 +11580,7 @@ ${source}
         label: "Step " + (i + 1) + " · " + config.label,
         get: () => cell[key3],
         update: (value) => {
+          stayOn(p.id);
           engine.change(() => cell[key3] = value);
           updateStep(c, i);
           drawGraph();
@@ -11546,6 +11612,7 @@ ${source}
         drawRoll();
       }
       e.preventDefault();
+      stayOn();
       edit(e);
       drag(e, edit, () => $("value").textContent = "Drag to edit", "Edit step " + config.label);
     };
@@ -12768,7 +12835,10 @@ ${source}
     addedAt: 0,
     error: "",
     requested: false,
-    backupRequested: 0
+    backupRequested: 0,
+    // When the backup notice was closed, and the sounds that somebody else made.
+    closedAt: 0,
+    notMine: /* @__PURE__ */ new Set()
   };
   function storageFailure(action, error) {
     saveFailed(action, error);
@@ -12779,21 +12849,24 @@ ${source}
   function backupDue(now = Date.now()) {
     return library.index.size > 0 && (!storageState2.lastBackup || storageState2.addedAt > storageState2.lastBackup || now - storageState2.lastBackup >= BACKUP_INTERVAL);
   }
+  var resting = (now = Date.now()) => storageState2.closedAt > 0 && now - storageState2.closedAt < NOTICE_REST && [...library.index.values()].every((item) => item.date <= storageState2.closedAt);
+  var DUE = "Library backup due · New sounds or 30 days since backup. Use Browser → Library menu → Export library.";
+  var keep3 = (key3, value) => library.db && !storageState2.blocked ? library.write(["settings"], (s) => s("settings").put(value, key3)).catch((e) => storageFailure("Settings", e)) : null;
   var OTHER_TAB = "This song is open in another tab, so this tab can’t save in the browser. Use Save to file to keep changes made here.";
   var TAB_CLOSED = "The other tab is closed, so this tab can save in the browser.";
   var TAKING = "Reading what the other tab saved. This tab can save in a moment.";
   var requested = "Library backup · Download requested. Check that the .clankerbank file arrived.";
   async function savingBlocked() {
     if (storageState2.taking) return new Error(TAKING);
-    const { held } = await navigator.locks.query();
+    const { held: held2 } = await navigator.locks.query();
     if (storageState2.taking) return new Error(TAKING);
-    storageState2.free = !held.some((lock) => lock.name === LOCK);
+    storageState2.free = !held2.some((lock) => lock.name === LOCK);
     updateStorageNotice2();
     return storageState2.free ? Object.assign(new Error(TAB_CLOSED), { action: ["Take over saving", safe(takeOver)] }) : new Error(OTHER_TAB);
   }
   function updateStorageNotice2() {
     const notice = $("storageNotice");
-    const message = storageState2.taking ? TAKING : storageState2.blocked ? storageState2.free ? TAB_CLOSED : OTHER_TAB : storageState2.error || library.warning || (storageState2.backupRequested > storageState2.lastBackup && storageState2.backupRequested >= storageState2.addedAt ? requested : backupDue() ? "Library backup due · New sounds or 30 days since backup. Use Browser → Library menu → Export library." : "");
+    const message = storageState2.taking ? TAKING : storageState2.blocked ? storageState2.free ? TAB_CLOSED : OTHER_TAB : storageState2.error || library.warning || (storageState2.backupRequested > storageState2.lastBackup && storageState2.backupRequested >= storageState2.addedAt ? requested : backupDue() && !resting() ? DUE : "");
     if (message && !notice.hidden && notice.firstChild?.textContent === message) return;
     notice.hidden = !message;
     notice.textContent = message;
@@ -12803,6 +12876,11 @@ ${source}
       await recordBackup(storageState2.backupRequested);
       toast("Library backup recorded");
     })));
+    if (message === DUE) notice.append(el("span", "grow"), btn("", "Close this notice. It comes back when you add sounds, or in a week", () => {
+      storageState2.closedAt = Date.now();
+      keep3("noticeClosed", storageState2.closedAt);
+      updateStorageNotice2();
+    }, "icon", "close"));
     $("storageWake").textContent = storageState2.blocked || storageState2.error || library.warning ? message : "";
     $("storageWake").hidden = !$("storageWake").textContent;
   }
@@ -12817,9 +12895,9 @@ ${source}
         });
         await new Promise((ok) => setTimeout(ok, TAB_CHECK_MS));
         if (storageState2.taking) continue;
-        const { held } = await navigator.locks.query();
+        const { held: held2 } = await navigator.locks.query();
         if (storageState2.taking) continue;
-        storageState2.free = !held.some((lock) => lock.name === LOCK);
+        storageState2.free = !held2.some((lock) => lock.name === LOCK);
         if (storageState2.blocked) updateStorageNotice2();
       }
     } catch {
@@ -12897,30 +12975,79 @@ ${source}
     }
     updateStorageNotice2();
   }
+  var soundKey = (item) => item.hash ?? item.id;
   function reviewBefore(items, proceed) {
-    const flagged = reviewItems(items);
+    const flagged = reviewItems(items.map(credited));
     if (!flagged.length) return proceed();
-    const dialog = el("dialog"), list2 = el("ul"), buttons = el("div", "flex");
+    const open = flagged.filter((item) => item.licence === "unknown" && library.item(item.id) && !storageState2.notMine.has(soundKey(item)));
+    const dialog = el("dialog"), several = open.length > 1, buttons = el("div", "flex");
+    const cancel = btn("Cancel", "Go back without writing a file", () => dialog.close());
     dialog.id = "licenceReview";
+    dialog.addEventListener("close", () => dialog.remove(), { once: true });
+    dialog.addEventListener("keydown", (event) => event.stopPropagation());
+    const answer = (mine) => {
+      for (const item of open) if (!mine.includes(item)) storageState2.notMine.add(soundKey(item));
+      if (mine.length < open.length) keep3("notMine", [...storageState2.notMine]);
+      if (mine.length) {
+        library.own(mine.map((item) => item.id)).catch((e) => storageFailure("Settings", e));
+        renderLibrary();
+      }
+      const rest = flagged.filter((item) => !mine.includes(item));
+      if (rest.length) creditNotice(dialog, rest, cancel, proceed);
+      else {
+        dialog.close();
+        proceed();
+      }
+    };
+    document.body.append(dialog);
+    if (!open.length) creditNotice(dialog, flagged, cancel, proceed);
+    else {
+      const title = several ? "Did you make these sounds yourself?" : "Did you make this sound yourself?", list2 = el("ul");
+      for (const item of open) list2.append(el("li", "", item.name));
+      const some = () => {
+        const boxes2 = open.map((item) => {
+          const box = el("input");
+          box.type = "checkbox";
+          return [item, box];
+        });
+        list2.replaceChildren(...boxes2.map(([item, box]) => {
+          const line = el("li"), row2 = el("label", "switch");
+          row2.append(box, item.name);
+          line.append(row2);
+          return line;
+        }));
+        hint.textContent = "Click the sounds you made yourself.";
+        buttons.replaceChildren(cancel, btn("Continue", "Keep these answers and continue", () => answer(boxes2.filter(([, box]) => box.checked).map(([item]) => item)), "primary"));
+        boxes2[0][1].focus();
+      };
+      const hint = el("p", "infoLine", "Recorded, sung, played or built by you counts. Clankbox remembers your answer.");
+      buttons.append(
+        cancel,
+        several ? btn("Not all of them", "Choose which ones are yours", some) : btn("No", "Somebody else made it", () => answer([])),
+        btn(several ? "Yes, all of them" : "Yes, I made it", "Use it as your own work", () => answer(open), "primary")
+      );
+      dialog.setAttribute("aria-label", title);
+      dialog.append(el("h3", "", title), hint, list2, buttons);
+    }
+    dialog.showModal();
+    cancel.focus();
+  }
+  function creditNotice(dialog, flagged, cancel, proceed) {
+    const list2 = el("ul"), buttons = el("div", "flex");
     dialog.setAttribute("aria-label", "Review sample licences");
     for (const item of flagged) {
       list2.append(el("li", "", [item.licence, item.name, item.author || "Unknown author", item.source || "Unknown source"].join(" · ")));
     }
-    const cancel = btn("Cancel", "Go back without writing a file", () => dialog.close());
     const confirm = btn("Continue", "Confirm licence review and continue", () => {
       dialog.close();
       proceed();
     }, "primary");
     buttons.append(cancel, confirm);
-    dialog.append(el("h3", "", "Review sample licences"), el(
+    dialog.replaceChildren(el("h3", "", "Review sample licences"), el(
       "p",
       "infoLine",
       "Credit CC-BY authors and check permissions for unknown licences before sharing. Continue with this download?"
     ), list2, buttons);
-    dialog.addEventListener("close", () => dialog.remove(), { once: true });
-    dialog.addEventListener("keydown", (event) => event.stopPropagation());
-    document.body.append(dialog);
-    dialog.showModal();
     cancel.focus();
   }
   var shareBank = safe(async () => {
@@ -12953,14 +13080,17 @@ ${source}
     const info2 = el("p", "infoLine"), actions = el("div", "menuActions");
     const refresh = async () => {
       await storageInfo();
-      const { usage, quota, persistent, lock } = storageState2;
-      info2.textContent = "Browser storage · " + (usage === null ? "Estimate unavailable" : sizeLabel(usage) + " used of " + sizeLabel(quota)) + " · Persistence " + persistent + " · Tab " + lock + (persistent === "denied" ? " · Keep file backups." : "");
+      const { usage, quota, persistent, blocked } = storageState2, safe2 = persistent === "granted";
+      info2.textContent = (blocked ? "This song is open in another tab, and only that tab can save in the browser. " : "") + "Your songs and sounds are kept in this browser, on this computer. " + (safe2 ? "The browser keeps them until you delete them or its site data." : "If the disk gets full, the browser may delete them. Save the songs you care about to a file.") + (usage === null || !quota ? "" : " They use " + sizeLabel(usage) + " of the " + sizeLabel(quota) + " the browser allows.");
+      protect.hidden = safe2;
     };
+    const protect = btn("Protect my songs", "Ask the browser not to delete your songs and sounds when the disk gets full", async () => {
+      const said2 = await requestPersistence();
+      await refresh();
+      toast(said2 === "granted" ? "The browser now keeps your songs and sounds." : "The browser said no. Save the songs you care about to a file.");
+    });
     actions.append(
-      btn("Request persistence", "Ask the browser to protect stored data from eviction", async () => {
-        await requestPersistence();
-        await refresh();
-      }),
+      protect,
       btn("Report a problem", "Save a report about what went wrong", showReport),
       btn("Back up library", "Download a .clankerbank file", shareBank)
     );
@@ -12969,9 +13099,11 @@ ${source}
   }
   var libraryReady;
   async function readSettings() {
-    const [backup, added] = await Promise.all(["lastBackup", "addedAt"].map((k) => library.read("settings", k)));
+    const [backup, added, closed, others] = await Promise.all(["lastBackup", "addedAt", "noticeClosed", "notMine"].map((k) => library.read("settings", k)));
     storageState2.lastBackup = backup || 0;
     storageState2.addedAt = added || 0;
+    storageState2.closedAt = closed || 0;
+    storageState2.notMine = new Set(Array.isArray(others) ? others : []);
   }
   function installStorage() {
     libraryReady = acquireStorage().then(() => testMode ? testHost.seed() : void 0).then(() => library.open()).then(async () => {
@@ -13040,7 +13172,7 @@ ${source}
     strip.id = "cancelStrip";
     strip.hidden = true;
     strip.setAttribute("role", "alert");
-    const keep3 = btn("Keep rendering", "Continue the current export", () => {
+    const keep4 = btn("Keep rendering", "Continue the current export", () => {
       strip.hidden = true;
       cancel.focus();
     });
@@ -13048,7 +13180,7 @@ ${source}
       activeExport?.abort();
       $("dialog").close();
     }, "danger");
-    strip.append(el("span", "grow", "Discard unfinished audio?"), keep3, discard);
+    strip.append(el("span", "grow", "Discard unfinished audio?"), keep4, discard);
     box.append(strip);
     const cancel = btn("Cancel", "Cancel this export and discard its audio", () => activeExport?.abort(), "danger");
     cancel.id = "cancelExport";
@@ -13273,7 +13405,7 @@ ${source}
   async function openFirstSong() {
     try {
       if (!await firstVisit()) return;
-      await loadDocument(examples[0].song());
+      await loadDocument(examples[0].song(), null, null, true);
       $("toast").hidden = true;
     } catch (error) {
       console.warn("The first song did not open", error);
@@ -13473,7 +13605,8 @@ ${source}
   function sameDocument(a, b) {
     const text3 = (doc) => {
       const { madeBy, savedBy, ...rest } = validateDocument(structuredClone(doc), [], []);
-      for (const key3 of screenFields) delete rest.project[key3];
+      for (const key3 of [...screenFields, "mode"]) delete rest.project[key3];
+      if (rest.samples) rest.samples = rest.samples.map(credited);
       return JSON.stringify(sorted(rest));
     };
     try {
@@ -13558,6 +13691,10 @@ ${source}
   function checkpoint() {
     if (!testMode && !projectBusy && $("overlay").hidden) return autosave(true);
   }
+  var recoveryNote = ({ updated, state, doc }) => {
+    const from = "“" + doc.name + "”, from " + new Date(updated).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    return state === "saved" ? "Opens " + from + ". It was saved." : state === "discarded" ? "Brings back changes you chose not to save: " + from + "." : "Brings back work that was not saved: " + from + ".";
+  };
   function adoptSong(doc, key3) {
     act("Song opened");
     (function trackIds(value) {
@@ -13570,6 +13707,8 @@ ${source}
     sessionName = doc.name;
     showProjectName();
     setSelected(startupChannel());
+    setHeld(false);
+    setOpenedLevel(Project.master.volume);
     setDisplayed(Project.pattern);
     roll.selection.clear();
     roll.focus = null;
@@ -13604,6 +13743,7 @@ ${source}
   }
   function showSong(documentData) {
     const doc = validateDocument(documentData);
+    doc.project.mode = opensIn(doc.project);
     for (const prop of Object.keys(Project)) if (Object.hasOwn(doc.project, prop) && prop !== "performance") Project[prop] = doc.project[prop];
     engine.invalidateScore();
     engine.refreshFrames();
@@ -13611,9 +13751,10 @@ ${source}
     drawSong();
     markClean();
   }
-  async function loadDocument(documentData, key3 = null, recovery = null) {
+  async function loadDocument(documentData, key3 = null, recovery = null, opened = false) {
     requireProjectIdle();
     const dropped = [], repaired = [], doc = validateDocument(structuredClone(documentData), dropped, repaired), next = doc.project, info2 = fileInfo(doc), strange = unknownFields(doc);
+    if (opened && !recovery) next.mode = opensIn(next);
     projectBusy = true;
     try {
       flushWheel();
@@ -13791,7 +13932,7 @@ ${source}
         const doc = fresh ? target() : save && key3 === projectKey && !recovery ? projectDocument() : target;
         const undo = await addSounds(sounds);
         try {
-          await loadDocument(doc, key3, recovery);
+          await loadDocument(doc, key3, recovery, true);
         } catch (error) {
           await undo();
           throw error;
@@ -13937,7 +14078,12 @@ ${source}
       row2.append(details, btn("Open", "Open " + r.doc.name, openOr(row2, r, () => openRequested(r.doc, key3), ...remove)), ...remove);
       list2.append(row2);
     }
-    if (listable(recent)) list2.append(btn("Recover last session", "Autosaved " + new Date(recent.updated).toLocaleString(), safe(() => openRecovery(recent))));
+    if (listable(recent)) {
+      const row2 = el("div", "recoverRow"), details = el("div", "grow");
+      details.append(el("small", "", recoveryNote(recent)));
+      row2.append(details, btn("Recover last session", recoveryNote(recent), safe(() => openRecovery(recent))));
+      list2.append(row2);
+    }
     const kept = sessions.filter(([key3, r]) => key3 === "last" ? !listable(r) : !listable(r) || r.id !== recent?.id).sort(newest);
     if (!kept.length) return;
     list2.append(el("div", "caps sheetLabel", "Unsaved work kept for recovery"));
@@ -14004,9 +14150,8 @@ ${source}
         return;
       }
       const button = $("recover");
-      button.hidden = false;
-      button.textContent = "Recover last session · " + recent.doc.name;
-      button.title = "Autosaved " + new Date(recent.updated).toLocaleString();
+      button.hidden = $("recoverNote").hidden = false;
+      button.title = $("recoverNote").textContent = recoveryNote(recent);
       button.onclick = safe(async (e) => {
         e.stopPropagation();
         await startAudio(false, true);
@@ -14033,11 +14178,10 @@ ${source}
       Project.pattern = id;
     }, !song);
     syncDirty();
-    const shown4 = song && engine.playing ? engine.frame(engine.at(engine.ctx.currentTime))?.pattern.id ?? id : id;
+    hold(id);
     paintTransport2();
-    if (patternById(displayed) && shown4 !== displayed) showPattern(shown4);
+    if (patternById(displayed) && id !== displayed) showPattern(id);
     else renderRack();
-    if (song && engine.state !== "stopped") toast("The song decides which pattern you see.", ["Switch to Pattern", () => setMode("pat")]);
   }
   function patternTools(inPlaylist = false) {
     const p = patternById(inPlaylist ? arrangement.pattern : displayed);
@@ -14186,7 +14330,7 @@ ${source}
   function plTool(tool) {
     arrangement.tool = tool;
     for (const name of ["Draw", "Select", "Split", "Erase"]) toggle($("clip" + name), name === tool);
-    $("plHint").textContent = { Draw: "Paint on empty tracks · Ctrl-drag to copy · Right edge resizes", Select: "Drag a box to select · Shift-click to add · Ctrl+C / V to copy", Split: "Click inside a clip to split it at the snap line", Erase: "Drag across clips to erase them" }[tool];
+    $("plHint").textContent = { Draw: "Click to place a clip · Drag to move the view · Ctrl-drag to paint a row or copy · Right edge resizes", Select: "Drag a box to select · Shift-click to add · Ctrl+C / V to copy", Split: "Click inside a clip to split it at the snap line", Erase: "Drag across clips to erase them" }[tool];
   }
   function playlistVisible(on) {
     if (on) {
@@ -14518,9 +14662,29 @@ ${source}
       Project.loop = true;
     }, true);
   }
+  function moveView(e, click = () => {
+  }) {
+    const x = plX.scrollLeft, y = plY.scrollTop, was = songCanvas.style.cursor;
+    let moved = false;
+    drag(e, (ev) => {
+      const dx = ev.clientX - e.clientX, dy = ev.clientY - e.clientY;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+      moved = true;
+      songCanvas.style.cursor = "grabbing";
+      plX.scrollLeft = x - dx;
+      plY.scrollTop = y - dy;
+    }, (ev) => {
+      songCanvas.style.cursor = was;
+      if (!moved && ev.type === "pointerup") click();
+    });
+  }
   function playlistGesture(e) {
-    if (![0, 2].includes(e.button)) return;
+    if (![0, 1, 2].includes(e.button)) return;
     e.preventDefault();
+    if (e.button === 1) {
+      moveView(e);
+      return;
+    }
     const a = arrangement, pl = Project.playlist, pt = clipPoint(e), grid = plGrid();
     const snapped = plSnap(pt.t);
     if (pt.y < a.top) {
@@ -14547,10 +14711,29 @@ ${source}
       }
       return;
     }
-    const hit = clipAt(pt);
-    a.track = pt.track;
-    a.caret = snapped;
-    markTrack();
+    const hit = clipAt(pt), many = e.ctrlKey || e.metaKey, mark2 = () => {
+      a.track = pt.track;
+      a.caret = snapped;
+      markTrack();
+    };
+    const p = patternById(a.pattern), start = Math.floor(pt.t / grid) * grid;
+    const place2 = (x) => {
+      if (x < 0 || pl.clips.some((c) => c.start === x && c.track === pt.track)) return;
+      const clip = patternClip(p, pt.track, x);
+      pl.clips.push(clip);
+      a.selected.add(clip.id);
+    };
+    if (!hit && a.tool === "Draw" && e.button === 0 && !e.shiftKey && !many) {
+      moveView(e, () => {
+        mark2();
+        a.selected.clear();
+        place2(start);
+        editPlaylist("Paint pattern clips", () => {
+        });
+      });
+      return;
+    }
+    mark2();
     if (e.button === 2 || a.tool === "Erase") {
       const erase = (point) => {
         const c = clipAt(point);
@@ -14585,13 +14768,6 @@ ${source}
       return;
     }
     if (!hit) {
-      let place2 = function(x) {
-        if (x < 0 || pl.clips.some((c) => c.start === x && c.track === pt.track)) return;
-        const clip = patternClip(p, pt.track, x);
-        pl.clips.push(clip);
-        a.selected.add(clip.id);
-      };
-      const p = patternById(a.pattern), start = Math.floor(pt.t / grid) * grid;
       a.selected.clear();
       place2(start);
       drawPlaylist();
@@ -14629,7 +14805,7 @@ ${source}
         } else {
           if (hit.type === "automation") {
             const before = original.find((c) => c.id === hit.id);
-            hit.points = before.points.map((p) => ({ ...p, step: p.step / before.length * span }));
+            hit.points = before.points.map((p2) => ({ ...p2, step: p2.step / before.length * span }));
           }
           hit.length = span;
         }
@@ -14696,6 +14872,9 @@ ${source}
   function installPlaylist() {
     songCanvas.repaint = drawPlaylist;
     songCanvas.onpointerdown = playlistGesture;
+    songCanvas.onmousedown = (e) => {
+      if (e.button === 1) e.preventDefault();
+    };
     songCanvas.onpointermove = (e) => {
       if (e.buttons) return;
       const pt = clipPoint(e), c = clipAt(pt);
@@ -15308,7 +15487,12 @@ ${source}
       drag(e, apply2, void 0, action);
     };
     control.ondblclick = () => {
-      update(reset);
+      if (typeof reset !== "function") update(reset);
+      else {
+        const to = clamp(reset(), min, max);
+        if (to !== get()) set(to);
+        render2();
+      }
       commitEdit2("Reset " + label);
     };
     control.onkeydown = (e) => {
@@ -15837,6 +16021,7 @@ ${source}
     drawRoll();
   }
   function selectAllNotes() {
+    stayOn();
     if (stepsOnly()) needNotes();
     roll.selection = new Set(visibleNotes().map((n) => n.id));
     drawRoll();
@@ -15872,6 +16057,7 @@ ${source}
       toast("The copies would pass step " + MAX_STEPS + ", the longest pattern. Nothing was changed.");
       return;
     }
+    stayOn(p.id);
     const said2 = gateNotes(current(), p, (said3) => placeCopies(list2, at2, label, said3));
     if (said2 === null) return;
     const copies = list2.map((n) => ({ ...n, id: newId(), start: n.start + shift }));
@@ -16080,6 +16266,7 @@ ${source}
       }, () => inputOff(token));
       return;
     }
+    stayOn();
     const hit = noteAt(origin);
     if (e.button === 2 || roll.tool === "erase") {
       let erase = function(point) {
@@ -16278,6 +16465,7 @@ ${source}
         drawRoll();
       }
       e.preventDefault();
+      stayOn();
       edit(e);
       drag(e, edit, notesChanged, "Edit note " + key3);
     };
@@ -16434,15 +16622,15 @@ ${source}
     const start = clamp(snapped, 0, frame.pattern.length - (unit || MIN_NOTE));
     return { pattern: frame.pattern, channel, key: key3, velocity, phase, unit, start, position: origin + start };
   }
-  function commitRecording(held, time3) {
-    if (!held) return false;
-    const { pattern, channel, key: key3, velocity, phase, unit, start } = held;
+  function commitRecording(held2, time3) {
+    if (!held2) return false;
+    const { pattern, channel, key: key3, velocity, phase, unit, start } = held2;
     if (!pattern.notes[channel.id] || !Project.patterns.includes(pattern)) return false;
     const span = Math.max(unit || MIN_NOTE, snapAt(positionAt(time3) - phase, unit));
     if (start >= pattern.length) return false;
     const note2 = pianoNote(key3, start, Math.min(pattern.length - start, span), velocity);
     writeNote(channel, pattern, note2);
-    engine.monitored.set(note2, held.position);
+    engine.monitored.set(note2, held2.position);
     return true;
   }
   function finishRecordings2(time3) {
@@ -17138,7 +17326,7 @@ ${source}
     const core = el("div", "stripCore"), canvas = el("canvas"), level2 = el("output", "mixDb"), peak = el("div", "mixPeak", "−∞");
     canvas.title = "Left and right • Bright bars show RMS. Dim bars show peak. Click to reset holds.";
     canvas.onclick = () => resetStripPeaks(id);
-    const fader = parameter({ label: data2.name + " volume", target: stripTarget(id, "volume"), kind: "vertical", max: id === MASTER ? CHANNEL_GAIN : STRIP_GAIN, step: 5e-3, reset: id === MASTER ? MASTER_LEVEL : id === FIRST_RETURN ? 0.68 : 1, get: () => data2.volume, set: (v) => {
+    const fader = parameter({ label: data2.name + " volume", target: stripTarget(id, "volume"), kind: "vertical", max: id === MASTER ? CHANNEL_GAIN : STRIP_GAIN, step: 5e-3, reset: id === MASTER ? levelAtOpening : id === FIRST_RETURN ? 0.68 : 1, get: () => data2.volume, set: (v) => {
       update("volume", v);
       if (!id) {
         masterFader.refresh();
@@ -17605,9 +17793,9 @@ ${source}
   var dock = testMode ? { ...defaultDock } : readDock();
   var previousPane = "rack";
   var glowKey = dockKey + ".glow";
-  function setGlow(on, keep3 = true) {
+  function setGlow(on, keep4 = true) {
     document.documentElement.dataset.glow = on ? "on" : "off";
-    if (keep3) try {
+    if (keep4) try {
       localStorage.setItem(glowKey, on ? "on" : "off");
     } catch {
     }
@@ -17668,7 +17856,7 @@ ${source}
     if (arrangement.visible) layoutPlaylist();
     if (save) rememberDock();
   }
-  function showPane(name, keep3) {
+  function showPane(name, keep4) {
     const split = dock.mode !== "single";
     if (split && (name === dock.first || name === dock.second)) {
       focusPane(name);
@@ -17676,7 +17864,7 @@ ${source}
       return;
     }
     if (split) {
-      const replace = keep3 === dock.first ? "second" : keep3 === dock.second ? "first" : dock.active === dock.second ? "second" : "first";
+      const replace = keep4 === dock.first ? "second" : keep4 === dock.second ? "first" : dock.active === dock.second ? "second" : "first";
       showDock({ [replace]: name, active: name });
     } else {
       if (dock.first !== name) previousPane = dock.first;
@@ -17833,6 +18021,10 @@ ${source}
   function setDisplayed(value) {
     displayed = value;
   }
+  var held = false;
+  function setHeld(value) {
+    held = value;
+  }
   function setZoom(value) {
     zoom = value;
   }
@@ -17926,7 +18118,10 @@ ${source}
       syncMasterDisplay();
       if (debugScore) console.info("Clankbox startup, ms", startupReport());
       if (debugScore && engine.workletError) console.warn("Clankbox worklets unavailable", engine.workletError);
-      if (play2) startPlaying();
+      if (play2) {
+        setHeld(false);
+        startPlaying();
+      }
     } catch (err) {
       showWake2("Could not start audio. Check the output device and browser sound permission. " + err.message, true);
       note(err);
@@ -17953,6 +18148,11 @@ ${source}
   var masterFader;
   var masterKnob;
   var heard2 = "stopped";
+  var openedLevel = MASTER_LEVEL;
+  var levelAtOpening = () => openedLevel;
+  function setOpenedLevel(value) {
+    openedLevel = value;
+  }
   function paintTransport2() {
     endTake();
     if (engine.state !== heard2) {
@@ -17982,7 +18182,7 @@ ${source}
     tellEmptySong();
   }
   function tellEmptySong() {
-    if (!engine.playing || Project.mode !== "song" || Project.playlist.clips.some((c) => c.type !== "automation")) return;
+    if (!engine.playing || Project.mode !== "song" || opensIn(Project) === "song") return;
     toast("The Timeline is empty. Switch to Pattern to hear " + selectedPattern().name, ["Switch to Pattern", () => setMode("pat")]);
   }
   function tellPatternOnly() {
@@ -18065,7 +18265,7 @@ ${source}
       target: stripTarget(0, "volume"),
       max: CHANNEL_GAIN,
       step: 5e-3,
-      reset: MASTER_LEVEL,
+      reset: levelAtOpening,
       format: levelText,
       get: () => Project.master.volume,
       set: (v) => {
@@ -18208,7 +18408,7 @@ ${source}
     const frame = engine.frame(phase);
     if (!frame) return;
     if (Project.mode === "song") {
-      const id = engine.state === "stopped" ? Project.pattern : frame.pattern.id;
+      const id = engine.state === "stopped" || held ? Project.pattern : frame.pattern.id;
       if (displayed !== id) {
         showPattern(id);
       }
@@ -18216,8 +18416,8 @@ ${source}
     const pos = (engine.frames.origin || 0) + Math.floor(phase) % engine.frames.length;
     const time3 = pad(Math.floor(pos / barSize()) + 1, 3) + ":" + pad(Math.floor(pos % barSize() / beatSize()) + 1) + ":" + pad(pos % beatSize() + 1);
     if ($("time").textContent !== time3) $("time").textContent = time3;
-    const i = engine.state === "stopped" || frame.empty ? -1 : frame.i;
-    moveViews(i < 0 || frame.pattern.id !== displayed ? null : i + phase % 1);
+    const i = engine.state === "stopped" || frame.empty || frame.pattern.id !== displayed ? -1 : frame.i;
+    moveViews(i < 0 ? null : i + phase % 1);
     if (i === activeColumn && activePattern === displayed) return;
     setActiveColumn(i);
     setActivePattern(displayed);
@@ -18290,7 +18490,8 @@ ${source}
     ["Play focused on-screen key", "Enter"],
     ["Zoom horizontally", "+ or = / −"],
     ["Select all, copy, paste notes or clips", "Ctrl / Cmd + A, C, V"],
-    ["Duplicate notes or clips", "Ctrl / Cmd + drag"],
+    ["Duplicate notes or clips, paint a row of clips", "Ctrl / Cmd + drag"],
+    ["Move the view of the Timeline", "Drag empty space, or the middle button"],
     ["Duplicate clips", "Ctrl / Cmd + D"],
     ["Repeat notes or clips to the right", "Ctrl / Cmd + B"],
     ["Toggle selection", "Shift + click"],
@@ -18329,6 +18530,16 @@ ${source}
     "Click {Add Channel}, then {FM Duo}. Close its window and click a few boxes in the new row: a melody sound joins in.",
     "Click {Save in browser}. For a sound file to send to a friend, click {Export}, then {Export WAV}."
   ];
+  var firstSong = [
+    "In the {Beat Grid}, click the three dots beside the pattern’s name, then {Clone pattern}.",
+    "This copy is your second part. Click some boxes in its row {Snare}.",
+    "Press F5 for the {Timeline}. In its list choose Pattern 1, then click the first track under 1, 2 and 3.",
+    "Choose Pattern 1 copy there and click under 4.",
+    "Click {Song} and press Space. The parts play one after another.",
+    "Press F6. In the row {FM Duo}, click {FX}. The {Mixer} opens.",
+    "Click the first + under {Effects}, then {Delay}. Your melody echoes.",
+    "Click {Export}, then {Export WAV}."
+  ];
   function say(text3, tag = "p", css = "infoLine") {
     const line = el(tag, css);
     line.append(...text3.split(/\{([^}]+)\}/).map((part, i) => i % 2 ? el("b", "", part) : part));
@@ -18342,10 +18553,9 @@ ${source}
     "{Mixer} sets how loud each sound is and adds effects."
   ];
   var saving = [
-    "Clankbox keeps a copy of unsaved work in this browser about every half minute, to bring it back after a crash. That is a safety net. Your song is saved only when you click {Save in browser}.",
+    "Clankbox keeps a copy of unsaved work in this browser about every half minute, to bring it back after a crash. Your song is saved only when you click {Save in browser}.",
     "Saved songs stay in this browser on this computer. Deleting the browser’s site data deletes them too. For the songs you care about, click the name of your song, then {Save to file}.",
-    "If a song uses sounds you recorded or imported, choose {Song with sounds}. Then it plays on another computer too.",
-    "For a sound file, click {Export}, then {Export WAV}."
+    "If a song uses sounds you recorded or imported, choose {Song with sounds}. Then it plays on another computer too."
   ];
   var silent = [
     "Is something playing? Press Space. {Pattern} plays only the pattern you see, {Song} plays the {Timeline}.",
@@ -18376,6 +18586,8 @@ ${source}
         more,
         el("h3", "", "Your first beat"),
         list(firstBeat, "ol"),
+        el("h3", "", "Turn your beat into a song"),
+        list(firstSong, "ol"),
         el("h3", "", "What each screen is for"),
         list(screens),
         el("h3", "", "Save and export"),
@@ -19080,10 +19292,10 @@ ${source}
     canvas.title = "Drag a point to shape the " + title.toLowerCase() + ".";
     section.append(el("h3", "", title), canvas);
     function points() {
-      const w = canvas.clientWidth, h = canvas.clientHeight, s = stages2(), low2 = h - 5, held = low2 - (h - 10) * s.sustain;
+      const w = canvas.clientWidth, h = canvas.clientHeight, s = stages2(), low2 = h - 5, held2 = low2 - (h - 10) * s.sustain;
       const widths = [s.attack, s.hold || 0, s.decay, 0.3, s.release].map(Math.sqrt), scale = (w - 8) / widths.reduce((a, b) => a + b);
       let x = 4;
-      const at2 = [5, 5, held, held, low2].map((y, i) => [x += widths[i] * scale, y]);
+      const at2 = [5, 5, held2, held2, low2].map((y, i) => [x += widths[i] * scale, y]);
       return { at: at2, scale, low: low2, h };
     }
     section.refresh = canvas.repaint = () => {
@@ -20661,6 +20873,7 @@ ${source}
     drawPlaylist();
   });
   bindBuiltins({ basicEditor, sampleEditor, showPicker, synthEditor, oscillatorEditor, hexaEditor, padEditor, addPads, eqPanel });
+  if (!testMode) Project.mode = opensIn(Project);
   createEngine();
   mark("Engine created");
   installTransport();

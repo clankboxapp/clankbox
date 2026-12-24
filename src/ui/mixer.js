@@ -10,7 +10,7 @@ import {effectFor} from '../core/registry.js';
 import {canSidechain,sidechainName,sidechainSource} from '../core/routing.js';
 import {engine} from '../engine/audio-engine.js';
 import {commitEdit} from './history.js';
-import {masterFader,masterKnob,paintTransport} from './transport.js';
+import {levelAtOpening,masterFader,masterKnob,paintTransport} from './transport.js';
 import {$,btn,canvas2d,el,gainText,icon,options,pct,toast,toggle,tint} from './dom.js';
 import {actionButton,askName,fieldControl,levelText,modal,parameter,popup} from './controls.js';
 import {dock,hidePane,resizer,showPane,updateViews,views} from './dock.js';
@@ -148,7 +148,7 @@ function mixStripElement(data){
  const core=el('div','stripCore'),canvas=el('canvas'),level=el('output','mixDb'),peak=el('div','mixPeak','−∞');
  canvas.title='Left and right • Bright bars show RMS. Dim bars show peak. Click to reset holds.';
  canvas.onclick=()=>resetStripPeaks(id);
- const fader=parameter({label:data.name+' volume',target:stripTarget(id,'volume'),kind:'vertical',max:id===limits.MASTER?limits.CHANNEL_GAIN:limits.STRIP_GAIN,step:.005,reset:id===limits.MASTER?limits.MASTER_LEVEL:id===limits.FIRST_RETURN?.68:1,get:()=>data.volume,set:v=>{update('volume',v);if(!id){masterFader.refresh();masterKnob.refresh();}},format:id===limits.MASTER?levelText:gainText,action:'Move '+stripLabel(id)+' fader'});
+ const fader=parameter({label:data.name+' volume',target:stripTarget(id,'volume'),kind:'vertical',max:id===limits.MASTER?limits.CHANNEL_GAIN:limits.STRIP_GAIN,step:.005,reset:id===limits.MASTER?levelAtOpening:id===limits.FIRST_RETURN?.68:1,get:()=>data.volume,set:v=>{update('volume',v);if(!id){masterFader.refresh();masterKnob.refresh();}},format:id===limits.MASTER?levelText:gainText,action:'Move '+stripLabel(id)+' fader'});
  fader.readout=level;fader.refresh();core.append(canvas,fader);
  const fx=btn('','Select '+data.name+' effects',()=>selectStrip(id),'fxStatus');
  for(const slot of data.slots)fx.append(el('i',slot?slot.bypass||!effectFor(slot)?'off':'used':''));

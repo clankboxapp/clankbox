@@ -4,7 +4,7 @@ import {engine} from '../engine/audio-engine.js';
 import {$} from './dom.js';
 import {drawMixer,mixView} from './mixer.js';
 import {drawGraphColumn,drawWaiting,moveHeads,showPattern} from './rack.js';
-import {activeColumn,activePattern,displayed,dock,setActiveColumn,setActivePattern,views} from './dock.js';
+import {activeColumn,activePattern,displayed,dock,held,setActiveColumn,setActivePattern,views} from './dock.js';
 import {drawRollCursor} from './piano-roll.js';
 import {drawSongHead} from './playlist.js';
 import {moveViews} from './note-box.js';
@@ -18,7 +18,7 @@ function playhead(){
  const frame=engine.frame(phase);
  if(!frame)return;
  if(Project.mode==='song'){
-  const id=engine.state==='stopped'?Project.pattern:frame.pattern.id;
+  const id=engine.state==='stopped'||held?Project.pattern:frame.pattern.id;
   if(displayed!==id){
    // A song transition changes step data, not the channel controls.
    // Avoid rebuilding hundreds of controls during a scheduler tick.
@@ -28,8 +28,8 @@ function playhead(){
  const pos=(engine.frames.origin||0)+Math.floor(phase)%engine.frames.length;
  const time=pad(Math.floor(pos/barSize())+1,3)+':'+pad(Math.floor(pos%barSize()/beatSize())+1)+':'+pad(pos%beatSize()+1);
  if($('time').textContent!==time)$('time').textContent=time;
- const i=engine.state==='stopped'||frame.empty?-1:frame.i;
- moveViews(i<0||frame.pattern.id!==displayed?null:i+phase%1);
+ const i=engine.state==='stopped'||frame.empty||frame.pattern.id!==displayed?-1:frame.i;
+ moveViews(i<0?null:i+phase%1);
  if(i===activeColumn&&activePattern===displayed)return;
  setActiveColumn(i);setActivePattern(displayed);
  moveHeads(i,frame.pattern);

@@ -112,7 +112,7 @@
    <select id="clipPattern" title="Pattern to paint" aria-label="Pattern to paint"></select>
    <button id="clipPatterns" data-icon="more" class="flat icon" title="Create, rename, duplicate, delete or recolor patterns" aria-label="Manage patterns"></button>
    <div id="clipTools" class="segment">
-    <button id="clipDraw" title="Paint pattern clips on empty track space">Paint</button>
+    <button id="clipDraw" title="Click places a clip of the chosen pattern. Drag moves the view. Ctrl + drag paints a row of clips">Paint</button>
     <button id="clipSelect" title="Select clips with a box">Select</button>
     <button id="clipSplit" title="Split clips at the clicked time">Split</button>
     <button id="clipErase" title="Drag to remove clips">Erase</button>
@@ -131,7 +131,7 @@
   </div>
   <div id="songStage">
    <div id="plLabels"><div id="plHeader">Tracks <span>{{TRACKS}}</span></div><div id="trackTitles"></div></div>
-   <div id="plView"><canvas id="plCanvas" title="Drag a sample here or paint a pattern. Click or drag the ruler to seek. Shift-drag at least one beat to set loop markers."></canvas><canvas id="plHead"></canvas></div>
+   <div id="plView"><canvas id="plCanvas" title="Click to place a pattern, or drag a sample here. The middle button moves the view. Click or drag the ruler to seek. Shift-drag at least one beat to set loop markers."></canvas><canvas id="plHead"></canvas></div>
    <div id="plVert" title="Scroll tracks"><div></div></div>
   </div>
   <div id="plHorz" title="Scroll timeline"><div></div></div>
@@ -235,7 +235,7 @@
 <footer class="foot"><span id="status"></span><span id="hint" class="grow">Click or drag steps to paint · Right-click to erase</span><span id="latency"></span></footer>
 </div>
 <input type="file" accept=".clankbox,.json,application/json" hidden id="loadProjectFile">
-<div id="overlay"><div id="wake"><div class="brand">{{LOGO}}<span class="logoName">Clankbox</span></div><button id="start" class="primary" data-icon="speaker" title="Enable audio for this session">Click to start audio</button><span id="startMsg">Then press Space to play</span><small id="startVersion">Clankbox {{VERSION}}</small><div id="storageWake" hidden></div><button id="recover" hidden title="Open your last automatic save">Recover last session</button><button id="startReport" hidden title="Save a report about what went wrong">Report a problem</button></div></div>
+<div id="overlay"><div id="wake"><div class="brand">{{LOGO}}<span class="logoName">Clankbox</span></div><button id="start" class="primary" data-icon="speaker" title="Enable audio for this session">Click to start audio</button><span id="startMsg">Then press Space to play</span><small id="startVersion">Clankbox {{VERSION}}</small><div id="storageWake" hidden></div><button id="recover" hidden title="Open your last automatic save">Recover last session</button><small id="recoverNote" hidden></small><button id="startReport" hidden title="Save a report about what went wrong">Report a problem</button></div></div>
 <div id="menu" hidden></div><div id="toast" role="status" hidden></div><div id="tip" hidden></div><div id="filesHint" hidden></div>
 <dialog id="dialog" aria-labelledby="dialogTitle"><div class="flex">{{LOGO}}<h2 id="dialogTitle" class="grow"></h2><button class="icon flat" data-history="Undo" data-icon="undo" disabled></button><button class="icon flat" data-history="Redo" data-icon="redo" disabled></button><button class="flat icon" id="closeDialog" data-icon="close" title="Close (Esc)" aria-label="Close"></button></div><div id="content"></div><div id="dialogFoot" class="flex"></div></dialog>
 <!-- CLANKER_BUNDLE -->

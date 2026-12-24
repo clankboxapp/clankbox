@@ -35,7 +35,9 @@ export async function releaseChecks({test,assert,until,nap,loadDocument}){
    assert(!/newer|needs Clankbox|could not/i.test(said),doc.name+' says '+said);
    assert(now.savedBy===CLANKER_VERSION&&now.version===9&&!now.needs.length,doc.name+' is saved by '+now.savedBy);
    assert(now.project.channels.length===doc.project.channels.length,'channels of '+doc.name);
-   if(doc.version===9){const wrong=apart({...now,savedBy:0},{...doc,savedBy:0});assert(!wrong,doc.name+wrong);}
+   // Since 1.0.1 the Timeline decides between Pattern and Song, and all three have clips.
+   assert(doc.project.playlist.clips.length>0,doc.name+' has no clips');
+   if(doc.version===9){const wrong=apart({...now,savedBy:0},{...doc,savedBy:0,project:{...doc.project,mode:'song'}});assert(!wrong,doc.name+wrong);}
   }
  });
  await test('Clankbox 1.0 · the locked song opens and saves with every field as it was',async()=>{

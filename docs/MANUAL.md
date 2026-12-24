@@ -1,4 +1,4 @@
-# Clankbox 1.0
+# Clankbox 1.0.1
 
 Open `Clankbox.html` to make music. A build writes the same page as `index.html`. **Help** or **?** shows the basics, and [GUIDE.md](GUIDE.md) is the long guide. To take a song with your own sounds to another computer, use **Save to file → Song with sounds**.
 
@@ -32,10 +32,10 @@ A desktop browser DAW for writing beats, playing instruments, arranging patterns
 <a id="s2"></a>
 ## 2. Quick start
 
-1. Open `index.html` directly, or serve the directory with `python -m http.server 8000` and visit [localhost](http://localhost:8000/). No package installation or build is needed to use the app.
-2. Click **Click to start audio**. Start with your monitoring level low. The first time, **Night Stocker** opens in Song mode. Press **Space** to play it. Press **Enter** to rewind. Someone who already has saved songs or a recovery copy starts with Night Shift, and **Recover last session** as before.
+1. Open `Clankbox.html` directly, or serve the directory with `python -m http.server 8000` and visit [localhost](http://localhost:8000/Clankbox.html). No package installation or build is needed to use the app.
+2. Click **Click to start audio**. Start with your monitoring level low. The first time, **Night Stocker** opens in Song mode. Press **Space** to play it. Press **Enter** to rewind. Someone who already has saved songs or a recovery copy starts with Night Shift. **Recover last session** then says which work it brings back and from when.
    To start from silence, choose **New Project → Blank Project**, then click step 1 in the kick row. **New Project → Starter Demo** restores a fresh Night Shift. Use **Open Project** for a browser save, a song file or one of the two example songs.
-3. Press **F5** to open Timeline. Select **Song** for the arrangement or **Pattern** for the current pattern. **F6** shows the Beat Grid. Opening a panel or picking a pattern never changes this choice. Clicking the Timeline ruler does: it plays the song from there. If the Timeline is empty in Song mode, the app says so and offers **Switch to Pattern**.
+3. Press **F5** to open Timeline. Select **Song** for the arrangement or **Pattern** for the current pattern. **F6** shows the Beat Grid. A song opens in Song when its Timeline has clips and in Pattern when it has none, and a new blank song opens in Pattern. A Timeline with only automation counts as empty. **Recover last session** keeps what was chosen. Opening a panel or picking a pattern never changes this choice. Clicking the Timeline ruler does: it plays the song from there. If the Timeline is empty in Song mode, the app says so and offers **Switch to Pattern**.
 4. Click the project name in the header, name the song and use **Save in browser**. Press **Ctrl+S** or **Cmd+S** for subsequent browser saves. **Save as new** creates another entry. Use **Save to file** for a file you can keep or send.
 5. Save the songs you care about as files before clearing browser data, moving computers or changing how you launch the app. A library backup keeps all your sounds, also those no song uses.
 
@@ -58,7 +58,7 @@ Without AudioWorklet, the studio processors pass dry audio and retain their sett
 | Browser · F8 | Open **… → Plugins** for the read-only list of plugin IDs, versions, kinds and availability. Preview drum sounds, import audio, search and star samples. Drag a sample onto the Beat Grid, an existing sampler or a Timeline lane. |
 | Beat Grid · F6 | Click or paint steps. Right-drag to erase. A box with bars instead of buttons means that the channel uses notes here: click it to open the Piano Roll. Use the graph for velocity, semitones and probability. Double-click an instrument name for settings. |
 | Piano Roll · F7 | Draw, Paint, resize or move notes. Double-click a note to edit it. Select a root, scale or chord. Change the lower lane between velocity and pan. Quantize, transpose or humanize a selection. |
-| Timeline · F5 | Paint the chosen pattern, drag its right edge to change its span, or use Split. Click or drag anywhere on the ruler to seek. Shift-drag at least a beat to define a loop region. Double-click a track name for its name, color and audio output. |
+| Timeline · F5 | With **Paint**, click empty space to place the chosen pattern, drag empty space to move the view, and Ctrl-drag to paint a row. The middle mouse button moves the view with every tool. Drag a clip to move it and its right edge to change its span, or use Split. Click or drag anywhere on the ruler to seek. Shift-drag at least a beat to define a loop region. Double-click a track name for its name, color and audio output. |
 | Mixer · F9 | Select a strip, route its output, adjust sends and load effects. Drag a populated slot to change effect order. |
 | Master | Watch the scope, spectrum, peak holds and clip indicator. Adjust the master level and pitch. The level is also a knob in the top bar. Master pitch affects instrument pitches, while Timeline audio uses its own speed. |
 | Keys · F4 | Select the receiving channel and velocity. Enable MIDI and choose a device. Arm recording with R, optionally enable a one-bar count-in and quantization, then play. |
@@ -95,7 +95,7 @@ Zoom out with **−** or Ctrl-wheel to see at least 16 bars even with a short pa
 **Loop region.** A plain click or drag on either part of the ruler only seeks. With an active region, seeking stays inside it. Shift-drag at least one beat with a snap setting that leaves a beat or more between the markers. Shorter gestures leave the region alone. Use the region buttons to mark selected clips or the song and toggle the stored span. When it controls Song playback, click **Loop region on ×** in the transport to return to the whole song. Loop stays on.
 - **Audio clips** reference library recordings. Their starts use song steps. Source offsets and lengths use seconds. See [clip tempo](#s8).
 
-The Timeline has 16 tracks. Overlapping clips sound together. The first audible pattern at the cursor drives Beat Grid display and recording. Put a pattern under the cursor to record into Song mode. The eight-bar starter arrangement uses three patterns at 122 BPM in 4/4.
+The Timeline has 16 tracks. Overlapping clips sound together. The first audible pattern at the cursor drives Beat Grid display and recording. When you change a step or note in Song mode, or pick a pattern, the Beat Grid and Piano Roll stay on that pattern until you press Play again. The app says so once. Put a pattern under the cursor to record into Song mode. The eight-bar starter arrangement uses three patterns at 122 BPM in 4/4.
 
 <a id="s5"></a>
 ## 5. Automation clips
@@ -252,7 +252,7 @@ An insert cannot listen to itself or to any insert that it feeds, directly or th
 
 Use an import’s **… → Rename** and **Details, licence and tags** to set name, author, source, licence, comma-separated tags and optional MIDI root (0–127). New samplers use that root or C5 (60). Choose **CC0**, **CC-BY** (credit the creator), **own** (your work) or **unknown** (unverified). Old banks and imports without credits default to unknown. Fields travel in the project reference and bank index. Editing credits updates the library and current project. Undo restores the project copy only. Duplicate audio keeps its existing library entry.
 
-**Royalty-free does not mean redistributable.** Only CC0 or generated sounds may be bundled. Check permissions before sharing. WAV, MIDI and song files review all referenced CC-BY and unknown items, including zones. Library backup checks the whole user collection. Downloading an original checks that sound. Read the names, authors, licences and sources, then **Continue** or **Cancel**. Browser saves and autosaves need no confirmation.
+**Royalty-free does not mean redistributable.** Only CC0 or generated sounds may be bundled. Check permissions before sharing. WAV, MIDI and song files review all referenced CC-BY and unknown items, including zones. For unknown sounds of your library Clankbox first asks **Did you make this sound yourself?** Yes sets the licence to **own**. No is remembered in this browser, and the sound stays in the review. Library backup checks the whole user collection. Downloading an original checks that sound. Read the names, authors, licences and sources, then **Continue** or **Cancel**. Browser saves and autosaves need no confirmation.
 
 **Starter sounds.** The 19 original **own / CC0** sounds generate locally at 24 kHz. There are two kicks, snares, hats, claps and noise risers apiece, three bass notes, three pads and three bowed string notes. No recordings are bundled. Generated sounds are read-only and regenerate from stable IDs, so the user bank omits them.
 
@@ -272,7 +272,7 @@ Use **Import**, the folder picker, a file drop, or the Browser microphone contro
 
 **Back up your library.** Use **Projects → Back up library** or the Browser menu's **Export library backup**. A `.clankerbank` bundles the library index, folder list and original files. Restore it from **Restore library backup**. The picker also accepts `.pulsebank`. A backup of the library does not contain any song. A song file saved with **Song only** does not contain your own sounds.
 
-The reminder appears for a nonempty library with no recorded backup, new sounds or changed credits since backup, or a backup at least 30 days old. The date is recorded when the browser confirms the file. Where it cannot, check that the file reached your disk and press **The file arrived** in the notice. Renaming an existing item also resets the addition date.
+The reminder appears for a nonempty library with no recorded backup, new sounds or changed credits since backup, or a backup at least 30 days old. **×** closes it until you add another sound or for seven days. The date is recorded when the browser confirms the file. Where it cannot, check that the file reached your disk and press **The file arrived** in the notice. Renaming an existing item also resets the addition date.
 
 <a id="s8"></a>
 ## 8. Audio clips and tempo
@@ -319,9 +319,9 @@ The right piece of a split stays linked to the left one. Its start is recalculat
 
 Alignment also removes invalid links, including a missing or non-audio predecessor, a sample or track mismatch, a self-reference or a cycle. Splitting a piece again reconnects its successor to the newly created piece.
 
-**Recovery.** When audio is active, the app checks for changes every 30 seconds. It also attempts a checkpoint when the page becomes hidden or receives `pagehide`. **Recover last session** opens the last successful recovery snapshot. Recovered work stays unsaved until you save it, unless its saved copy is identical. If a newer version was saved in the meantime, Save makes a separate project. The `sessions` store holds the newest checkpoint under `last`. Unsaved work it would replace moves to a key of its own and stays until that work is saved or discarded. A checkpoint of an untouched project never replaces unsaved work. A browser may interrupt writes on exit or suppress the unsaved-change prompt. Manual saves and file backups remain important. A recovery snapshot does not mark an edited project as manually saved.
+**Recovery.** When audio is active, the app checks for changes every 30 seconds. It also attempts a checkpoint when the page becomes hidden or receives `pagehide`. **Recover last session** opens the last successful recovery snapshot. The line beside it names the song and the time, and says whether that work was saved. Recovered work stays unsaved until you save it, unless its saved copy is identical. If a newer version was saved in the meantime, Save makes a separate project. The `sessions` store holds the newest checkpoint under `last`. Unsaved work it would replace moves to a key of its own and stays until that work is saved or discarded. A checkpoint of an untouched project never replaces unsaved work. A browser may interrupt writes on exit or suppress the unsaved-change prompt. Manual saves and file backups remain important. A recovery snapshot does not mark an edited project as manually saved.
 
-**Storage.** Projects shows the estimated usage and quota, persistence state and tab role. Use **Request persistence** to retry a denied request. Persistence can reduce eviction risk. It cannot prevent manual deletion. In browsers with Web Locks, the first tab holds the writer lock. Another tab can read and export but cannot update shared browser storage. Without that API there is no lock. Storage and autosave errors appear in the interface.
+**Storage.** Projects shows how much space your songs and sounds use and whether another tab is saving. Where the browser may delete them when the disk gets full, **Protect my songs** asks it for persistent storage. That can reduce eviction risk. It cannot prevent manual deletion. In browsers with Web Locks, the first tab holds the writer lock. Another tab can read and export but cannot update shared browser storage. Without that API there is no lock. Storage and autosave errors appear in the interface.
 
 ### Older versions
 
@@ -559,7 +559,7 @@ verify().catch(error => {
 |---|---|
 | No sound | Blank Project starts silent. Add a step in Pattern mode or place a clip in Song mode. Start audio, press Space, check the output device, Pattern/Song selection, loop region, master level, mute/solo and routing. Check that a pattern covers the playhead. |
 | Missing sounds | Use the same browser profile and address. Restore the library backup and reopen the song. For a lost reference, reimport the same bytes or replace the sampler source or audio clip. |
-| Storage full or denied | Use **Save to file** and back up the library first. Inspect the estimate under Projects. Free space or request persistence. If IndexedDB is unavailable, imported sounds may be temporary. |
+| Storage full or denied | Use **Save to file** and back up the library first. Inspect the estimate under Projects. Free space or use **Protect my songs**. If IndexedDB is unavailable, imported sounds may be temporary. |
 | Another tab owns storage | Export any changes you need, close the writer tab and reload the read-only tab. When upgrading, close older builds that might be holding the database open. |
 | Export fails or memory runs low | Try a smaller loop region, a shorter tail, fewer voices or fewer simultaneous effects. Allow the browser to release a cancelled job. The renderer checks the classic WAV size limit conservatively using six bytes per stereo frame. Available memory may be the lower limit. |
 | Glitches during playback | Reduce synth unison, polyphony or long reverbs. Keep the tab in the foreground. The engine limits simultaneous voices to 64 and the synth offers 2–24 voices or mono. Referenced sample buffers can exceed the 48 MiB inactive-cache eviction threshold. |

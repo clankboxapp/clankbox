@@ -41,6 +41,7 @@ import {songFileChecks} from './song-file.js';
 import {problemChecks} from './problems.js';
 import {releaseChecks} from './release.js';
 import {firstTimerChecks} from './first-timer.js';
+import {firstUpdateChecks} from './first-update.js';
 import {panelChecks} from './panels.js';
 import {themeChecks} from './themes.js';
 import {lastDetailChecks} from './last-details.js';
@@ -49,7 +50,7 @@ import {automationJumpChecks} from './automation-jumps.js';
 
 // New files of checks are added here and nowhere else.
 const suites=[usabilityChecks,oscillatorChecks,dynamicsChecks,effectChecks,readoutChecks,rawChecks,
- referenceChecks,hexaChecks,padChecks,protectChecks,trustChecks,repeatChecks,cleanupChecks,reviewChecks,smallFixChecks,songFileChecks,problemChecks,releaseChecks,firstTimerChecks,pluginChecks,stepsOrNotesChecks,smallThingsChecks,soundFixChecks,renameChecks,wrongSoundChecks,lostWorkChecks,silentRackChecks,songFormatChecks,beforeLockChecks,lookChecks,windowChecks,readyToLockChecks,sameStartChecks,readyToTestChecks,panelChecks,themeChecks,lastDetailChecks,smoothChecks,automationJumpChecks,firstSongChecks,songChecks];
+ referenceChecks,hexaChecks,padChecks,protectChecks,trustChecks,repeatChecks,cleanupChecks,reviewChecks,smallFixChecks,songFileChecks,problemChecks,releaseChecks,firstTimerChecks,firstUpdateChecks,pluginChecks,stepsOrNotesChecks,smallThingsChecks,soundFixChecks,renameChecks,wrongSoundChecks,lostWorkChecks,silentRackChecks,songFormatChecks,beforeLockChecks,lookChecks,windowChecks,readyToLockChecks,sameStartChecks,readyToTestChecks,panelChecks,themeChecks,lastDetailChecks,smoothChecks,automationJumpChecks,firstSongChecks,songChecks];
 testHost.seed=seedTestStorage;
 testHost.worklet=source=>brokenTwins+source+captureSource;
 runTestMode(suites);

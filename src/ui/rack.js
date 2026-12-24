@@ -11,8 +11,8 @@ import {showPicker} from './browser.js';
 import {releaseInputs} from './live.js';
 import {$,btn,canvas2d,el,options,paths,pct,semis,toast,toggle,tint} from './dom.js';
 import {drawRoll,openRoll,patternHere,seekRoll,syncEditors} from './piano-roll.js';
-import {activeColumn,current,displayed,graphVisible,selected,setActiveColumn,setActivePattern,
- setDisplayed,setSelected,showPane,views,zoom} from './dock.js';
+import {activeColumn,current,displayed,graphVisible,held,selected,setActiveColumn,setActivePattern,
+ setDisplayed,setHeld,setSelected,showPane,views,zoom} from './dock.js';
 import {layoutPlaylist} from './playlist.js';
 import {askName,confirmAction,drag,parameter,popup} from './controls.js';
 import {channelKnob,settings} from './instrument.js';
@@ -24,6 +24,17 @@ import {channelState,inside,usesNotes} from '../core/steps-or-notes.js';
 import {clearViews,drawView,drawViews,forgetView,laneRows,noteView,stepWidth} from './note-box.js';
 import {USES_NOTES,convertNotes,convertSteps,count,gateSteps} from './steps-or-notes.js';
 import {practice,recordStep} from './live.js';
+import {syncDirty} from './projects.js';
+
+// While a song plays, the pattern on the screen follows it. Whoever edits or picks one
+// stays with it until Play, or the next click would land in another pattern.
+export function hold(id){
+ if(Project.mode!=='song'||engine.state==='stopped')return;
+ if(Project.pattern!==id){Project.pattern=id;syncDirty();}
+ if(held)return;
+ setHeld(true);toast('“'+patternById(id).name+'” stays open here until you press Play again.');
+}
+export function stayOn(id=displayed){hold(id);if(held&&displayed!==id)showPattern(id);}
 
 function selectChannel(c){
  if(selected===c.id)return;
@@ -93,8 +104,8 @@ function context(c,e){
 // What this channel can become in the shown pattern.
 function conversions(c){
  const p=patternById(displayed),state=channelState(p,c.id);
- return [...(['steps','both'].includes(state)?[['Convert steps to notes',()=>convertSteps(c,p)]]:[]),
-  ...(['notes','both'].includes(state)?[['Convert notes to steps',()=>convertNotes(c,p)]]:[])];
+ return [...(['steps','both'].includes(state)?[['Convert steps to notes',()=>{stayOn(p.id);convertSteps(c,p);}]]:[]),
+  ...(['notes','both'].includes(state)?[['Convert notes to steps',()=>{stayOn(p.id);convertNotes(c,p);}]]:[])];
 }
 const panText=v=>v===0?'Center':Math.round(Math.abs(v)*100)+'% '+(v<0?'L':'R');
 function audition(c){
@@ -115,7 +126,7 @@ function audition(c){
 function fillTools(){
  const c=current(),p=patternById(displayed);
  function edit(fn,adds=true){
-  if(adds&&!gateSteps(c,p))return;
+  stayOn(p.id);if(adds&&!gateSteps(c,p))return;
   engine.change(()=>{const track=p.tracks[c.id];for(let i=0;i<p.length;i++)fn(track[i],i);});
   renderRack();commitEdit('Edit steps');
  }
@@ -127,7 +138,14 @@ function fillTools(){
 function gridSize(){
  const n=patternById(displayed).length;
  $('grid').style.setProperty('--n',n);$('grid').classList.toggle('long',n>32);
- $('grid').style.setProperty('--gridWidth',Math.round(n*sizes.stepLeast*zoom)+'px');
+ $('grid').style.setProperty('--gridWidth',Math.round(n*(zoom===1&&n===64?sizes.stepFit:sizes.stepLeast)*zoom)+'px');
+}
+// Whether the steps are wider than the panel, and whether some are hidden at the right.
+function showMore(){
+ const box=$('rackScroller'),wide=box.classList.contains('wide'),room=box.clientWidth+(wide?sizes.moreSteps:0);
+ const needs=parseFloat(getComputedStyle($('grid')).minWidth)>room+.5;
+ if(needs!==wide)box.classList.toggle('wide',needs);
+ box.classList.toggle('more',needs&&box.scrollLeft+box.clientWidth<box.scrollWidth-12);
 }
 // A row of empty steps, kept to be copied.
 let blankRow=el('div');
@@ -206,7 +224,7 @@ function updateStep(c,i){
  b.setAttribute('aria-label',b.title);
 }
 function paint(c,i,value,individual=true){
- selectChannel(c);
+ stayOn();selectChannel(c);
  if(value&&!gateSteps(c,patternById(displayed)))return;
  engine.change(()=>patternById(displayed).tracks[c.id][i].on=value);
  updateStep(c,i);drawGraph();drawRoll();
@@ -296,7 +314,7 @@ function reflectSteps(c=current()){
  drawGraph();
 }
 function renderRack(patternId){
- const playingFrame=engine.playing&&Project.mode==='song'?engine.frame(engine.at(engine.ctx.currentTime)):null;
+ const playingFrame=engine.playing&&Project.mode==='song'&&!held?engine.frame(engine.at(engine.ctx.currentTime)):null;
  const p=patternById(patternId)||playingFrame?.pattern||selectedPattern();
  waiting=[];setDisplayed(p.id);setActiveColumn(-1);setActivePattern(null);
  listPatterns();
@@ -341,7 +359,7 @@ function renderRack(patternId){
   left.append(channel);
   row.append(left,el('div','lane'));$('rows').append(row);fillLane(c,p,laneKind(p,c));
  });
- fitLanes();updateMute();drawGraph();syncEditors();
+ fitLanes();showMore();updateMute();drawGraph();syncEditors();
 }
 const graphParams={
  velocity:{min:0,max:1,reset:.85,label:'Velocity',format:pct},
@@ -392,8 +410,10 @@ function drawGraph(){
 function installRack(){
  installLevels();
  $('graph').repaint=drawGraph;
- new ResizeObserver(()=>{drawViews();moveHeads();}).observe($('marks'));
- new ResizeObserver(()=>{fitLanes();drawViews();}).observe($('rackScroller'));
+ // The border changes the size again, so it waits for the next picture.
+ const more=()=>requestAnimationFrame(showMore);
+ new ResizeObserver(()=>{more();drawViews();moveHeads();}).observe($('marks'));
+ new ResizeObserver(()=>{more();fitLanes();drawViews();}).observe($('rackScroller'));
  $('add').onclick=()=>pluginPicker('Add Channel',instrumentRegistry,type=>{
   const d=instrumentRegistry[type];
   if(d.add){d.add();return;}
@@ -408,6 +428,7 @@ function installRack(){
    if(p.length===n)return;
    const resize=()=>{
     if(!Project.patterns.includes(p))return;
+    stayOn(p.id);
     engine.change(()=>{
      for(const track of Object.values(p.tracks)){
       while(track.length<n)track.push(newStep());
@@ -424,11 +445,11 @@ function installRack(){
   $('lengths').append(b);
  }
  $('laneMode').onchange=drawGraph;
- $('rackScroller').onscroll=drawGraph;
+ $('rackScroller').onscroll=()=>{showMore();drawGraph();};
  $('resetGraph').onclick=()=>{
   const p=patternById(displayed),key=$('laneMode').value,c=current();
   if(usesNotes(p,c)){toast(USES_NOTES);return;}
-  engine.change(()=>{for(let i=0;i<p.length;i++)p.tracks[c.id][i][key]=graphParams[key].reset;});
+  stayOn();engine.change(()=>{for(let i=0;i<p.length;i++)p.tracks[c.id][i][key]=graphParams[key].reset;});
   commitEdit('Reset step '+graphParams[key].label);
   for(let i=0;i<p.length;i++)updateStep(c,i);
   drawGraph();
@@ -441,7 +462,7 @@ function installRack(){
   const key=$('laneMode').value,config=graphParams[key],cell=p.tracks[c.id][i];
   return {...config,identity:cell,step:key==='pitch'?1:.01,label:'Step '+(i+1)+' · '+config.label,
    get:()=>cell[key],update:value=>{
-    engine.change(()=>cell[key]=value);updateStep(c,i);drawGraph();
+    stayOn(p.id);engine.change(()=>cell[key]=value);updateStep(c,i);drawGraph();
    }};
  };
  $('graph').onpointerdown=e=>{
@@ -465,7 +486,7 @@ function installRack(){
    });
    prev={i,v};$('value').textContent='Step '+(i+1)+' · '+config.format(step[key]);drawGraph();drawRoll();
   }
-  e.preventDefault();edit(e);drag(e,edit,()=>$('value').textContent='Drag to edit','Edit step '+config.label);
+  e.preventDefault();stayOn();edit(e);drag(e,edit,()=>$('value').textContent='Drag to edit','Edit step '+config.label);
  };
 }
 

@@ -49,7 +49,9 @@ export function audit(root,{skip='',geometry=true,fit=1,count}={}){
    const x=r.left+r.width*fx,y=r.top+r.height*fy,hit=doc.elementFromPoint(x,y);
    if(!hit||n.contains(hit)||hit.contains(n)||hit.closest('label')?.contains(n)||hit.closest('.left,#ruler,.fxSearch,.resize,.black')||!root.contains(hit))continue;
    let seen=true;
-   for(let p=n;p&&seen;p=p.parentElement){const s=css(p);if(open(s))continue;const c=p.getBoundingClientRect();seen=x>c.left&&x<c.right&&y>c.top&&y<c.bottom;}
+   for(let p=n;p&&seen;p=p.parentElement){const s=css(p);if(open(s))continue;const c=p.getBoundingClientRect(),line=side=>p===n?0:parseFloat(s['border'+side+'Width']);
+    // The browser cuts at the inside of the border, and the shade beside the steps is one.
+    seen=x>c.left+line('Left')&&x<c.right-line('Right')&&y>c.top+line('Top')&&y<c.bottom-line('Bottom');}
    if(seen)return hit;
   }
   return null;

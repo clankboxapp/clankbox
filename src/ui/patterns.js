@@ -2,10 +2,10 @@ import {Project,makePattern,newId,patternById,patternClip} from '../core/project
 import {pad} from '../core/math.js';
 import {engine} from '../engine/audio-engine.js';
 import {commitEdit} from './history.js';
-import {paintTransport,setMode} from './transport.js';
-import {$,btn,el,options,toast} from './dom.js';
+import {paintTransport} from './transport.js';
+import {$,btn,el,options} from './dom.js';
 import {syncDirty} from './projects.js';
-import {renderRack,showPattern} from './rack.js';
+import {hold,renderRack,showPattern} from './rack.js';
 import {arrangement,layoutPlaylist} from './playlist.js';
 import {actionButton,askName,confirmAction,field,modal,popup} from './controls.js';
 import {displayed} from './dock.js';
@@ -13,10 +13,7 @@ import {displayed} from './dock.js';
 function pickPattern(id){
  const song=Project.mode==='song';
  engine.change(()=>{Project.pattern=id;},!song);syncDirty();
- const shown=song&&engine.playing?engine.frame(engine.at(engine.ctx.currentTime))?.pattern.id??id:id;
- paintTransport();if(patternById(displayed)&&shown!==displayed)showPattern(shown);else renderRack();
- // A song that plays or pauses shows the pattern at the playhead.
- if(song&&engine.state!=='stopped')toast('The song decides which pattern you see.',['Switch to Pattern',()=>setMode('pat')]);
+ hold(id);paintTransport();if(patternById(displayed)&&id!==displayed)showPattern(id);else renderRack();
 }
 function patternTools(inPlaylist=false){
  const p=patternById(inPlaylist?arrangement.pattern:displayed);

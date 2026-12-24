@@ -1,7 +1,7 @@
 import * as limits from '../core/limits.js';
 import {databaseName,testHost,testMode} from '../environment.js';
 import {yieldUI} from '../engine/export.js';
-import {STORAGE_GONE,buildBank,library,sizeLabel} from '../storage/library.js';
+import {STORAGE_GONE,buildBank,credited,library,sizeLabel} from '../storage/library.js';
 import {$,btn,el,toast} from './dom.js';
 import {download,friendly,importing,renderLibrary,safe,setDatabaseReady,writeFile} from './browser.js';
 import {saveFailed} from '../core/journal.js';
@@ -13,7 +13,9 @@ import {catchUp,saveToFile,sessionName} from './projects.js';
 // Device settings live in IndexedDB. Lock handles, progress and the dirty
 // baseline are session-only and never serialized into a song.
 const storageState={blocked:false,free:false,taking:false,lock:'unavailable',release:null,persistent:'unknown',usage:null,quota:null,
- lastBackup:0,addedAt:0,error:'',requested:false,backupRequested:0};
+ lastBackup:0,addedAt:0,error:'',requested:false,backupRequested:0,
+ // When the backup notice was closed, and the sounds that somebody else made.
+ closedAt:0,notMine:new Set()};
 function storageFailure(action,error){
  saveFailed(action,error);
  storageState.error=action+' failed · '+friendly(error);
@@ -23,6 +25,11 @@ function backupDue(now=Date.now()){
  return library.index.size>0&&(!storageState.lastBackup||storageState.addedAt>storageState.lastBackup||
   now-storageState.lastBackup>=limits.BACKUP_INTERVAL);
 }
+// Closed by hand. It comes back with the next new sound, or after a week.
+const resting=(now=Date.now())=>storageState.closedAt>0&&now-storageState.closedAt<limits.NOTICE_REST&&
+ [...library.index.values()].every(item=>item.date<=storageState.closedAt);
+const DUE='Library backup due · New sounds or 30 days since backup. Use Browser → Library menu → Export library.';
+const keep=(key,value)=>library.db&&!storageState.blocked?library.write(['settings'],s=>s('settings').put(value,key)).catch(e=>storageFailure('Settings',e)):null;
 const OTHER_TAB='This song is open in another tab, so this tab can’t save in the browser. Use Save to file to keep changes made here.';
 const TAB_CLOSED='The other tab is closed, so this tab can save in the browser.';
 // This tab holds the lock already, but first reads what the other one stored.
@@ -38,7 +45,7 @@ async function savingBlocked(){
 function updateStorageNotice(){
  const notice=$('storageNotice');
  const message=storageState.taking?TAKING:storageState.blocked?storageState.free?TAB_CLOSED:OTHER_TAB:
-  storageState.error||library.warning||(storageState.backupRequested>storageState.lastBackup&&storageState.backupRequested>=storageState.addedAt?requested:backupDue()?'Library backup due · New sounds or 30 days since backup. Use Browser → Library menu → Export library.':'');
+  storageState.error||library.warning||(storageState.backupRequested>storageState.lastBackup&&storageState.backupRequested>=storageState.addedAt?requested:backupDue()&&!resting()?DUE:'');
  // The same message again must not take the focus from its button.
  if(message&&!notice.hidden&&notice.firstChild?.textContent===message)return;
  notice.hidden=!message;notice.textContent=message;
@@ -47,6 +54,7 @@ function updateStorageNotice(){
  if(message===requested)notice.append(' ',btn('The file arrived','Record this library backup',safe(async()=>{
   await recordBackup(storageState.backupRequested);toast('Library backup recorded');
  })));
+ if(message===DUE)notice.append(el('span','grow'),btn('','Close this notice. It comes back when you add sounds, or in a week',()=>{storageState.closedAt=Date.now();keep('noticeClosed',storageState.closedAt);updateStorageNotice();},'icon','close'));
  $('storageWake').textContent=storageState.blocked||storageState.error||library.warning?message:'';
  $('storageWake').hidden=!$('storageWake').textContent;
 }
@@ -115,24 +123,53 @@ async function noteLibraryChange(){
  catch(e){storageFailure('Library reminder',e);}
  updateStorageNotice();
 }
+const soundKey=item=>item.hash??item.id;
+// Only the person at the screen knows whether a sound is their own, so it is asked once.
 function reviewBefore(items,proceed){
- const flagged=reviewItems(items);
+ const flagged=reviewItems(items.map(credited));
  if(!flagged.length)return proceed();
- const dialog=el('dialog'),list=el('ul'),buttons=el('div','flex');
- dialog.id='licenceReview';dialog.setAttribute('aria-label','Review sample licences');
+ const open=flagged.filter(item=>item.licence==='unknown'&&library.item(item.id)&&!storageState.notMine.has(soundKey(item)));
+ const dialog=el('dialog'),several=open.length>1,buttons=el('div','flex');
+ const cancel=btn('Cancel','Go back without writing a file',()=>dialog.close());
+ dialog.id='licenceReview';
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ dialog.addEventListener('keydown',event=>event.stopPropagation());
+ // What was answered is not asked again. The rest gets the full notice.
+ const answer=mine=>{
+  for(const item of open)if(!mine.includes(item))storageState.notMine.add(soundKey(item));
+  if(mine.length<open.length)keep('notMine',[...storageState.notMine]);
+  if(mine.length){library.own(mine.map(item=>item.id)).catch(e=>storageFailure('Settings',e));renderLibrary();}
+  const rest=flagged.filter(item=>!mine.includes(item));
+  if(rest.length)creditNotice(dialog,rest,cancel,proceed);else{dialog.close();proceed();}
+ };
+ document.body.append(dialog);
+ if(!open.length)creditNotice(dialog,flagged,cancel,proceed);
+ else{
+  const title=several?'Did you make these sounds yourself?':'Did you make this sound yourself?',list=el('ul');
+  for(const item of open)list.append(el('li','',item.name));
+  const some=()=>{
+   const boxes=open.map(item=>{const box=el('input');box.type='checkbox';return [item,box];});
+   list.replaceChildren(...boxes.map(([item,box])=>{const line=el('li'),row=el('label','switch');row.append(box,item.name);line.append(row);return line;}));hint.textContent='Click the sounds you made yourself.';
+   buttons.replaceChildren(cancel,btn('Continue','Keep these answers and continue',()=>answer(boxes.filter(([,box])=>box.checked).map(([item])=>item)),'primary'));boxes[0][1].focus();
+  };
+  const hint=el('p','infoLine','Recorded, sung, played or built by you counts. Clankbox remembers your answer.');
+  buttons.append(cancel,several?btn('Not all of them','Choose which ones are yours',some):btn('No','Somebody else made it',()=>answer([])),
+   btn(several?'Yes, all of them':'Yes, I made it','Use it as your own work',()=>answer(open),'primary'));
+  dialog.setAttribute('aria-label',title);dialog.append(el('h3','',title),hint,list,buttons);
+ }
+ dialog.showModal();cancel.focus();
+}
+function creditNotice(dialog,flagged,cancel,proceed){
+ const list=el('ul'),buttons=el('div','flex');dialog.setAttribute('aria-label','Review sample licences');
  for(const item of flagged){
   list.append(el('li','',[item.licence,item.name,item.author||'Unknown author',item.source||'Unknown source'].join(' · ')));
  }
- const cancel=btn('Cancel','Go back without writing a file',()=>dialog.close());
  const confirm=btn('Continue','Confirm licence review and continue',()=>{
   dialog.close();proceed();
  },'primary');
  buttons.append(cancel,confirm);
- dialog.append(el('h3','','Review sample licences'),el('p','infoLine',
-  'Credit CC-BY authors and check permissions for unknown licences before sharing. Continue with this download?'),list,buttons);
- dialog.addEventListener('close',()=>dialog.remove(),{once:true});
- dialog.addEventListener('keydown',event=>event.stopPropagation());
- document.body.append(dialog);dialog.showModal();cancel.focus();
+ dialog.replaceChildren(el('h3','','Review sample licences'),el('p','infoLine',
+  'Credit CC-BY authors and check permissions for unknown licences before sharing. Continue with this download?'),list,buttons);cancel.focus();
 }
 const shareBank=safe(async()=>{
  await libraryReady;
@@ -158,19 +195,25 @@ function storagePanel(box){
  const info=el('p','infoLine'),actions=el('div','menuActions');
  const refresh=async()=>{
   await storageInfo();
-  const {usage,quota,persistent,lock}=storageState;
-  info.textContent='Browser storage · '+(usage===null?'Estimate unavailable':sizeLabel(usage)+' used of '+sizeLabel(quota))+
-   ' · Persistence '+persistent+' · Tab '+lock+(persistent==='denied'?' · Keep file backups.':'');
+  const {usage,quota,persistent,blocked}=storageState,safe=persistent==='granted';
+  info.textContent=(blocked?'This song is open in another tab, and only that tab can save in the browser. ':'')+'Your songs and sounds are kept in this browser, on this computer. '+
+   (safe?'The browser keeps them until you delete them or its site data.':'If the disk gets full, the browser may delete them. Save the songs you care about to a file.')+
+   (usage===null||!quota?'':' They use '+sizeLabel(usage)+' of the '+sizeLabel(quota)+' the browser allows.');
+  protect.hidden=safe;
  };
- actions.append(btn('Request persistence','Ask the browser to protect stored data from eviction',async()=>{await requestPersistence();await refresh();}),
+ const protect=btn('Protect my songs','Ask the browser not to delete your songs and sounds when the disk gets full',async()=>{
+  const said=await requestPersistence();await refresh();
+  toast(said==='granted'?'The browser now keeps your songs and sounds.':'The browser said no. Save the songs you care about to a file.');
+ });
+ actions.append(protect,
   btn('Report a problem','Save a report about what went wrong',showReport),
   btn('Back up library','Download a .clankerbank file',shareBank));
  box.append(info,actions);refresh();
 }
 let libraryReady;
 async function readSettings(){
- const [backup,added]=await Promise.all(['lastBackup','addedAt'].map(k=>library.read('settings',k)));
- storageState.lastBackup=backup||0;storageState.addedAt=added||0;
+ const [backup,added,closed,others]=await Promise.all(['lastBackup','addedAt','noticeClosed','notMine'].map(k=>library.read('settings',k)));
+ storageState.lastBackup=backup||0;storageState.addedAt=added||0;storageState.closedAt=closed||0;storageState.notMine=new Set(Array.isArray(others)?others:[]);
 }
 
 function installStorage(){

@@ -12,6 +12,7 @@ import {showFirstSong} from './ui/example-songs.js';
 import {animate} from './ui/playhead.js';
 import {bindHistoryButtons,commitEdit,installHistory} from './ui/history.js';
 import {bindBuiltins} from './plugins.js';
+import {Project,opensIn} from './core/project.js';
 import {connectAudioEngine,createEngine} from './engine/audio-engine.js';
 import {installControls,installModal} from './ui/controls.js';
 import {installPatterns} from './ui/patterns.js';
@@ -47,6 +48,7 @@ installDom();installModal();readTheme();
 // Canvases that were drawn before the fonts were ready are drawn again.
 document.fonts.ready.then(()=>{drawGraph();drawRoll();drawPlaylist();});
 bindBuiltins({basicEditor,sampleEditor,showPicker,synthEditor,oscillatorEditor,hexaEditor,padEditor,addPads,eqPanel});
+if(!testMode)Project.mode=opensIn(Project);
 createEngine();
 mark('Engine created');
 installTransport();

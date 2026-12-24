@@ -1,20 +1,20 @@
 import * as limits from '../core/limits.js';
 import {debugScore,testMode} from '../environment.js';
-import {Project,createProject,performanceSettings,relinkSounds,reserveId,sampleRefs,soundSlots,startupChannel,
+import {Project,createProject,opensIn,performanceSettings,relinkSounds,reserveId,sampleRefs,soundSlots,startupChannel,
  stateMark as markOf,toDocument} from '../core/project.js';
 import {missingPlugins,plugins} from '../core/registry.js';
-import {itemId,library,projectSamples,sizeLabel} from '../storage/library.js';
+import {credited,itemId,library,projectSamples,sizeLabel} from '../storage/library.js';
 import {acquireStorage,libraryReady,noteLibraryChange,reviewBefore,savingBlocked,storageFailure,storagePanel,storageState,
  updateStorageNotice} from './storage.js';
 import {AudioEngine,disposeGraph,engine,setEngine} from '../engine/audio-engine.js';
 import {alignSplits,timeline} from '../core/clips.js';
-import {paintTransport,startAudio} from './transport.js';
+import {paintTransport,setOpenedLevel,startAudio} from './transport.js';
 import {$,btn,el,toast} from './dom.js';
 import {musicalSnapshot,recordEdit} from '../core/history.js';
 import {historyButtons,historyQueue,setLastMusic,waitingForSamples} from './history.js';
 import {mixView,renderMixer} from './mixer.js';
 import {playbackIssues,syncMasterDisplay} from './status.js';
-import {dock,setDisplayed,setSelected,showPane} from './dock.js';
+import {dock,setDisplayed,setHeld,setSelected,showPane} from './dock.js';
 import {roll,timeScroll} from './piano-roll.js';
 import {renderRack} from './rack.js';
 import {arrangement,layoutPlaylist,plX,plY} from './playlist.js';
@@ -176,7 +176,10 @@ const sorted=v=>Array.isArray(v)?v.map(sorted):v&&typeof v==='object'?
 function sameDocument(a,b){
  const text=doc=>{
   // Which build saved it and the choices of the screen do not make another song.
-  const {madeBy,savedBy,...rest}=validateDocument(structuredClone(doc),[],[]);for(const key of screenFields)delete rest.project[key];
+  // Opening a song chooses Pattern or Song, so that does not either.
+  const {madeBy,savedBy,...rest}=validateDocument(structuredClone(doc),[],[]);for(const key of [...screenFields,'mode'])delete rest.project[key];
+  // Nor does the answer to who made a sound.
+  if(rest.samples)rest.samples=rest.samples.map(credited);
   return JSON.stringify(sorted(rest));
  };
  try{return text(a)===text(b);}catch{return false;}
@@ -244,6 +247,11 @@ async function autosave(force=false,again=false){
 function checkpoint(){
  if(!testMode&&!projectBusy&&$('overlay').hidden)return autosave(true);
 }
+// What Recover last session brings back, and from when. A copy of saved work says so.
+const recoveryNote=({updated,state,doc})=>{
+ const from='“'+doc.name+'”, from '+new Date(updated).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
+ return state==='saved'?'Opens '+from+'. It was saved.':state==='discarded'?'Brings back changes you chose not to save: '+from+'.':'Brings back work that was not saved: '+from+'.';
+};
 // What the page remembers about the song before it, after `Project` holds another one.
 function adoptSong(doc,key){
  act('Song opened');
@@ -254,6 +262,7 @@ function adoptSong(doc,key){
  })(doc.project);
  projectKey=key;matchedAt=Date.now();sessionName=doc.name;showProjectName();
  setSelected(startupChannel());
+ setHeld(false);setOpenedLevel(Project.master.volume);
  setDisplayed(Project.pattern);roll.selection.clear();roll.focus=null;roll.clipboard=[];roll.caret=0;timeScroll.scrollLeft=0;
  arrangement.selected.clear();arrangement.clipboard=[];arrangement.pattern=Project.pattern;
  arrangement.caret=0;arrangement.track=0;arrangement.fit=true;plX.scrollLeft=0;plY.scrollTop=0;
@@ -269,13 +278,15 @@ function drawSong(){
 // Shows a built-in song behind the welcome screen, before there is any sound.
 // Start opens the same song with `loadDocument`.
 export function showSong(documentData){
- const doc=validateDocument(documentData);
+ const doc=validateDocument(documentData);doc.project.mode=opensIn(doc.project);
  for(const prop of Object.keys(Project))if(Object.hasOwn(doc.project,prop)&&prop!=='performance')Project[prop]=doc.project[prop];
  engine.invalidateScore();engine.refreshFrames();adoptSong(doc,null);drawSong();markClean();
 }
-async function loadDocument(documentData,key=null,recovery=null){
+// `opened` by someone, and not put back: then the Timeline decides between Pattern and Song.
+async function loadDocument(documentData,key=null,recovery=null,opened=false){
  requireProjectIdle();
  const dropped=[],repaired=[],doc=validateDocument(structuredClone(documentData),dropped,repaired),next=doc.project,info=fileInfo(doc),strange=unknownFields(doc);
+ if(opened&&!recovery)next.mode=opensIn(next);
  projectBusy=true;
  try{
   flushWheel();await libraryReady;
@@ -425,7 +436,7 @@ function openRequested(target,key=null,recovery=null,sounds=[]){
    const doc=fresh?target():save&&key===projectKey&&!recovery?projectDocument():target;
    // The sounds of a song file come first. If the song then fails, they go again.
    const undo=await addSounds(sounds);
-   try{await loadDocument(doc,key,recovery);}catch(error){await undo();throw error;}
+   try{await loadDocument(doc,key,recovery,true);}catch(error){await undo();throw error;}
    if(undo.count){renderLibrary();await noteLibraryChange();}
    if(discard)await discardWork(leaving);
    if(fresh){
@@ -519,7 +530,10 @@ async function listProjects(box,list,openOnly){
   row.append(details,btn('Open','Open '+r.doc.name,openOr(row,r,()=>openRequested(r.doc,key),...remove)),...remove);
   list.append(row);
  }
- if(listable(recent))list.append(btn('Recover last session','Autosaved '+new Date(recent.updated).toLocaleString(),safe(()=>openRecovery(recent))));
+ if(listable(recent)){
+  const row=el('div','recoverRow'),details=el('div','grow');details.append(el('small','',recoveryNote(recent)));
+  row.append(details,btn('Recover last session',recoveryNote(recent),safe(()=>openRecovery(recent))));list.append(row);
+ }
  // A damaged one is listed too, wherever it lies.
  const kept=sessions.filter(([key,r])=>key==='last'?!listable(r):!listable(r)||r.id!==recent?.id).sort(newest);
  if(!kept.length)return;
@@ -574,8 +588,7 @@ function installProjects(){
   // The list under Projects names a damaged one.
   if(!listable(recent)){toast('The last session is damaged. Projects shows it and can save its raw data.');return;}
   const button=$('recover');
-  button.hidden=false;button.textContent='Recover last session · '+recent.doc.name;
-  button.title='Autosaved '+new Date(recent.updated).toLocaleString();
+  button.hidden=$('recoverNote').hidden=false;button.title=$('recoverNote').textContent=recoveryNote(recent);
   button.onclick=safe(async e=>{
    e.stopPropagation();await startAudio(false,true);
    const record=await library.read('sessions','last');

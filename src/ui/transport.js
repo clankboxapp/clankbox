@@ -4,7 +4,7 @@ import {syncMasterDisplay} from './status.js';
 import {mark,startupReport} from '../startup.js';
 import {clamp,range} from '../core/math.js';
 import {act} from '../core/journal.js';
-import {Project,selectedPattern} from '../core/project.js';
+import {Project,opensIn,selectedPattern} from '../core/project.js';
 import {requestPersistence,storageState} from './storage.js';
 import {engine} from '../engine/audio-engine.js';
 import {commitEdit} from './history.js';
@@ -20,6 +20,7 @@ import {stripTarget} from '../core/automation.js';
 import {songField} from './typing.js';
 import {openFirstSong,tellSaved} from './example-songs.js';
 import {note} from './problems.js';
+import {setHeld} from './dock.js';
 
 function showWake(msg,failed=false){
  $('startReport').hidden=!failed;
@@ -46,7 +47,7 @@ async function startAudio(play=false,recovering=false){
   syncMasterDisplay();
   if(debugScore)console.info('Clankbox startup, ms',startupReport());
   if(debugScore&&engine.workletError)console.warn('Clankbox worklets unavailable',engine.workletError);
-  if(play)startPlaying();
+  if(play){setHeld(false);startPlaying();}
  }catch(err){
   showWake('Could not start audio. Check the output device and browser sound permission. '+err.message,true);note(err);
  }finally{unlocking=false;}
@@ -60,6 +61,10 @@ function setTempo(value,record=true){
 }
 let taps=[];
 let masterFader,masterKnob,heard='stopped';
+// Where a double-click takes the Master. Nothing about it is saved.
+let openedLevel=limits.MASTER_LEVEL;
+const levelAtOpening=()=>openedLevel;
+function setOpenedLevel(value){openedLevel=value;}
 function paintTransport(){
  endTake();
  if(engine.state!==heard){heard=engine.state;act({playing:'Play',paused:'Pause',stopped:'Stop'}[heard]??'Transport',heard);}
@@ -84,7 +89,7 @@ function setMode(key){
  paintTransport();renderRack();tellEmptySong();
 }
 function tellEmptySong(){
- if(!engine.playing||Project.mode!=='song'||Project.playlist.clips.some(c=>c.type!=='automation'))return;
+ if(!engine.playing||Project.mode!=='song'||opensIn(Project)==='song')return;
  toast('The Timeline is empty. Switch to Pattern to hear '+selectedPattern().name,['Switch to Pattern',()=>setMode('pat')]);
 }
 // Space in the Timeline starts what the Pattern and Song switch says.
@@ -131,9 +136,9 @@ function installTransport(){
  };
  small('metroLevel',{label:'Metronome volume',caption:'Click',reset:.28,get:()=>Project.metroVolume,set:v=>{Project.metroVolume=v;engine.sync();}});
  small('previewBox',{label:'Preview volume',reset:.65,kind:'slider',get:()=>Project.preview,set:v=>{Project.preview=v;engine.sync();}});
- // One level with two controls here and a third in the Mixer. 0 dB is the level of a new song.
+ // One level with two controls here and a third in the Mixer.
  const master={label:'Master volume',target:stripTarget(0,'volume'),max:limits.CHANNEL_GAIN,step:.005,
-  reset:limits.MASTER_LEVEL,format:levelText,get:()=>Project.master.volume,set:v=>{
+  reset:levelAtOpening,format:levelText,get:()=>Project.master.volume,set:v=>{
    Project.master.volume=v;engine.sync();
    for(const control of [masterFader,masterKnob,$('mixStrip0')?.querySelector('.vertical')])control?.refresh();
   }};
@@ -159,5 +164,5 @@ function installTransport(){
  for(const key of ['pat','song'])$(key).onclick=()=>setMode(key);
 }
 
-export {audioStatus,installTransport,setMode,tellEmptySong,tellPatternOnly,masterFader,masterKnob,paintHint,paintTransport,setTempo,showWake,
+export {audioStatus,installTransport,levelAtOpening,setMode,setOpenedLevel,tellEmptySong,tellPatternOnly,masterFader,masterKnob,paintHint,paintTransport,setTempo,showWake,
  startAudio};

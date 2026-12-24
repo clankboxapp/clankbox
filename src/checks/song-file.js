@@ -156,7 +156,8 @@ export async function songFileChecks({test,assert,until,nap,loadDocument}){
    // The review of licences comes before this file too.
    first.click();const asked=await review();assert(asked.textContent.includes('Door slam')&&!made.length,'written before the review');
    button('Continue',asked).click();await until(()=>made.length,'the file');assert(made[0]==='My song.clankbox',made[0]);await until(()=>!savingProject,'the end of the first save');
-   await saveToFile('My song');$('content').querySelectorAll('.projectChoice')[1].click();button('Continue',await review()).click();
+   await saveToFile('My song');$('content').querySelectorAll('.projectChoice')[1].click();
+   button('Continue',await review()).click();
    await until(()=>made.length===2,'the JSON file');assert(made[1]==='My song.json',made[1]);
    await until(()=>!savingProject,'the end of the second save');await blank();const id=[...starter.keys()][0],p=createProject(true);p.channels.push(Object.assign(makeChannel('sampler'),samplerDefaults(library.item(id))));
    for(const q of p.patterns){q.tracks[p.channels.at(-1).id]=Array.from({length:q.length},()=>newStep());q.notes[p.channels.at(-1).id]=[];}

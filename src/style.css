@@ -107,7 +107,9 @@ output .valueEdit.invalid{border-color:var(--error);outline:1px solid var(--erro
 /* 1920 × 1080 at 125 %. The recording timer takes the room of these names again. */
 @media(min-width:1530px){.topbar:has(#micPanel[hidden]) .tabs .always{width:auto;padding:0 7px;font-size:inherit;gap:6px}}
 @media(min-width:1530px) and (max-width:1799px){#projectName{max-width:88px}}
-@media(min-width:1800px){.topbar:has(#micPanel[hidden]) .tabs button{width:auto;padding:0 10px;font-size:inherit;gap:6px}}
+@media(min-width:1800px){.topbar:has(#micPanel[hidden]) .tabs button{width:auto;padding:0 10px;font-size:inherit;gap:6px}.topbar:has(#micPanel[hidden]) .tabs kbd{display:inline;opacity:.65;font-weight:500}}
+/* The F keys fit there with a long name only when the rest gives a little. */
+@media(min-width:1800px) and (max-width:1919px){#projectName{max-width:88px}.topbar:has(#micPanel[hidden]) .tabs{gap:5px}.topbar:has(#micPanel[hidden]) .tabs button{padding:0 5px;gap:4px}}
 /* While recording, the timer takes the room of two labels. Nothing left of them moves. */
 @media(max-width:1500px){.topbar:has(#micPanel:not([hidden])) :is(#saveFile,#exportNow){width:var(--control);padding:0;font-size:0;gap:0}}
 #micPanel{gap:4px;padding:0 2px 0 8px;border:2px solid var(--text);border-radius:var(--corner-control);background:var(--error);color:var(--ink);font-weight:700}
@@ -217,6 +219,9 @@ output .valueEdit.invalid{border-color:var(--error);outline:1px solid var(--erro
 #lengths button{padding:0 7px}
 #songOrder:empty{display:none}
 #rackScroller{position:relative;flex:1;min-height:80px;overflow:auto;scroll-padding-left:var(--labels)}
+/* Steps that do not fit. The shade stands on a border beside them, never on a step. */
+#rackScroller.wide{border-right:var(--more-steps) solid transparent}
+#rackScroller.more{background:linear-gradient(90deg,transparent,var(--line)) right/var(--more-steps) 100% no-repeat border-box}
 #grid{width:100%;min-width:calc(var(--labels) + var(--gridWidth) + 11px)}
 /* Each row is drawn on its own, so that a change in one leaves the others as they are. */
 .row{position:relative;z-index:0;height:var(--row)}
@@ -229,7 +234,8 @@ output .valueEdit.invalid{border-color:var(--error);outline:1px solid var(--erro
 .steps>button{min-width:0;min-height:0;padding:0}
 .step:nth-child(4n+1){left:calc(1.5*var(--pull))}.step:nth-child(4n+2){left:calc(.5*var(--pull))}.step:nth-child(4n+3){left:calc(-.5*var(--pull))}.step:nth-child(4n){left:calc(-1.5*var(--pull))}
 .mark{position:relative;height:100%;border:0;border-radius:var(--corner-small);background:transparent;color:var(--quiet);font-size:var(--text-small)}
-.mark:nth-child(4n+1){padding-left:calc(3*var(--pull))!important}.mark:nth-child(4n){padding-right:calc(3*var(--pull))!important}
+/* The number stands over its box. A narrow one gives up that shift before two digits stick out. */
+.mark:nth-child(4n+1){padding-left:clamp(0px,100% - 14px,3*var(--pull))!important}.mark:nth-child(4n){padding-right:clamp(0px,100% - 14px,3*var(--pull))!important}
 .mark.beat{color:var(--text);font-weight:700}
 .mark.current{background:var(--text);color:var(--ink)}
 .lane{position:relative;flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:center}
@@ -524,6 +530,7 @@ label.switch:has(:focus-visible){outline:2px solid var(--text);outline-offset:2p
 #wake #start{min-height:52px;gap:9px;border-radius:var(--corner-panel);font-size:var(--text-large);font-weight:700}
 #start svg{width:23px;height:23px}
 #startMsg{max-width:300px;font-size:var(--text-plugin);text-align:center}
+#recoverNote{margin-top:-7px;color:var(--quiet);text-align:center;overflow-wrap:anywhere}
 #storageWake{padding:9px 12px;border-radius:var(--corner-segment);background:var(--warn);color:var(--ink);font-weight:600;overflow-wrap:anywhere}
 /* Menus and dialogs */
 #menu{position:fixed;z-index:14;min-width:190px;max-height:80vh;overflow:auto;padding:5px;border:1px solid var(--line);border-radius:var(--corner-menu);background:var(--night);color:var(--text)}
@@ -573,6 +580,8 @@ summary{cursor:pointer;font-weight:600}
 #dialog .fileRow{display:flex;align-items:center;gap:8px;padding:10px 2px;border-top:1px solid var(--soft)}
 .fileRow strong,.fileRow small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #dialog .fileRow .grow{min-width:0}
+#dialog .recoverRow{display:flex;align-items:center;gap:8px;padding:8px 2px}
+.recoverRow small{color:var(--quiet);overflow-wrap:anywhere}
 progress{appearance:none;width:100%;height:12px;margin:14px 0 6px;overflow:hidden;border:1px solid var(--line);border-radius:var(--corner-small);background:var(--night)}
 progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progress-value{background:var(--on)}progress::-moz-progress-bar{background:var(--on)}
 .menuActions{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}

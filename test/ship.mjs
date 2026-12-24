@@ -18,6 +18,7 @@ import {executable} from './browser.mjs';
 import {createProject,makeChannel,newStep,pianoNote,samplerDefaults,toDocument} from '../src/core/project.js';
 import {makeLayer,makePad} from '../src/core/pads.js';
 import {PADS} from '../src/core/limits.js';
+import {sizes} from '../src/theme.js';
 
 // Runs inside the page and touches only what a person could.
 export async function drive(job){
@@ -124,7 +125,7 @@ function carriedSong(){
 // `emptied` is a second place whose storage holds nothing. The browser then forgets the first one too.
 // Your first beat, step by step with the words of Help. Then a browser without a drawing function that Clankbox needs,
 // a processor that stops, and the report about both. No request leaves the page.
-async function beatAndReport(){
+async function beatAndReport({ruler,track}){
  const $=id=>document.getElementById(id),nap=ms=>new Promise(ok=>setTimeout(ok,ms));
  const until=async(test,label)=>{for(const end=performance.now()+20000;;await nap(20)){const value=await test();if(value)return value;if(performance.now()>end)throw Error('Timed out · '+label+' · '+$('toast').textContent);}};
  const seen=n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden',named=(text,box=document)=>[...box.querySelectorAll('button')].find(b=>seen(b)&&!b.disabled&&(b.querySelector('strong')?.textContent??b.textContent).trim()===text);
@@ -150,7 +151,7 @@ async function beatAndReport(){
  for(const i of [1,5,9,13])box('Kick',i);for(const i of [5,13])box('Clap',i);for(let i=1;i<16;i+=2)box('Closed Hat',i);
  document.body.dispatchEvent(new KeyboardEvent('keydown',{key:' ',code:'Space',bubbles:true,cancelable:true}));await until(()=>$('play').classList.contains('on'),'the beat');
  // Only a real mouse and real keys show what a click does to the number.
- const real=async(at,keys,dx=0,dy=0)=>{const r=at.getBoundingClientRect();window.realInput={x:r.left+r.width/2,y:r.top+r.height/2,dx,dy,keys};await until(()=>!window.realInput,'the real mouse');await nap(60);};
+ const real=async(at,keys,dx=0,dy=0,more={})=>{const r=at.getBoundingClientRect();window.realInput={x:r.left+r.width/2,y:r.top+r.height/2,dx,dy,keys,...more};await until(()=>!window.realInput,'the real mouse');await nap(60);};
  const tempo=$('tempo'),marked=()=>getSelection().toString();out.tempos=[];
  for(const text of ['100','140','100']){await real(tempo,text+'\n');out.tempos.push(tempo.value);}
  // A second click places the caret. A drag changes the number and leaves the box.
@@ -158,12 +159,34 @@ async function beatAndReport(){
  await real(tempo,'',0,-20);out.dragged=[Number(tempo.value)>100,document.activeElement===tempo].join();await real(tempo,'100\n');await press('Add Channel');await until(()=>$('dialog').open,'the choice');(await until(()=>$('dialog').querySelector('[data-plugin=fmDuo]'),'FM Duo')).click();await nap(200);if($('dialog').open)$('closeDialog').click();
  for(const i of [1,4,7])box('FM Duo',i);out.beat=['Kick','Clap','Closed Hat','FM Duo'].map(name=>row(name).querySelectorAll('.step.active').length).join();out.tempo=$('tempo').value;
  await press('Save in browser');await until(()=>/^Saved Untitled/.test($('toast').textContent),'the save');await press('Export');await until(()=>named('Export WAV'),'Export WAV');$('closeDialog').click();$('stop').click();
+ // “Turn your beat into a song”, the eight steps after that.
+ const key=(key,code=key)=>document.body.dispatchEvent(new KeyboardEvent('keydown',{key,code,bubbles:true,cancelable:true})),choose=async name=>{const list=$('clipPattern');list.value=[...list.options].find(o=>o.text===name).value;list.dispatchEvent(new Event('change',{bubbles:true}));await nap(60);};
+ const steps=name=>row(name).querySelectorAll('.step.active').length;
+ $('patterns').click();await press('Clone pattern',$('menu'));await until(()=>$('pattern').selectedOptions[0]?.text==='Pattern 1 copy','the copy');
+ for(const i of [3,7,11])box('Snare',i);out.copy=[steps('Snare'),steps('Kick')].join();
+ key('F5');await until(()=>seen($('plCanvas')),'the Timeline');await nap(100);const canvas=$('plCanvas'),bars=new Map(),write=CanvasRenderingContext2D.prototype.fillText;
+ // The numbers of the bars are drawn. This notes where, so the mouse can go below them.
+ CanvasRenderingContext2D.prototype.fillText=function(text,x,y){if(this.canvas===canvas&&y===28&&/^\d+$/.test(text))bars.set(Number(text),x);return write.apply(this,arguments);};
+ key('F6');await nap(100);key('F5');await until(()=>seen(canvas)&&bars.size,'the numbers of the bars');
+ const at=(bar,line,side=8)=>{const r=canvas.getBoundingClientRect();if(!(bars.get(bar)<r.width))throw Error('bar '+bar+' is not on the screen');return {x:r.left+bars.get(bar)+side,y:r.top+ruler+track*(line+.6)};};
+ const saved=async()=>{$('toast').textContent='';await press('Save in browser');await until(()=>/^Saved Untitled/.test($('toast').textContent),'the song in the browser');return new Promise((ok,no)=>{indexedDB.databases().then(async all=>{for(const {name} of all){const db=await new Promise(done=>{const r=indexedDB.open(name);r.onsuccess=()=>done(r.result);});if(!db.objectStoreNames.contains('projects')){db.close();continue;}const r=db.transaction('projects').objectStore('projects').getAll();r.onsuccess=()=>{db.close();const {doc}=r.result.sort((a,b)=>b.updated-a.updated)[0],names=new Map(doc.project.patterns.map(p=>[p.id,p.name]));ok(doc.project.playlist.clips.map(c=>[names.get(c.patternId??c.pattern),c.track,c.start/16+1].join(' ')).sort());};}}).catch(no);});};
+ await choose('Pattern 1');for(const bar of [1,2,3])await real(canvas,'',0,0,at(bar,0));await choose('Pattern 1 copy');await real(canvas,'',0,0,at(4,0));
+ await press('Song');await nap(60);key(' ','Space');await until(()=>$('play').classList.contains('on'),'the song');out.song=$('song').classList.contains('on');$('stop').click();
+ key('F6');await until(()=>seen($('rows')),'the Beat Grid');const melody=row('FM Duo');[...melody.querySelectorAll('button')].find(b=>b.textContent.trim()==='FX').click();
+ await until(()=>named('Add effect'),'the slots');named('Add effect').click();await until(()=>[...document.querySelectorAll('button')].some(b=>seen(b)&&b.textContent.trim().startsWith('Delay')),'Delay');[...document.querySelectorAll('button')].find(b=>seen(b)&&b.textContent.trim().startsWith('Delay')).click();await nap(200);if($('dialog').open)$('closeDialog').click();
+ await press('Export');await until(()=>named('Export WAV'),'Export WAV');out.range=$('dialog').querySelector('select').selectedOptions[0].text;$('closeDialog').click();out.clips=await saved();
+ // Hands on the Timeline: a drag and the middle button move the view, Ctrl and drag paints a row.
+ key('F5');await until(()=>seen(canvas),'the Timeline again');await nap(100);for(let i=0;i<3;i++)$('plZoomIn').click();await nap(100);const view=()=>[$('plHorz').scrollLeft,$('plVert').scrollTop].map(Math.round),clips=()=>$('historyCount').textContent,rest=async()=>{$('plHorz').scrollLeft=0;$('plVert').scrollTop=0;await nap(100);};
+ await rest();const before=clips();
+ await real(canvas,'',-160,-30,at(2,3));out.dragged2=[view()[0]>100,view()[1]>10,clips()===before].join();
+ await rest();await real(canvas,'',-160,-30,{...at(2,0,30),button:1});out.middle=[view()[0]>100,view()[1]>10,clips()===before].join();
+ await rest();const from=at(1,4),to=at(2,4);await real(canvas,'',to.x-from.x,0,{...from,ctrl:true});out.row=(await saved()).filter(c=>/ 4 /.test(c)).length;CanvasRenderingContext2D.prototype.fillText=write;
  out.asked=performance.getEntriesByType('resource').map(e=>e.name).filter(n=>!/^(blob|data):/.test(n));out.opened=opened;return JSON.stringify(out);
 }
 async function reported(b,url,name){
  await b.open('about:blank');await b.open(url);
  // The page asks for the mouse, because it cannot move it.
- let done=false;const running=b.call(beatAndReport).finally(()=>{done=true;});running.catch(()=>{});
+ let done=false;const running=b.call(beatAndReport,{ruler:sizes.trackRuler,track:sizes.trackRow}).finally(()=>{done=true;});running.catch(()=>{});
  while(!done){const job=JSON.parse(await b.evaluate('JSON.stringify(window.realInput??null)'));if(job){await b.hand(job);await b.evaluate('window.realInput=null');}await new Promise(ok=>setTimeout(ok,40));}
  const r=JSON.parse(await running);
  assert.equal(r.start,'TypeError · no device','the start screen reports why it could not start');
@@ -171,9 +194,9 @@ async function reported(b,url,name){
  assert(errors.some(e=>/roundRect/.test(e.Message)&&e.Calls.some(c=>/ · page \d+:\d+$/.test(c))),'the drawing error and its place · '+JSON.stringify(errors));
  assert(faults['Stopped on this visit'].some(f=>/slot \d/.test(f)),'the effect that stopped · '+JSON.stringify(faults));assert.equal(typeof sound['Sample rate'],'number');
  assert.equal(r.beat,'4,2,8,3','the first beat');assert.equal(r.tempo,'100');assert.deepEqual(r.tempos,['100','140','100'],'the tempo after one click and typing, as Help says');
- assert.deepEqual([r.marked,r.caret,r.dragged],['100','','true,false'],'first click, second click, drag');assert.deepEqual(r.asked,[],'requests');assert.deepEqual(r.opened,[],'windows');
+ assert.deepEqual([r.marked,r.caret,r.dragged],['100','','true,false'],'first click, second click, drag');assert.equal(r.copy,'3,4','the copy of the pattern');assert.equal(r.song,true,'Song mode');assert.deepEqual(r.clips,['Pattern 1 0 1','Pattern 1 0 2','Pattern 1 0 3','Pattern 1 copy 0 4'],'the clips of the song');assert.match(r.range,/^Full song/);assert.deepEqual([r.dragged2,r.middle,r.row],['true,true,true','true,true,true',2],'a drag, the middle button, Ctrl and drag on the Timeline');assert.deepEqual(r.asked,[],'requests');assert.deepEqual(r.opened,[],'windows');
  const example=process.argv.find(a=>a.startsWith('--example='));if(example)writeFileSync(example.slice(10),r.report);
- console.log(name+' first beat, a report after a real error, no request');
+ console.log(name+' first beat, that beat as a song, a real mouse on the Timeline, a report after a real error, no request');
 }
 async function carried(b,origin,name,emptied){
  await b.open(origin);const made=JSON.parse(await b.call(carry,{save:true,song:carriedSong()}));
@@ -278,7 +301,7 @@ async function chromium(bin,name){
  const context=await browser.newContext(),page=await context.newPage();
  const tab=page=>({open:url=>page.goto(url),evaluate:text=>page.evaluate(text),close:()=>page.close()});
  const cdp=await context.newCDPSession(page),drag=(type,{x,y},file)=>cdp.send('Input.dispatchDragEvent',{type,x,y,data:{items:[],files:[file],dragOperationsMask:1}});
- const hand=async({x,y,dx,dy,keys})=>{const {mouse,keyboard}=page;await mouse.move(x,y);await mouse.down();if(dx||dy)await mouse.move(x+dx,y+dy,{steps:5});await mouse.up();for(const key of keys)await keyboard.press(key==='\n'?'Enter':key);};
+ const hand=async({x,y,dx,dy,keys,button=0,ctrl})=>{const {mouse,keyboard}=page,which={button:['left','middle'][button]};await mouse.move(x,y);if(ctrl)await keyboard.down('Control');await mouse.down(which);if(dx||dy)await mouse.move(x+dx,y+dy,{steps:5});await mouse.up(which);if(ctrl)await keyboard.up('Control');for(const key of keys)await keyboard.press(key==='\n'?'Enter':key);};
  return {...tab(page),hand,drop:async(at,file)=>{for(const type of ['dragEnter','dragOver','drop'])await drag(type,at,file);},call:(fn,job)=>page.evaluate('('+fn+')('+JSON.stringify(job)+')'),run:job=>page.evaluate('('+drive+')('+JSON.stringify(job)+')'),tab:async()=>tab(await context.newPage()),
   hook:()=>page.waitForFunction(()=>window.goldenHost),close:()=>browser.close()};
 }
@@ -315,10 +338,11 @@ async function firefox(bin){
   const tab=context=>({open:url=>send('browsingContext.navigate',{context,url,wait:'complete'}),evaluate:text=>evaluateIn(context,text),
    close:()=>send('browsingContext.close',{context})});
   const evaluate=text=>evaluateIn(context,text);
-  const hand=({x,y,dx,dy,keys})=>{
+  const hand=({x,y,dx,dy,keys,button=0,ctrl})=>{
    const move=(a,b)=>({type:'pointerMove',x:Math.round(a),y:Math.round(b),duration:20}),slide=dx||dy?[1,2,3,4,5].map(i=>move(x+dx*i/5,y+dy*i/5)):[];
-   const mouse={type:'pointer',id:'mouse',parameters:{pointerType:'mouse'},actions:[move(x,y),{type:'pointerDown',button:0},...slide,{type:'pointerUp',button:0}]};
-   const typed={type:'key',id:'keys',actions:[...mouse.actions.map(()=>({type:'pause'})),...[...keys].flatMap(key=>['keyDown','keyUp'].map(type=>({type,value:key==='\n'?'\uE007':key})))]};
+   const mouse={type:'pointer',id:'mouse',parameters:{pointerType:'mouse'},actions:[move(x,y),{type:'pointerDown',button},...slide,{type:'pointerUp',button}]};
+   const held=i=>!ctrl?{type:'pause'}:i===0?{type:'keyDown',value:'\uE009'}:i===mouse.actions.length-1?{type:'keyUp',value:'\uE009'}:{type:'pause'};
+   const typed={type:'key',id:'keys',actions:[...mouse.actions.map((_,i)=>held(i)),...[...keys].flatMap(key=>['keyDown','keyUp'].map(type=>({type,value:key==='\n'?'\uE007':key})))]};
    return send('input.performActions',{context,actions:[mouse,typed]});
   };
   return {...tab(context),hand,tab:async()=>tab((await send('browsingContext.create',{type:'tab'})).context),call:(fn,job)=>evaluate('('+fn+')('+JSON.stringify(job)+')'),run:job=>evaluate('('+drive+')('+JSON.stringify(job)+')'),
@@ -362,8 +386,8 @@ export async function shipped(names){
      assert.equal(made.version,version,'version in the report');
      await b.open(url);const back=JSON.parse(await b.run({open:true}));
      assert.equal(back.channels,made.channels,'reopened channels');assert.deepEqual([...made.errors,...back.errors],[]);
-     // Phase 28.1: a new visitor gets Night Stocker. This one has a saved song and starts as before.
-     assert.equal(made.first,'Night Stocker,Night Stocker,Song,001:01:01,false','the first song');assert.equal(back.first,'Night Shift,Night Shift,Pattern,001:01:01,false','the start of someone with a saved song');
+     // Phase 28.1: a new visitor gets Night Stocker. This one has a saved song and gets Night Shift, in Song since 1.0.1.
+     assert.equal(made.first,'Night Stocker,Night Stocker,Song,001:01:01,false','the first song');assert.equal(back.first,'Night Shift,Night Shift,Song,001:01:01,false','the start of someone with a saved song');
      assert.deepEqual([made.told,back.told],['','Your saved songs are in Open Project.'],place+' the message at the start');
      assert(!back.line.includes('test.html'),'test line without ?test');
      compareWav(made.wav,back.wav,name+' '+place+' reopened');wavs.push([place,back.wav,made.song]);

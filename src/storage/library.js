@@ -83,6 +83,8 @@ function sampleDescriptor(item,from={}){
  const {id,size,hash,original}=item;
  return {...unknownSound(from),id,...metadata(item),...(size?{size}:{}),...(hash?{hash}:{}),...(original?{original}:{})};
 }
+// "unknown" in a song only says that nobody was asked. What the library knows about the same sound counts.
+const credited=s=>{const mine=s.licence==='unknown'&&library.item(s.id);return mine&&(!s.hash||mine.hash===s.hash)?{...s,licence:mine.licence}:s;};
 function projectSamples(data,known=data.samples||[]){
  const previous=new Map(known.map(s=>[s.id,s]));
  const ids=sampleRefs(data);
@@ -92,7 +94,7 @@ function projectSamples(data,known=data.samples||[]){
   const old=previous.get(id),item=library.item(id);
   if(old?.hash&&item?.hash!==old.hash)return sampleDescriptor(old,old);
   // A project can carry different attribution from a local copy of the audio.
-  return sampleDescriptor(old?{...item,...old}:item||{id,name:id},old);
+  return credited(sampleDescriptor(old?{...item,...old}:item||{id,name:id},old));
  });
 }
 // The browser closes the storage of a page when its data is cleared.
@@ -332,6 +334,11 @@ class LibraryStorage{
    await noteLibraryChange();
   }
  }
+ // Someone said that they made these sounds. It counts at once, also where nothing can be stored.
+ async own(ids){
+  const items=ids.map(id=>({...this.index.get(id),licence:'own'}));for(const item of items)this.index.set(item.id,item);
+  if(this.db&&!storageState.blocked)await this.write(['samples'],s=>{for(const item of items)s('samples').put(item,item.id);});
+ }
  // Saved work that needs this sound. Its ID, a second ID for the same bytes or
  // its hash can name it. Files from before hashes also match by name and size.
  async usedBy(id){
@@ -418,5 +425,5 @@ async function parseBank(file){
  return {entries,folders:manifest.folders};
 }
 
-export {buildBank,connectLibrary,hashAudio,itemId,library,noteName,pack,parseBank,peaksFor,projectSamples,
+export {buildBank,connectLibrary,credited,hashAudio,itemId,library,noteName,pack,parseBank,peaksFor,projectSamples,
  sampleDescriptor,sha256JS,sizeLabel,timeLabel};

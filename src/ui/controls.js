@@ -243,7 +243,11 @@ function parameter({label,full=label,help,min=0,max=1,step=.01,reset,get,set,for
   }
   apply(e);drag(e,apply,undefined,action);
  };
- control.ondblclick=()=>{update(reset);commitEdit('Reset '+label);};
+ // A function gives a level of the song, which may lie between two steps.
+ control.ondblclick=()=>{
+  if(typeof reset!=='function')update(reset);else{const to=clamp(reset(),min,max);if(to!==get())set(to);render();}
+  commitEdit('Reset '+label);
+ };
  control.onkeydown=e=>{
   if(e.key==='Enter'){e.preventDefault();e.stopPropagation();typeValue();return;}
   const delta={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];

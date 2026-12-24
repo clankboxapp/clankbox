@@ -46,7 +46,7 @@ function clipAt(pt){
 function plTool(tool){
  arrangement.tool=tool;
  for(const name of ['Draw','Select','Split','Erase'])toggle($('clip'+name),name===tool);
- $('plHint').textContent={Draw:'Paint on empty tracks · Ctrl-drag to copy · Right edge resizes',Select:'Drag a box to select · Shift-click to add · Ctrl+C / V to copy',Split:'Click inside a clip to split it at the snap line',Erase:'Drag across clips to erase them'}[tool];
+ $('plHint').textContent={Draw:'Click to place a clip · Drag to move the view · Ctrl-drag to paint a row or copy · Right edge resizes',Select:'Drag a box to select · Shift-click to add · Ctrl+C / V to copy',Split:'Click inside a clip to split it at the snap line',Erase:'Drag across clips to erase them'}[tool];
 }
 function playlistVisible(on){
  if(on){
@@ -295,9 +295,19 @@ function setRegion(left,right){
   Project.playlist.region=[left,end];Project.playlist.useRegion=true;Project.loop=true;
  },true);
 }
+// Holding and dragging moves the view. A press that stays where it is, is a click.
+function moveView(e,click=()=>{}){
+ const x=plX.scrollLeft,y=plY.scrollTop,was=songCanvas.style.cursor;let moved=false;
+ drag(e,ev=>{
+  const dx=ev.clientX-e.clientX,dy=ev.clientY-e.clientY;
+  if(!moved&&Math.abs(dx)+Math.abs(dy)<4)return;
+  moved=true;songCanvas.style.cursor='grabbing';plX.scrollLeft=x-dx;plY.scrollTop=y-dy;
+ },ev=>{songCanvas.style.cursor=was;if(!moved&&ev.type==='pointerup')click();});
+}
 function playlistGesture(e){
- if(![0,2].includes(e.button))return;
+ if(![0,1,2].includes(e.button))return;
  e.preventDefault();
+ if(e.button===1){moveView(e);return;}
  const a=arrangement,pl=Project.playlist,pt=clipPoint(e),grid=plGrid();
  const snapped=plSnap(pt.t);
  if(pt.y<a.top){
@@ -321,8 +331,17 @@ function playlistGesture(e){
   }
   return;
  }
- const hit=clipAt(pt);
- a.track=pt.track;a.caret=snapped;markTrack();
+ const hit=clipAt(pt),many=e.ctrlKey||e.metaKey,mark=()=>{a.track=pt.track;a.caret=snapped;markTrack();};
+ const p=patternById(a.pattern),start=Math.floor(pt.t/grid)*grid;
+ const place=x=>{
+  if(x<0||pl.clips.some(c=>c.start===x&&c.track===pt.track))return;
+  const clip=patternClip(p,pt.track,x);
+  pl.clips.push(clip);a.selected.add(clip.id);
+ };
+ if(!hit&&a.tool==='Draw'&&e.button===0&&!e.shiftKey&&!many){
+  moveView(e,()=>{mark();a.selected.clear();place(start);editPlaylist('Paint pattern clips',()=>{});});return;
+ }
+ mark();
  if(e.button===2||a.tool==='Erase'){
   const erase=point=>{
    const c=clipAt(point);
@@ -342,13 +361,7 @@ function playlistGesture(e){
   },()=>{a.box=null;drawPlaylist();});return;
  }
  if(!hit){
-  const p=patternById(a.pattern),start=Math.floor(pt.t/grid)*grid;a.selected.clear();
-  function place(x){
-   if(x<0||pl.clips.some(c=>c.start===x&&c.track===pt.track))return;
-   const clip=patternClip(p,pt.track,x);
-   pl.clips.push(clip);a.selected.add(clip.id);
-  }
-  place(start);drawPlaylist();
+  a.selected.clear();place(start);drawPlaylist();
   drag(e,ev=>{
    const t=clipPoint(ev).t;
    const count=clamp(Math.trunc((t-start)/p.length),-limits.PAINT_LIMIT,limits.PAINT_LIMIT);
@@ -426,6 +439,8 @@ let plObserver;
 function installPlaylist(){
  songCanvas.repaint=drawPlaylist;
  songCanvas.onpointerdown=playlistGesture;
+ // Without this the middle button starts the browser's own scrolling.
+ songCanvas.onmousedown=e=>{if(e.button===1)e.preventDefault();};
  songCanvas.onpointermove=e=>{
   if(e.buttons)return;
   const pt=clipPoint(e),c=clipAt(pt);

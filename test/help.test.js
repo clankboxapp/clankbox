@@ -8,5 +8,5 @@ test('Phase 28.3 · every name that Help marks is on the screen',()=>{
  const {names,missing}=missingNames(help,screen);
  assert(names.size>20,names.size+' names');assert.deepEqual(missing,[]);
  assert.deepEqual(missingNames('{Playlist view} {Kick}',"'Kick'").missing,['Playlist view'],'the test finds a wrong name');
- assert(help.match(/const firstBeat=\[([^]*?)\n\];/)[1].trim().split('\n').length<=8,'at most eight steps');
+ for(const recipe of ['firstBeat','firstSong'])assert(help.match(RegExp('const '+recipe+'=\\[([^]*?)\\n\\];'))[1].trim().split('\n').length<=8,recipe+' has more than eight steps');
 });

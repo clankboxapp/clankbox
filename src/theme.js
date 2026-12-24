@@ -58,7 +58,7 @@ export const sizes={
  rollKeys:54,rollKeysNamed:118,trackRow:50,trackRuler:32,loopBar:11,meterBar:11,stripMeter:7,meterBlock:14,
  titleSection:13,knobPlugin:34,knobBig:46,
  // Steps are evenly spaced in time. Inside a group of four they move together.
- stepGap:6,stepPull:2,stepGapLong:5,stepPullLong:1,stepLeast:22,rackWithGraph:436
+ stepGap:6,stepPull:2,stepGapLong:5,stepPullLong:1,stepLeast:22,stepFit:18,rackWithGraph:436,moreSteps:12
 };
 // Width and height of each plugin window. 0 is as tall as its contents.
 export const windows={

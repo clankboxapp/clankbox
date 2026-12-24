@@ -121,6 +121,8 @@ function relinkSounds(data,links){
  }
  for(const c of data.playlist.clips)move(c,'sampleId');
 }
+// A song whose Timeline has something to play opens in Song, every other one in Pattern.
+const opensIn=project=>project.playlist.clips.some(c=>c.type!=='automation')?'song':'pat';
 function startupChannel(){
  return (Project.channels.find(c=>capabilities(c).startup)||Project.channels.find(c=>capabilities(c).pitched)||Project.channels[0]).id;
 }
@@ -154,4 +156,4 @@ export function toDocument(source,name,samples){
 }
 export {idCounter,newId,pianoNote,defaultPerformance,performanceSettings,makeChannel,newStep,makePattern,makeFx,makeStrip,
  mixTracks,stripById,dBToGain,canRoute,createProject,byId,patternById,selectedPattern,beatSize,barSize,patternClip,
- feeds,soundSlots,starterPlaylist,relinkSounds,sampleRefs,startupChannel,Project,samplerDefaults,sampleRateFor,setBoundary,stateMark};
+ feeds,soundSlots,starterPlaylist,relinkSounds,sampleRefs,startupChannel,opensIn,Project,samplerDefaults,sampleRateFor,setBoundary,stateMark};

@@ -42,7 +42,7 @@ export async function showFirstSong(){
 export async function openFirstSong(){
  try{
   if(!await firstVisit())return;
-  await loadDocument(examples[0].song());$('toast').hidden=true;
+  await loadDocument(examples[0].song(),null,null,true);$('toast').hidden=true;
  }catch(error){console.warn('The first song did not open',error);}
 }
 // Someone who comes back sees a built-in song first. Say where their own ones are.

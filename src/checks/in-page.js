@@ -513,7 +513,7 @@ async function runChecks(results,suites){
  const a=arrangement,point=(x,y)=>[songX(x),songY(y)+20],dragClip=(x,y,x2,y2,opt)=>gesture(songCanvas,point(x,y),point(x2,y2),opt);
  // These gestures land on single steps. A new session starts on Bar.
  $('clipSnap').value='1';
- await verify('Paint',()=>dragClip(1.4,3,35,3));
+ await verify('Paint',()=>dragClip(1.4,3,35,3,{ctrlKey:true}));
  assert(clips().length===11,'paint count');
  a.selected.clear();
  await verify('Move',()=>dragClip(2,3,5,4));
@@ -878,7 +878,8 @@ async function runChecks(results,suites){
  await test('Phase 8 · Save before Open and round-trip through recent saves',async()=>{
   const first=await saveProject('Target');
   const second=await saveProject('Source',true);setTempo(153);
-  const expected=JSON.stringify(projectDocument());
+  // Since 1.0.1 a song with clips opens in Song.
+  const expected=JSON.stringify({...projectDocument(),project:{...projectDocument().project,mode:'song'}});
   await openRow('Target');decision('Save');await switched();
   assert(projectKey===first&&Project.tempo===122&&!checkDirty()&&!sessionMark&&!Project.history.past.length,'open reset');
   await openRow('Source');await switched();
@@ -1070,6 +1071,9 @@ async function runChecks(results,suites){
   assert(downloads[0]?.endsWith('.mid'),'MIDI confirmation');
   $('dialog').close();await nap(30);
   await library.edit(item.id,{licence:'unknown'});await shareBank();
+  // Since 1.0.1 the question comes first, and the notice after No.
+  assert(/^Did you make/.test(prompt()?.textContent)&&prompt().textContent.includes(library.item(item.id).name)&&downloads.length===1,'bank question · '+prompt()?.textContent);
+  prompt().querySelectorAll('button')[1].click();if(prompt().querySelector('input'))prompt().querySelector('.primary').click();
   assert(prompt()?.textContent.includes('unknown')&&downloads.length===1,'bank review');
   prompt().querySelector('.primary').click();
   await until(()=>downloads[1]?.endsWith('.clankerbank'),'bank confirmation');

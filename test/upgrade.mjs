@@ -123,7 +123,9 @@ async function after(page,url,old){
  await page.click('#overlay',{timeout:300}).catch(()=>{});
  await page.click('#projects');await page.locator('#dialog .fileRow button:has-text("Open")').first().click();
  await page.waitForFunction(()=>!document.getElementById('dialog').open);await page.waitForTimeout(500);
- const song=await songOf(page);same(song,old.saved,'saved song');done.push('song, unchanged except for its app name ('+song.format+')');
+ // Since 1.0.1 a song with clips opens in Song, whatever was on when it was saved.
+ const song=await songOf(page),{clips}=old.saved.project.playlist;assert(clips.some(c=>c.type!=='automation'),'no clips');
+ same(song,{...old.saved,project:{...old.saved.project,mode:'song'}},'saved song');done.push('song, unchanged except for its app name ('+song.format+')');
  const now=await wavOf(page),level=levelApart(now,old.wav,skip),most=moved?0:apart(now,old.wav,skip);
  assert(level<=(moved?.75:.01)&&most<=4000,'song sounds different by '+level+' dB, '+most+' of 24 bits');done.push('same sound with its automation and macros'+(skip?' after the first second':'')+' (largest difference '+level.toFixed(4)+' dB in any second'+(moved?'':', '+most+' of 24 bits')+')');
  // A saved macro still moves its targets, and the shortcuts still work.

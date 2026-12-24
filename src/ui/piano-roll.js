@@ -10,7 +10,7 @@ import {current,displayed,dock,hidePane,resizer,selected,showPane} from './dock.
 import {actionButton,applyDialog,field,modal,drag,popup,wheelDelta} from './controls.js';
 import {pickPattern} from './patterns.js';
 import {noteName} from '../storage/library.js';
-import {panText,reflectNotes,reflectSteps,renderRack,selectChannel} from './rack.js';
+import {panText,reflectNotes,reflectSteps,renderRack,selectChannel,stayOn} from './rack.js';
 import {layoutPlaylist} from './playlist.js';
 import {settings} from './instrument.js';
 import {inputOff,inputOn,isKeyDown,startPlaying} from './live.js';
@@ -324,7 +324,7 @@ function notesChanged(){
  engine.invalidateScore();engine.change(()=>{});reflectNotes();drawRoll();
 }
 function selectAllNotes(){
- if(stepsOnly())needNotes();
+ stayOn();if(stepsOnly())needNotes();
  roll.selection=new Set(visibleNotes().map(n=>n.id));drawRoll();
 }
 function deleteNotes(){
@@ -347,6 +347,7 @@ function copyNotes(){
 function placeCopies(list,at,label,told=''){
  const p=patternHere(),shift=at-startOf(list),end=endOf(list)+shift;
  if(end>limits.MAX_STEPS+1e-9){toast('The copies would pass step '+limits.MAX_STEPS+', the longest pattern. Nothing was changed.');return;}
+ stayOn(p.id);
  const said=gateNotes(current(),p,said=>placeCopies(list,at,label,said));
  if(said===null)return;
  const copies=list.map(n=>({...n,id:newId(),start:n.start+shift}));
@@ -513,7 +514,7 @@ function pianoGesture(e){
   },()=>inputOff(token));
   return;
  }
- const hit=noteAt(origin);
+ stayOn();const hit=noteAt(origin);
  if(e.button===2||roll.tool==='erase'){
   function erase(point){
    if(!valid())return;
@@ -669,7 +670,7 @@ function installPianoRoll(){
    $('rollTip').textContent=noteName(target.note.key)+' · '+(key==='pan'?panText(value):pct(value));
    drawRoll();
   }
-  e.preventDefault();edit(e);drag(e,edit,notesChanged,'Edit note '+key);
+  e.preventDefault();stayOn();edit(e);drag(e,edit,notesChanged,'Edit note '+key);
  };
  $('pianoCanvas').onpointerdown=pianoGesture;
  $('pianoCanvas').ondblclick=e=>{

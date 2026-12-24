@@ -3,6 +3,20 @@
 What changed in each build, newest first. [docs/MANUAL.md](docs/MANUAL.md) says how to use and build Clankbox.
 The app was called Pulse Studio until Phase 6 and ClankerStudio until Phase 25.6.
 
+## 1.0.1
+
+- **64 steps fit on a wide screen.** At 1920 pixels the whole pattern shows without scrolling. When a pattern is longer than the window, a soft shade at the right edge says that more steps follow.
+- **The F keys are back** on the panel buttons, from 1800 pixels wide.
+- **A double-click on the master level** goes back to the level the song was opened with. It went to 80% before, also in a song that was made at another level.
+- **Songs open the way they are meant to be heard.** A song with clips in its Timeline opens in Song, every other one in Pattern. Recover last session keeps what you had.
+- **The Timeline is easier to move around in.** With Paint, a click places one clip and a drag moves the view. Ctrl and drag paints a row, as a plain drag did before. The middle mouse button moves the view with every tool.
+- **The pattern you edit stays.** While a song played, the Beat Grid could change to the next pattern under your mouse, and the click landed in the wrong one. Now it stays on yours until you press Play again.
+- **Clankbox asks “Did you make this sound yourself?”** instead of showing a list of licences, and remembers the answer. Sounds that need a credit keep their full notice.
+- **Projects says in plain words** where your songs are and what can happen to them. **Protect my songs** asks the browser to keep them.
+- **Recover last session** says which song it brings back, from when, and whether that work was saved.
+- **Help has a second recipe**, “Turn your beat into a song”.
+- The library backup notice can be closed. It returns when you add another sound, or after a week.
+
 ## 1.0
 
 - **The first release.** Until now each build was called a phase. The numbers start again here: 1.0 comes after 28.3.
