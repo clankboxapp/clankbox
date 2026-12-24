@@ -1,0 +1,30 @@
+# Makes the release page when a version tag such as v1.0.1 is pushed.
+# The title and the text come from the tag. Clankbox.html is attached as it is in the project.
+# It stops if the version or the checksum in the text doesn't match.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the file and make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}.git
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git clone -q --depth 1 --branch "$TAG" "$SOURCE" project
+          cd project
+          grep -qF "\"version\": \"${TAG#v}\"" package.json || { echo "package.json has another version"; exit 1; }
+          git tag -l --format='%(contents:subject)' "$TAG" > ../title.txt
+          git tag -l --format='%(contents:body)' "$TAG" > ../notes.md
+          sum=$(sha256sum Clankbox.html | cut -d' ' -f1)
+          grep -qF "$sum" ../notes.md || { echo "The checksum in the text is not the one of Clankbox.html"; exit 1; }
+          gh release create "$TAG" Clankbox.html --repo "$REPO" --verify-tag --title "$(cat ../title.txt)" --notes-file ../notes.md
