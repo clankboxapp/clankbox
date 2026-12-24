@@ -37,7 +37,7 @@ No account. Works offline. Nothing locked.
 - Use Chrome, Edge or Firefox. Safari hasn't been tested.
 - It can't load VST plugins.
 - Nobody has tested it with a MIDI keyboard yet.
-- Songs are kept in your browser. Use **Save to file** too, because clearing your browser data deletes them.
+- Songs are kept in your browser, and clearing your browser data deletes them. Safari can delete songs that are saved in the browser if you don't open Clankbox for a week. Use **Save to file** to keep them.
 - If a song uses sounds you imported or recorded, choose **Song with sounds** when you save it to a file. That file includes them.
 
 ## How it was made
