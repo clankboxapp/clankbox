@@ -1,5 +1,8 @@
 # Adding a plugin
 
+**New here?** Start with [Your own plugin in five minutes](FIRST-PLUGIN.md). `npm run new` makes a folder that already works,
+`npm run dev` plays every change at once, and `npm run check` says whether it is ready. This page has the details.
+
 A plugin is one folder in `src/plugins/`. The folder name is the plugin ID: it starts with a small letter, has only
 letters and digits after it, is saved in every song and never changes later. `npm run build` finds the folder. Nothing outside it needs an edit. Only plugins in this folder
 at build time exist: songs cannot bring code, and nothing is loaded from the network.
@@ -123,7 +126,7 @@ the hit is silent.
 |---|---|---|
 | `kind`, `label`, `params` | `'effect'` or `'instrument'`, the name shown, the controls with range and default | required |
 | `description`, `words`, `group`, `after` | Picker text, extra search words, `Essentials`, `Synths`, `Advanced` or `Legacy`, and the plugin it follows | label, none, Essentials, last |
-| `presets` | Name and changed values. `Default` is made from the parameters. Give an effect two or more, an instrument seven or more | tests fail |
+| `presets` | Name and changed values. `Default` is made from the parameters. Give an effect two or more, an instrument seven or more | the tests of the team fail, `npm run check` does not |
 | `mix`, `sendMix` | Wet mix of a new slot, and on a send | 1, same as `mix` |
 | `processor`, `constants` | Worklet name, and constants its code can use | none |
 | `latency(slot,rate)` | Whole frames the slot is delayed | 0 |
@@ -138,11 +141,12 @@ the hit is silent.
 
 ## Steps
 
-1. Make the folder and run `npm run build`.
+1. Make the folder with `npm run new`, or by hand. While you work, `npm run dev` shows every saved change, and `npm run check -- its-name` asks
+   the basic questions in plain words. Then run `npm run build`.
 2. Browser checks need Playwright once: `npm install --no-save playwright`. It uses the Chrome you have installed.
 3. Run `npm run test:browser -- --browser=chrome --only="every plugin"`. It asks every plugin whether it opens, has a Default
    preset, sounds, is silent when it should be, ends after a key release, saves and reopens exactly, and reports its real delay.
 4. Listen to it live and in an export.
-5. Before it ships, add its worklet hash to `test/golden.json`. `node test/browser.mjs --golden-only` prints it as "No
+5. The Clankbox team does this and the next step when a plugin is accepted. Before it ships, add its worklet hash to `test/golden.json`. `node test/browser.mjs --golden-only` prints it as "No
    reference yet". Add new entries only and never change an old one.
 6. Run `node test/plugin-tables.mjs`, which adds it to docs/FORMAT-PLUGINS.md. Add it to the plugin tables in docs/MANUAL.md and put new checks of its own sound in `src/checks/`.

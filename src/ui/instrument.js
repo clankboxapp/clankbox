@@ -44,7 +44,13 @@ function basicEditor(c,colorFocus){
   fieldControl(wrap,config);
  }
  knob('pitch','Pitch',0,-24,24,.1,semis);
+ const lists=[];
  for(const [key,param] of Object.entries(def.params||{})){
+  if(param.options){
+   // A choice is a list, as in the panel of an effect.
+   const pick=field(lines,param.label,el('select')),show=()=>{pick.value=c[key];};options(pick,param.options.map(o=>[o,o]),c[key]);
+   pick.onchange=()=>{engine.change(()=>{c[key]=pick.value;});commitEdit('Change '+param.label);};lists.push(show);continue;
+  }
   const {label,default:reset,min,max,step,unit,scale}=param;
   const format=unit==='%'?pct:unit==='s'?formatTimeParam:v=>v+(unit?' '+unit:'');
   knob(key,label,reset,min,max,step,format,scale);
@@ -77,7 +83,7 @@ function basicEditor(c,colorFocus){
  knob('volume');knob('pan');
  if(Object.keys(def.params).length)instrumentPresetTools(box,c);
  $('dialog').editor={channel:c,refresh(){
-  route.value=c.route;
+  route.value=c.route;for(const show of lists)show();
   nameWindow($('dialogTitle'),def.label,c.name);tabColor(body,c.color);
   for(const b of box.querySelectorAll('input[type=checkbox]'))b.checked=c.targets.includes(Number(b.value));
  }};

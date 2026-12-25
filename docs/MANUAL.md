@@ -483,7 +483,7 @@ A case-insensitive scan of the application for the former name, excluding “imp
 <a id="s15"></a>
 ## 15. Adding instruments and effects
 
-Only built-ins compiled with the application can run. To add one, make a folder in `src/plugins/` and build. [Adding a plugin](ADDING-A-PLUGIN.md) has the steps, every descriptor field and the smallest working effect. The folder name becomes the unique `id`. No project can supply an implementation.
+Only built-ins compiled with the application can run. [Your own plugin in five minutes](FIRST-PLUGIN.md) is the quick way to one: `npm run new`, `npm run dev` and `npm run check`. Each plugin is a folder in `src/plugins/`. [Adding a plugin](ADDING-A-PLUGIN.md) has the steps, every descriptor field and the smallest working effect. The folder name becomes the unique `id`. No project can supply an implementation.
 
 Registration supplies `kind`, `version` (defaults to 1), `params`, `presets` and `capabilities`. Each parameter specifies label, min, max, step, default, unit and a linear or log scale, or a list of options. Presets use `{pluginId, name, values}`, validated on read and write. A plugin that changes its presets raises `presetVersion`, and only then do its records carry a `version`.
 

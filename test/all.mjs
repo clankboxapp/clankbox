@@ -33,7 +33,7 @@ const together=async jobs=>{
 // None of these plays in real time, so they can share the machine. The references
 // open five pages of their own, so no other pages with checks run beside them.
 await step('Node tests, shipped file and references',()=>together([['test/browser.mjs','--golden-only'],['--test',...readdirSync('test').filter(f=>f.endsWith('.test.js')).map(f=>'test/'+f)],
-  ...names.map(name=>['test/ship.mjs','--browser='+name]),['test/phone.mjs','--browser='+names.filter(name=>name!=='firefox').join()+',webkit'],['test/guide.mjs']]));
+  ...names.map(name=>['test/ship.mjs','--browser='+name]),['test/phone.mjs','--browser='+names.filter(name=>name!=='firefox').join()+',webkit'],['test/guide.mjs'],['test/newcomer.mjs']]));
 // The longest first. Two pages that export sound slow each other down, so screens (4 and 5) go beside them.
 const page=(name,part)=>['test/browser.mjs','--browser='+name,'--part='+part,'--limit='+limit,...(skips(name).length?['--skip='+skips(name)]:[])];
 await step('Silent in-page checks',()=>together(['5','2','4','1','3'].flatMap(part=>names.map(name=>page(name,part)))));

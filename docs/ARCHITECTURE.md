@@ -6,6 +6,9 @@ the checks. The bundle is made once and the checks, its last block, are cut out
 for `index.html`. The build substitutes named limits into `src/index.html`, bundles the browser
 modules and embeds worklet source as text. No modules need fetching at runtime.
 
+`npm run dev` and `npm run check` live in `tools/`. They bundle the same app with `tools/page.js` in memory, write
+no page and never touch `index.html`. `bundlePage` in `build.mjs` is the one place both builds share.
+
 ## Module map
 
 | Area under `src/` | Responsibility |

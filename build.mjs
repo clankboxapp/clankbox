@@ -33,26 +33,39 @@ async function styleSheet(){
  return await font('Bowlby One','BowlbyOne-latin.woff2','woff2','')+await font('Clankbox Letters','clankbox-letters.otf','otf','unicode-range:U+73,U+78')+
   await font('Figtree','Figtree-latin.woff2','woff2','font-weight:400 700')+themeCss()+await read('src/style.css');
 }
-export async function buildPages(){
- const version=shownVersion(JSON.parse(await read('package.json')).version);
+// The page without its code, and where the code goes.
+const marker='<!-- CLANKER_BUNDLE -->';
+async function pageTemplate(version){
  const logo=(await read('src/brand/logo.svg')).trim(),own={VERSION:version,LOGO:logo.replace('<svg ','<svg class="logo" aria-hidden="true" '),PAGE_ICON:'data:image/svg+xml,'+encodeURIComponent(logo),NIGHT:colors.night};
  const template=(await read('src/index.html')).replace(/\{\{([A-Z_]+)\}\}/g,(_,key)=>{
   if(Object.hasOwn(own,key))return own[key];
   if(!Object.hasOwn(limits,key))throw Error('Unknown HTML limit '+key);
   return String(limits[key]);
  }).replace('/* CLANKBOX_STYLE */',await styleSheet().then(css=>()=>css));
- const marker='<!-- CLANKER_BUNDLE -->';
  if(template.split(marker).length!==2)throw Error('Expected a single bundle marker');
+ return template;
+}
+async function bundle(version,entry,options={}){
  const written=pluginModules();
  for(const [id,def] of Object.entries(folders))checkSettings(id,def);
- const result=await build({
-  absWorkingDir:fileURLToPath(root),entryPoints:['src/checks/main.js'],
+ return build({
+  absWorkingDir:fileURLToPath(root),entryPoints:[entry],
   bundle:true,write:false,format:'iife',platform:'browser',target:'es2022',
   loader:{'.worklet.js':'text','.json':'text','.txt':'text','.clankbox':'base64'},define:{CLANKER_VERSION:JSON.stringify(version)},
   // The two lists of plugin folders are written here, from what is on disk.
   plugins:[{name:'plugin-folders',setup(b){b.onLoad({filter:/[\\/]src[\\/]plugins[\\/](list|parts)\.js$/},({path})=>({contents:written[/(\w+)\.js$/.exec(path)[1]]}));}}],
-  legalComments:'inline',charset:'utf8',supported:{'inline-script':false}
+  legalComments:'inline',charset:'utf8',supported:{'inline-script':false},...options
  });
+}
+const ownVersion=async()=>shownVersion(JSON.parse(await read('package.json')).version);
+// For npm run dev: the code as a file of its own, with the way back to the lines it was made from.
+export async function bundlePage(entry){
+ const version=await ownVersion(),template=await pageTemplate(version);
+ const {outputFiles}=await bundle(version,entry,{sourcemap:'external',outfile:'app.js',logLevel:'silent'}),file=end=>outputFiles.find(f=>f.path.endsWith(end)).text;
+ return {html:template.replace(marker,'<!-- DEV -->'),js:file('app.js'),map:file('app.js.map')};
+}
+export async function buildPages(){
+ const version=await ownVersion(),template=await pageTemplate(version),result=await bundle(version,'src/checks/main.js');
  if(result.outputFiles.length!==1)throw Error('Unexpected external assets');
  const js=result.outputFiles[0].text;
  if(/<\/script/i.test(js))throw Error('Unescaped script terminator');
