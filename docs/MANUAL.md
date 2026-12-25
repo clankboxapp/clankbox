@@ -510,7 +510,7 @@ An effect made of browser nodes exports a build function from `engine.js`. It co
 <a id="s16"></a>
 ## 16. Tests and measurements
 
-The checks lie in `src/checks/` for the page and in `test/` for Node. [CHANGELOG.md](../CHANGELOG.md#measurements-of-earlier-phases) has the measurements of earlier builds.
+The checks lie in `src/checks/` for the page and in `test/` for Node.
 
 ### In the browser
 
