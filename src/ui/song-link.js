@@ -10,7 +10,7 @@ import {safe} from './browser.js';
 import {startAudio} from './transport.js';
 import {startPlaying} from './live.js';
 import {setHeld} from './dock.js';
-import {onPhone} from './phone.js';
+import {onPhone,sendsBack,turnSent,yourTurn} from './phone.js';
 import {applyTyping} from './typing.js';
 import {fetchShort,onShortLink,shorten,shortLinksWork} from './short-link.js';
 import {markUnsaved,openRequested,projectDocument,saveToFile,sessionName,writeSong} from './projects.js';
@@ -49,7 +49,7 @@ export function showOnStart(){
 // It opens as a new song that is saved nowhere yet, also when a saved one has its name.
 function openWaiting(play=false){
  const {doc}=waiting;
- return openRequested(doc,null,null,[],()=>{clearAddress();markUnsaved();act('Song opened from a link');if(play){setHeld(false);startPlaying();}});
+ return openRequested(doc,null,null,[],()=>{clearAddress();markUnsaved();act('Song opened from a link');if(onPhone())yourTurn();if(play){setHeld(false);startPlaying();}});
 }
 // Inside the app. Another window that is open goes first.
 export function offerLink(){
@@ -80,7 +80,7 @@ async function look(){
 }
 async function showCopyLink(){
  applyTyping();
- const doc=projectDocument(),own=doc.samples.filter(s=>!starter.has(s.id)).length,share=onPhone()&&!!navigator.share,short=shortLinksWork(),box=modal(share?'Share this song':'Copy link'),size=el('p','infoLine','Packing the song…'),closed=new AbortController();
+ const doc=projectDocument(),own=doc.samples.filter(s=>!starter.has(s.id)).length,share=onPhone()&&!!navigator.share,short=shortLinksWork(),back=sendsBack(),SEND=back?'Send it back':'Share',box=modal(back?'Send it back':share?'Share this song':'Copy link'),size=el('p','infoLine','Packing the song…'),closed=new AbortController();
  $('dialog').addEventListener('close',()=>closed.abort(),{once:true});
  size.setAttribute('aria-live','polite');
  box.append(el('p','',short?'The song is stored locked on clankbox.app. Only people with the link can open it.':'The link holds the whole song with all its names. Anyone who has the link can open it.'));
@@ -107,21 +107,24 @@ async function showCopyLink(){
    if(!field){field=el('textarea','linkText');field.readOnly=true;field.setAttribute('aria-label','Link to this song');box.append(field);}
    field.value=l.address;field.focus();field.select();toast(onPhone()?'Hold a finger on the marked link to copy it.':'Press Ctrl + C to copy the marked link.');return;
   }
-  act('Link copied');$('dialog').close();toast(l.said?'Link copied.'+l.said:'Link copied. Paste it wherever you want to share the song.');
+  act('Link copied');turnSent();
+  // On a phone a long message would stand over the parts. It stays in this window instead.
+  if(onPhone()){if(l.said){size.textContent='Link copied.'+l.said;leave.textContent='Done';return;}$('dialog').close();toast('Link copied.');return;}
+  $('dialog').close();toast(l.said?'Link copied.'+l.said:'Link copied. Paste it wherever you want to share the song.');
  }),share?'':'primary');
  // The phone's own list of people and apps.
- const send=share?btn('Share','Send the link with another app',safe(async()=>{
+ const send=share?btn(SEND,'Send the link with another app',safe(async()=>{
   busy(true);let l;try{l=await link();}catch{return;}
   if(!box.isConnected)return;busy(false);size.textContent=l.said.trim();
-  try{await navigator.share({title:doc.name,text:doc.name,url:l.address});act('Link sent');if(box.isConnected)$('dialog').close();}
+  try{await navigator.share({title:doc.name,text:doc.name,url:l.address});act('Link sent');turnSent();if(box.isConnected)$('dialog').close();}
   catch(error){
    // A slow answer can take longer than the phone remembers the tap. The link is there now, so the next tap works.
-   if(error.name==='NotAllowedError')size.textContent='The link is ready. Tap Share again.';
+   if(error.name==='NotAllowedError')size.textContent='The link is ready. Tap '+SEND+' again.';
    else if(error.name!=='AbortError')toast('This browser could not share it. Copy the link instead.');
   }
  }),'primary'):null;
  const buttons=[copy,...(send?[send]:[])];busy(true);size.textContent='Packing the song…';
- $('dialogFoot').append(btn('Cancel','Go back to the song',()=>$('dialog').close()));
+ const leave=btn('Cancel','Go back to the song',()=>$('dialog').close());$('dialogFoot').append(leave);
  if(own)$('dialogFoot').append(btn('Song with sounds','Save one file that holds the song and your own sounds',()=>{$('dialog').close();writeSong(sessionName,true);}));
  $('dialogFoot').append(...buttons);
  try{

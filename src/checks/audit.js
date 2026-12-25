@@ -105,7 +105,7 @@ export function audit(root,{skip='',geometry=true,fit=1,count}={}){
   if(!shown(n))continue;
   const s=css(n);
   if(n.scrollWidth>n.clientWidth+1&&n.clientWidth&&s.overflowX!=='visible'&&!n.matches('canvas')){
-   if(!n.matches('.name,.label,.sampleName,.fxName,.details,.trackLabel,.layerName,#projectName,.phoneTitle span,#dialogTitle,#laneName,#hint,#rollTip,#plHint,#mixHelp,.mixHeader strong,.pad strong,.fileRow *,.sampleTransport,.sourceBar .grow'))say('cut off',n,n.textContent.trim().slice(0,40));
+   if(!n.matches('.name,.label,.sampleName,.fxName,.details,.trackLabel,.layerName,#projectName,#dialogTitle,#laneName,#hint,#rollTip,#plHint,#mixHelp,.mixHeader strong,.pad strong,.fileRow *,.sampleTransport,.sourceBar .grow'))say('cut off',n,n.textContent.trim().slice(0,40));
   }
   if(n.matches('button')&&s.overflowX==='visible'&&parseFloat(s.fontSize)>1&&leaves(n))say('text leaves the button',n,n.textContent.trim().slice(0,40));
  }

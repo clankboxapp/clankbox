@@ -3,6 +3,10 @@
 What changed in each build, newest first. [docs/MANUAL.md](docs/MANUAL.md) says how to use and build Clankbox.
 The app was called Pulse Studio until Phase 6 and ClankerStudio until Phase 25.6.
 
+## 1.2
+
+- **A new Clankbox on phones.** Three pages, **Drums**, **Melody** and **Song**, with words on every button. A tap puts a sound there, another takes it away, a swipe fills, and holding offers more. A coloured field shapes each sound. Whoever is new starts with a small beat, and **Show me how** lets them do each step themselves. Songs save themselves, and Undo is always in sight. **Echo** for a single sound, **Mix** with a fader for each, and **Surprise me** for a new idea are there too, and whoever opens a friend’s link can change one thing and send it back. **My songs** opens and deletes what is saved there. Upright, Clankbox plays your song and asks you to turn the phone. All of this takes the place of the phone screen of 1.1. A song that is only looked at on a phone stays exactly as it was. Songs, files and everything on a computer are the same as before.
+
 ## 1.1
 
 - **A song in a short link.** The chain beside **Save to file** makes a link of 54 characters. Whoever opens it sees the name of the song and clicks **Open this song**. On a phone, one tap on Play opens and plays it, and **Share** passes the link on to another app. The song is stored on clankbox.app, locked by your browser, and only the link has the key. Nothing is sent before you press the button. Without a connection you get a long link that holds the song itself.

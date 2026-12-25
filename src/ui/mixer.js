@@ -4,6 +4,7 @@ import * as limits from '../core/limits.js';
 import {db} from '../engine/shared.js';
 import {clamp,pad,range} from '../core/math.js';
 import {Project,byId,canRoute,feeds,makeFx,stripById} from '../core/project.js';
+import {freeTrack,takesSound} from '../core/echo.js';
 import {stripName} from '../engine/status.js';
 import {effectTypes,unavailableName} from '../plugins.js';
 import {effectFor} from '../core/registry.js';
@@ -66,15 +67,7 @@ function moveEffect(id,from,to){
   mixView.slot=to;
  });
 }
-function hasInput(id){
- return !id||Project.channels.some(c=>feeds(c,id))||
-  Project.playlist.clips.some(c=>c.type==='audio'&&Project.playlist.tracks[c.track].route===id)||
-  Project.mixer.some(s=>s.output===id||id>limits.LAST_INSERT&&s.sends[id-limits.FIRST_RETURN]>0);
-}
-function freeInsert(){
- return Project.mixer.find(s=>s.id>0&&s.id<=limits.LAST_INSERT&&!hasInput(s.id)&&!s.output&&
-  !s.slots.some(Boolean)&&!s.sends.some(Boolean)&&!s.mute&&s.volume>0);
-}
+const hasInput=id=>takesSound(Project,id),freeInsert=()=>freeTrack(Project);
 // Sends and warnings sit above the effects, so a short pane has to scroll.
 function showEffects(){
  const detail=$('mixDetail'),slots=detail.querySelector('.fxSlots'),top=slots.previousSibling.offsetTop-detail.offsetTop;

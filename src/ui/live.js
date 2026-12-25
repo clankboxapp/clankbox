@@ -16,7 +16,6 @@ import {projectBusy,rendering,syncDirty} from './projects.js';
 import {editable,fieldControl} from './controls.js';
 import {paintTransport,tellEmptySong} from './transport.js';
 import {noteName} from '../storage/library.js';
-import {showTake} from './phone.js';
 
 // Each held input keeps its original channel and voice until release, even
 // when the user switches editors, patterns or MIDI channels in the meantime.
@@ -66,7 +65,6 @@ function endTake(){
  if(empty){
   undo();if(entry)commitEdit('Record note',ended);syncDirty();toast('Nothing was recorded there, so the steps are back.');
  }
- if(ended.first)showTake(ended.first);
  if(kept.size)toast([...kept.values()].join(', ')+(kept.size===1?' keeps its':' keep their')+' steps beside the recorded notes, because they would not sound the same as notes.');
 }
 // A played note is never dropped. If the steps in its way cannot become notes

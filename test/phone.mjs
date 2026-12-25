@@ -1,439 +1,400 @@
-// The shipped index.html on a phone: real touches at the size of one, and a slowed processor.
-// WebKit is what an iPhone's browser is made of. The one that Playwright has for Windows has no
-// sound at all, so it shows the screens, a link and saving, and nothing about sound.
-// node test/phone.mjs [--browser=chrome,edge,webkit] [--pictures=folder] [--only="part of a first-visit name"] [--page=another index.html]
+// The phone in the shipped index.html, with real touches: its three pages sideways and on a turned page, and what stands around them.
+// What stands in the song afterwards is read from the browser's storage and checked as a song file.
+// node test/phone.mjs [--browser=chrome,edge,webkit] [--pictures=folder] [--only="part of a name"]
 import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
 import {existsSync,mkdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {strict as assert} from 'node:assert';
-import {createProject,toDocument} from '../src/core/project.js';
+import {validateDocument} from '../src/core/validation.js';
+import {toDocument,createProject} from '../src/core/project.js';
 import {makeLink} from '../src/core/song-link.js';
 import {smallSong} from '../src/checks/midi-files.js';
 
-const {chromium,webkit}=createRequire(import.meta.url)('playwright');
-const arg=(name,other)=>process.argv.find(a=>a.startsWith('--'+name+'='))?.split('=')[1]??other,pictures=arg('pictures',''),only=arg('only','');
-const phones={'360x740':[360,740],'390x844':[390,844],'844x390':[844,390],'740x360':[740,360],'844x320':[844,320],'740x300':[740,300]};
-const page=readFileSync(arg('page','index.html')),asked=[];
-const server=createServer((q,r)=>{asked.push(q.url);r.setHeader('content-type','text/html');r.end(q.url==='/before'?'<title>The page before</title>':page);}).listen(0,'127.0.0.1');await new Promise(ok=>server.once('listening',ok));
-const site='http://localhost:'+server.address().port+'/';
-const friend=toDocument(createProject(true),'From a friend',[]);friend.project.patterns[0].tracks[friend.project.channels[0].id][0].on=true;
-const link=(await makeLink(friend)).split('#')[1];
+const {chromium,webkit}=createRequire(import.meta.url)('playwright'),arg=(name,other)=>process.argv.find(a=>a.startsWith('--'+name+'='))?.split('=').slice(1).join('=')??other;
+const pictures=arg('pictures',''),only=arg('only',''),page=readFileSync(arg('page','index.html'));
+const server=createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(q.url==='/before'?'<title>The page before</title>':page);}).listen(0,'127.0.0.1');await new Promise(ok=>server.once('listening',ok));
+const site='http://localhost:'+server.address().port+'/',ways={sideways:[844,390],small:[740,320],turned:[390,844]},sizes={...ways,upright:[390,844]};
+const night=JSON.parse(readFileSync('src/songs/Night Stocker.json','utf8')),demo=toDocument(createProject(),'Night Shift',[]);
 
-async function open(browser,[width,height],{rate=1,at=site,before=false}={}){
- const context=await browser.newContext({viewport:{width,height},screen:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:2}),p=await context.newPage(),errors=[];
+async function phone(browser,how,{at=site,before=null,history=false,rate=1,full=false,any=false}={}){
+ const [width,height]=sizes[how]??how,turned=how==='turned',context=await browser.newContext({viewport:{width,height},screen:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:2}),p=await context.newPage(),errors=[];
  p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(!r.url().startsWith(site)&&!/^(blob|data):/.test(r.url()))errors.push('asked for '+r.url());});
- await p.addInitScript(()=>{if(window.AudioContext)window.AudioContext=class extends AudioContext{constructor(o){super(o);window.theContext=this;}};});
- const cdp=rate>1||browser.browserType()===chromium?await context.newCDPSession(p):null;if(rate>1)await cdp.send('Emulation.setCPUThrottlingRate',{rate});
- if(before)await p.goto(site+'before');
- await p.goto(at);await p.waitForFunction(()=>document.getElementById('phonePlayer')&&getComputedStyle(document.getElementById('phone')).visibility==='visible',null,{timeout:60000,polling:5});
- if(at===site)assert.equal(await p.evaluate(()=>document.getElementById('projectName').textContent),'Night Stocker','another song shows first');
- return {p,cdp,errors,context};
+ // A page that cannot turn itself: then ours is turned.
+ await p.addInitScript(full=>{if(window.AudioContext)window.AudioContext=class extends AudioContext{constructor(o){super(o);window.theContext=this;}};Object.defineProperty(document,'fullscreenEnabled',{configurable:true,get:()=>full});},full);
+ if(before)await p.addInitScript(before);
+ const cdp=browser.browserType()===chromium?await context.newCDPSession(p):null,wait=ms=>p.waitForTimeout(ms),touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
+ if(rate>1)await cdp.send('Emulation.setCPUThrottlingRate',{rate});if(history)await p.goto(site+'before');
+ await p.goto(at);if(!any)await p.waitForFunction(()=>document.getElementById('phonePlayer')&&getComputedStyle(document.getElementById('phone')).visibility==='visible',null,{timeout:60000});
+ // Where a part of a thing is on the screen, given along and down the page as the person sees it.
+ const spot=(query,x=.5,y=.5)=>p.evaluate(([query,x,y,turned])=>{const n=typeof query==='string'?document.querySelector(query):document.querySelectorAll(query[0])[query[1]];if(!n)throw Error('There is no '+query);const r=n.getBoundingClientRect();return turned?{x:r.right-r.width*y,y:r.top+r.height*x}:{x:r.left+r.width*x,y:r.top+r.height*y};},[query,x,y,turned]);
+ const tap=async(...where)=>{const s=await spot(...where);await p.touchscreen.tap(s.x,s.y);await wait(120);};
+ // Chrome and Edge sometimes make no click of a tap that comes 0.15 s after a slide, on an empty page as well. After 0.25 s they always did.
+ const move=async(a,b,ms=160,held=0)=>{await touch('touchStart',a.x,a.y);await wait(held);for(let k=1;k<=10;k++){await touch('touchMove',a.x+(b.x-a.x)*k/10,a.y+(b.y-a.y)*k/10);await wait(ms/10);}await touch('touchEnd');await wait(400);};
+ const hold=async(...where)=>{const s=await spot(...where);await touch('touchStart',s.x,s.y);await wait(700);await touch('touchEnd');await wait(200);};
+ const say=async word=>{const found=await p.evaluate(word=>{const all=[...document.querySelectorAll('#phoneDesk button')].filter(b=>b.getClientRects().length&&b.textContent.trim()===word);for(const b of document.querySelectorAll('[data-go]'))b.removeAttribute('data-go');all.at(-1)?.setAttribute('data-go','');all.at(-1)?.scrollIntoView({block:'nearest',inline:'nearest'});return all.length;},word);assert(found,'there is no button '+word);await tap('[data-go]');};
+ const boxes=row=>p.evaluate(row=>[...document.querySelectorAll('.padLane')[row].children].map(n=>n.classList.contains('on')?n.dataset.times??'x':'.').join(''),row);
+ // What a row shows. On a busy computer the picture may come late: then this says how late, and after two seconds it is a failure.
+ const shows=async(row,want,why)=>{const t=Date.now();let now;while((now=await boxes(row))!==want&&Date.now()-t<2000)await wait(20);if(Date.now()-t>=100)console.log('  late: '+how+' · '+(why??want)+' after '+(Date.now()-t+120)+' ms'+(now===want?'':', never: ')+(now===want?'':JSON.stringify(await p.evaluate(()=>[document.getElementById('historyCount')?.textContent,document.getElementById('ideaSheet').hidden,document.getElementById('undoLabel')?.textContent]))));assert.equal(now,want,why);};
+ const saved=(least=1)=>p.evaluate(async least=>{const read=async()=>{for(const {name} of await indexedDB.databases()){const db=await new Promise((ok,no)=>{const r=indexedDB.open(name);r.onsuccess=()=>ok(r.result);r.onerror=no;});if(!db.objectStoreNames.contains('projects')){db.close();continue;}const all=await new Promise(ok=>{const r=db.transaction('projects').objectStore('projects').getAll();r.onsuccess=()=>ok(r.result);});db.close();return all;}return [];};
+  for(let k=0;k<60;k++){const all=await read();if(all.length>=least)return all.sort((a,b)=>b.updated-a.updated);await new Promise(ok=>setTimeout(ok,100));}return read();},least);
+ const newest=async()=>{await wait(2200);const all=await saved();assert(all.length,'nothing was saved');return all[0].doc;};
+ const shot=async name=>{if(!pictures)return;mkdirSync(pictures,{recursive:true});await p.screenshot({path:join(pictures,(sizes[how]?how+' ':'')+name+'.png')});};
+ const start=async(id='#start')=>{await p.tap(id);await p.waitForFunction(()=>document.getElementById('overlay').hidden,null,{timeout:20000});await wait(200);if(turned)await p.tap('#playerTurn button');await p.waitForFunction(()=>document.documentElement.dataset.phone==='wide'&&document.querySelector('.padLane'),null,{timeout:8000});await wait(250);await p.evaluate(()=>{document.getElementById('toast').hidden=true;});};
+ return {p,cdp,context,errors,shows,wait,touch,spot,tap,move,hold,say,boxes,saved,newest,shot,start,turned,how};
 }
-const cell=(p,row,i)=>p.evaluate(([row,i])=>{const b=document.querySelectorAll('.phoneRow')[row].querySelectorAll('.phoneStep')[i],r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,on:b.classList.contains('active'),label:b.getAttribute('aria-label')};},[row,i]);
-const playing=p=>p.waitForFunction(()=>document.querySelector('.phoneStep.now'),null,{timeout:20000});
-const shot=async(p,name)=>{if(!pictures)return;mkdirSync(pictures,{recursive:true});await p.screenshot({path:join(pictures,name+'.png')});};
+const lane=(row,i,n=16)=>[['.padLane',row],(i+.5)/n];
+const toneRows=p=>p.evaluate(()=>{const box=document.getElementById('idea-melody'),r=box.getBoundingClientRect();return [...document.querySelectorAll('.toneLane')].map((n,k)=>[k,n.getBoundingClientRect()]).filter(([,q])=>q.top>=r.top-1&&q.bottom<=r.bottom+1&&q.left>=r.left-1&&q.right<=r.right+1).map(([k])=>k);});
+const melody=doc=>doc.project.channels.map(c=>[c.name,doc.project.patterns[0].notes[c.id].map(n=>[n.key,n.start,n.length])]).filter(([,n])=>n.length);
 
-async function fingers(name,browser,how){
- const turned=how==='turned',{p,cdp,errors,context}=await open(browser,phones[turned?'390x844':'844x390']);
- const at=(x,y)=>turned?{x:-y,y:x}:{x,y},touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]}),wait=ms=>p.waitForTimeout(ms);
- // Moves a finger along the instrument, wherever that is on the screen.
- const slide=async(from,x,y,steps,ms)=>{for(let k=1;k<=steps;k++){const by=at(x*k/steps,y*k/steps);await touch('touchMove',from.x+by.x,from.y+by.y);await wait(ms);}};
- const text=id=>p.evaluate(id=>document.getElementById(id).textContent,id),view=()=>p.evaluate(()=>document.getElementById('phone-beat').scrollTop),where=how+': ';
- let t=Date.now();await p.tap('#start');await p.waitForFunction(turned=>document.getElementById('overlay').hidden&&(turned?document.getElementById('playerPlay').textContent.trim()==='Stop':document.querySelector('.phoneStep.now')),turned);const first=Date.now()-t;assert(first<3000,'the first step after '+first+' ms');
- if(turned){await p.tap('#playerTurn button');await playing(p);await shot(p,name+' turned');}
- let a=await cell(p,1,2);await p.touchscreen.tap(a.x,a.y);await wait(150);const b=await cell(p,1,2);assert.notEqual(b.on,a.on,where+'a tap changes no step: '+JSON.stringify([a,b,await p.evaluate(()=>[document.getElementById('phonePattern')?.value,document.getElementById('undoLabel')?.textContent])]));
- if(!(await cell(p,1,2)).on){await p.touchscreen.tap(a.x,a.y);await wait(150);}
- // Up is louder and down is softer, as the player sees it.
- const force=async()=>Number((await cell(p,1,2)).label.match(/(\d+)%/)[1]);
- const was=await force();await touch('touchStart',a.x,a.y);await wait(550);await slide(a,0,60,6,20);
- assert.equal(await p.evaluate(()=>document.getElementById('tip').hidden),false,where+'no value under a long press');assert.equal(await view(),0,where+'a long press scrolls');await touch('touchEnd');await wait(150);
- const soft=await force();assert(soft<was-20,where+'a finger that goes down makes '+was+'% into '+soft+'%');
- await touch('touchStart',a.x,a.y);await wait(550);await slide(a,0,-45,6,20);await touch('touchEnd');await wait(150);assert(await force()>soft+15,where+'a finger that goes up makes '+soft+'% into '+await force()+'%');
- // The volume goes along the bar.
- const bar=await p.evaluate(()=>{const n=document.getElementById('phoneVolume'),r=n.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,v:Number(n.value)};});
- await touch('touchStart',bar.x,bar.y);await slide(bar,25,0,6,20);const louder=Number(await p.inputValue('#phoneVolume'));await slide({x:bar.x+at(25,0).x,y:bar.y+at(25,0).y},-55,0,8,20);await touch('touchEnd');await wait(100);
- const softer=Number(await p.inputValue('#phoneVolume'));assert(louder>softer+.05,where+'the volume is '+louder+' to the right and '+softer+' to the left');
- // More rows than fit, and a finger that scrolls them.
- await p.evaluate(()=>{for(let i=0;i<4;i++){document.getElementById('add').click();[...document.querySelectorAll('#dialog [data-plugin=kick]')][0].click();const d=document.getElementById('dialog');if(d.open)d.close();}});await wait(300);
- const active=()=>p.evaluate(()=>document.querySelectorAll('.phoneStep.active').length),before=await active(),low=await cell(p,6,2);
- await touch('touchStart',low.x,low.y);await slide(low,0,-120,12,16);await touch('touchEnd');await wait(500);
- assert(await view()>30,where+'a swipe does not scroll: '+await view());assert.equal(await active(),before,where+'a swipe sets a step');
- // Two fingers, and two quick taps, make nothing larger.
- await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:150,y:200,id:1},{x:230,y:200,id:2}]});for(let k=1;k<=8;k++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:150-k*10,y:200,id:1},{x:230+k*10,y:200,id:2}]});await wait(16);}await touch('touchEnd');
- const edge=await p.evaluate(()=>{const r=document.getElementById('phoneBar').getBoundingClientRect();return {x:r.x+3,y:r.y+3};});for(let k=0;k<2;k++){await p.touchscreen.tap(edge.x,edge.y);await wait(60);}await wait(400);
- assert.equal(await p.evaluate(()=>visualViewport.scale),1,where+'the page became larger');assert.equal(await p.evaluate(()=>scrollY+scrollX),0,where+'the page moved');
- // Three views. Neither two fingers nor a swipe may set or clear a step, not even after the first finger has held one.
- const grid=()=>p.evaluate(()=>[...document.querySelectorAll('.phoneStep')].map(b=>b.dataset.i+(b.classList.contains('active')?'+':'-')).join()),
-  now=()=>p.evaluate(()=>({view:document.getElementById('phoneZoom').dataset.view,bars:[...document.querySelectorAll('#phoneBars .on')].map(b=>b.textContent).join(''),edits:document.getElementById('historyCount').textContent,steps:document.querySelectorAll('.phoneRow:first-child .phoneStep').length,undo:document.querySelector('.phoneHead [data-history=Undo]').title}));
- const until=async(test,label)=>{for(let k=0;k<60;k++){const n=await now();if(test(n))return n;await wait(50);}throw Error(where+label+': '+JSON.stringify(await now()));};
- const two=(type,m,far)=>{const by=at(far/2,0);return cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:m.x-by.x,y:m.y-by.y,id:1},{x:m.x+by.x,y:m.y+by.y,id:2}]});};
- const pinch=async(m,a,b,held=0)=>{const by=at(a/2,0);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:m.x-by.x,y:m.y-by.y,id:1}]});await wait(held);await two('touchStart',m,a);for(let k=1;k<=8;k++){await two('touchMove',m,a+(b-a)*k/8);await wait(16);}await two('touchEnd');await wait(200);};
- for(let k=0;(await now()).view!=='normal'&&k<3;k++){await p.tap('#phoneZoom');await wait(150);}
- await p.evaluate(()=>{document.getElementById('phone-beat').scrollTop=0;});await p.tap('#phoneBars [data-bar="0"]');await wait(150);
- const calm=await grid(),mid=await cell(p,2,9),still=await now();
- await pinch(mid,80,200);let n=await until(n=>n.view==='close','two fingers apart');assert.equal(n.steps,8,where+'Close shows '+n.steps+' steps');assert.equal(n.edits,still.edits,where+'a pinch is an edit');
- assert.equal(await p.evaluate(()=>document.querySelector('.phoneStep').dataset.i),'8',where+'Close shows another place than the one between the fingers');assert(await p.evaluate(()=>document.getElementById('phoneHere').hidden),where+'the line of the whole pattern stays');await shot(p,name+' '+how+' close');
- await pinch(await cell(p,1,4),200,120);await until(n=>n.view==='normal','two fingers together');assert.equal(await grid(),calm,where+'a pinch changed a step');
- // The first finger holds an empty step long enough to set it. Then the second one comes.
- await p.evaluate(()=>{document.getElementById('phone-beat').scrollTop=0;});await wait(100);const empty=await cell(p,2,2);assert.equal(empty.on,false);const e2=at(60,0);await touch('touchStart',empty.x,empty.y);await wait(520);assert((await cell(p,2,2)).on,where+'holding a finger sets nothing');await two('touchStart',{x:empty.x+e2.x,y:empty.y+e2.y},120);for(let k=1;k<=8;k++){await two('touchMove',{x:empty.x+e2.x,y:empty.y+e2.y},120+140*k/8);await wait(16);}await two('touchEnd');await wait(200);await until(n=>n.view==='close','a pinch after a long press');
- await pinch(await cell(p,1,4),200,120);n=await until(n=>n.view==='normal','back');assert.equal(await grid(),calm,where+'the first finger of a pinch set a step');assert.equal(n.edits,still.edits,where+'the first finger of a pinch made an edit');
- await pinch(mid,220,120);n=await until(n=>n.view==='whole','two fingers together again');assert.equal(n.bars,'1234',where+'Whole pattern shows '+n.bars);await shot(p,name+' '+how+' whole');
- await p.waitForFunction(()=>!document.getElementById('phoneHere').hidden);
- const third=await p.evaluate(turned=>{const r=document.querySelector('.phoneLane').getBoundingClientRect();return turned?{x:r.x+r.width/2,y:r.y+r.height*.6}:{x:r.x+r.width*.6,y:r.y+r.height/2};},turned);
- await p.touchscreen.tap(third.x,third.y);n=await until(n=>n.view==='normal'&&n.bars==='3','a tap in the whole pattern');await wait(300);assert(await p.evaluate(()=>document.getElementById('phoneHere').hidden),where+'the line of the whole pattern stays');assert.equal(n.edits,still.edits,where+'a tap in the whole pattern is an edit');
- // Sideways to the next bar and back.
- const side=async by=>{await touch('touchStart',mid.x,mid.y);await slide(mid,by,4,8,16);await touch('touchEnd');await wait(200);};
- await side(-120);n=await until(n=>n.bars==='4','a swipe to the next bar');await side(-120);assert.equal((await now()).bars,'4');await side(120);n=await until(n=>n.bars==='3','a swipe back');assert.equal(n.edits,still.edits,where+'a swipe is an edit');
- // While the song goes on, the screen stays.
- assert(await p.evaluate(()=>document.getElementById('phonePlay').classList.contains('on')),where+'nothing plays');await wait(2200);assert.equal((await now()).bars,'3',where+'the screen went along with the song');
- // One tap copies the bar, and one Undo takes it back.
- await p.tap('#phoneBars [data-bar="0"]');await wait(150);const one=(await grid()).replace(/\d+/g,'');await p.tap('#phoneBars [data-bar="1"]');await wait(150);const second=await grid();await p.tap('#phoneBars [data-bar="0"]');await wait(150);
- await p.tap('#phoneCopy');await p.waitForFunction(()=>document.getElementById('dialog').open);await wait(550);await shot(p,name+' '+how+' copy asks');await p.tap('#dialogFoot button');await until(n=>n.bars==='2','the copied bar');assert.equal((await grid()).replace(/\d+/g,''),one,where+'the copy is another bar');
- await p.tap('.phoneHead [data-history=Undo]');await wait(250);await p.tap('#phoneBars [data-bar="1"]');await wait(150);assert.equal(await grid(),second,where+'one Undo does not bring the bar back');
- // The menu of the name stays on the screen.
- await p.tap('#phoneTitle');const menu=await p.evaluate(()=>{const r=document.getElementById('menu').getBoundingClientRect();return [r.left,r.top,innerWidth-r.right,innerHeight-r.bottom].every(v=>v>=0);});assert(menu,where+'the menu leaves the screen');await shot(p,name+' '+how+' menu');await p.evaluate(()=>{document.getElementById('menu').hidden=true;});
- // A call or another app takes the sound. One tap has it back.
- await p.evaluate(()=>window.theContext.suspend());await p.waitForFunction(()=>!document.getElementById('overlay').hidden);
- const words=await text('wake');assert(!/Click|Space/.test(words),'the wake screen says '+words);await shot(p,name+' '+how+' sound is off');
- await p.tap('#start');await p.waitForFunction(()=>document.getElementById('overlay').hidden&&window.theContext.state==='running');
- if(!await p.evaluate(()=>document.getElementById('phonePlay').classList.contains('on')))await p.tap('#phonePlay');await p.waitForFunction(()=>document.getElementById('phonePlay').classList.contains('on'));
- // Playing the keys into the pattern.
- await p.tap('#phoneTabs [data-tab=notes]');await p.selectOption('#phoneChannel',{label:'Lead'});await wait(100);await shot(p,name+' '+how+' notes');await p.tap('#phoneRecord');await p.waitForFunction(()=>document.getElementById('phoneRecord').classList.contains('on'));
- await wait(2600);const key=await p.evaluate(()=>{const r=document.querySelectorAll('.phoneKey')[10].getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};});
- const count=()=>text('historyCount'),edits=await count();
- const pic=await p.evaluate(()=>{const r=document.getElementById('phonePicture').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};});
- await pinch(pic,220,120);await until(n=>n.view==='whole','two fingers on the drawn notes');await pinch(pic,120,220);await until(n=>n.view==='normal','two fingers apart on the drawn notes');assert.equal(await count(),edits,where+'a pinch on the notes is an edit');
- for(let k=0;k<3;k++){await touch('touchStart',key.x,key.y);await wait(180);await touch('touchEnd');await wait(160);}
- await p.tap('#phoneRecord');await p.tap('#phonePlay');await wait(200);assert.notEqual(await count(),edits,where+'the keys record nothing');assert.equal(await p.evaluate(()=>document.getElementById('dialog').open),false);
- if(!turned){
-  await p.tap('#phoneSave');await p.waitForFunction(()=>document.getElementById('dialog').open||/^Saved/.test(document.getElementById('toast').textContent));
-  if(await p.evaluate(()=>document.getElementById('dialog').open)){await p.evaluate(()=>[...document.querySelectorAll('#dialog button')].find(b=>/^Save/.test(b.textContent.trim())).setAttribute('data-go',''));await p.tap('[data-go]');}
-  await p.waitForFunction(()=>/^Saved/.test(document.getElementById('toast').textContent));assert(!/Keep a copy/.test(await text('toast')),'a warning that is for Safari');
- }
- assert.deepEqual(errors,[]);await context.close();
- return first;
-}
-// What the phone does by itself in full screen. A lock that says yes and does nothing must not leave anybody waiting.
-async function filled(name,browser){
- for(const how of ['holds','refuses','pretends']){
-  const {p,errors,context}=await open(browser,phones['390x844']);await p.tap('#start');await p.waitForFunction(()=>document.getElementById('overlay').hidden&&document.getElementById('playerPlay').textContent.trim()==='Stop');
-  await p.exposeFunction('turnPhone',()=>p.setViewportSize({width:844,height:390}));
-  await p.evaluate(how=>{window.calls=[];const root=document.documentElement;let now=null;Object.defineProperty(document,'fullscreenElement',{configurable:true,get:()=>now});
-   root.requestFullscreen=async()=>{calls.push('full');now=root;document.dispatchEvent(new Event('fullscreenchange'));};document.exitFullscreen=async()=>{calls.push('leave');now=null;document.dispatchEvent(new Event('fullscreenchange'));};
-   Object.defineProperty(screen.orientation,'lock',{configurable:true,value:async to=>{calls.push(to);if(how==='refuses')throw new DOMException('no','NotSupportedError');if(how==='holds')await window.turnPhone();}});},how);
-  await p.tap('#playerTurn button');await p.waitForFunction(()=>document.documentElement.dataset.phone==='wide',null,{timeout:5000});
-  // The words on the buttons are drawn with the next picture.
-  await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))));
-  const now=await p.evaluate(()=>[calls.join(),document.documentElement.hasAttribute('data-turned'),document.getElementById('phonePlay').textContent.trim()].join());
-  assert.equal(now,'full,landscape,'+(how!=='holds')+',Stop',name+' '+how+': '+now);
-  if(how==='holds'&&await p.evaluate(()=>Boolean(document.getElementById('phoneFull')))){assert.equal(await p.evaluate(()=>document.getElementById('phoneFull').title),'Leave full screen');await p.tap('#phoneFull');await p.waitForFunction(()=>calls.at(-1)==='leave'&&document.getElementById('phoneFull').title==='Full screen');}
-  assert.deepEqual(errors,[]);await context.close();
- }
- // The bar with the address leaves and comes back while a finger is on a step.
- const {p,cdp,errors,context}=await open(browser,[844,330]);if(cdp){
-  await p.tap('#start');await playing(p);await p.waitForTimeout(700);const place=()=>cell(p,3,5),a=await place();
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:a.x,y:a.y}]});await p.setViewportSize({width:844,height:390});await p.waitForTimeout(200);const b=await place();
-  assert(Math.abs(b.y-a.y)<.5,name+': a step moves from '+a.y+' to '+b.y+' under a finger');await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  await p.waitForFunction(()=>document.getElementById('phone').offsetHeight===390,null,{timeout:3000});const full=await p.evaluate(()=>{const b=document.getElementById('phone-beat').getBoundingClientRect();return [...document.querySelectorAll('.phoneRow')].filter(r=>r.getBoundingClientRect().bottom<=b.bottom+1).length;});assert.equal(full,9,name+': '+full+' rows after the address bar has gone');
- }
- assert.deepEqual(errors,[]);await context.close();
-}
-// Somebody comes from another page. No swipe takes them back there, and what they made is offered again if they go themselves.
-// One swipe that stays makes a browser ignore the next ones on that page, so every place gets a page of its own.
-const kicks=n=>{for(let i=0;i<n;i++){document.getElementById('add').click();document.querySelector('#dialog [data-plugin=kick]').click();const d=document.getElementById('dialog');if(d.open)d.close();}};
-async function visitor(browser,turned){
- const all=await open(browser,phones[turned?'390x844':'844x390'],{before:true}),{p,cdp}=all,wait=ms=>p.waitForTimeout(ms),touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
- const swipe=async(x0,y0,x1,y1)=>{await touch('touchStart',x0,y0);for(let k=1;k<=10;k++){await touch('touchMove',x0+(x1-x0)*k/10,y0+(y1-y0)*k/10);await wait(12);}await touch('touchEnd').catch(()=>{});await wait(60);};
- const start=async()=>{await p.tap('#start');await p.waitForFunction(()=>document.getElementById('overlay').hidden);if(turned){await p.tap('#playerTurn button');await playing(p);}};
- return {...all,wait,swipe,start};
-}
-const spots=['start','player','window','beat 1','beat 2','beat 3','notes 1','notes 2','song 1'].flatMap(s=>/^beat/.test(s)?[s,s+' end']:[s]);
-async function stays(browser,how,spot){
- const turned=how==='turned',{p,errors,context,wait,swipe,start}=await visitor(browser,turned),[tab,view,end]=spot.split(' ');let leaving=0;p.on('dialog',d=>{leaving++;d.dismiss();});
- if(spot==='player'){await p.tap('#start');await p.waitForFunction(()=>document.getElementById('overlay').hidden);}else if(spot!=='start')await start();
- if(spot==='window'){await p.tap('#phoneLink');await p.waitForFunction(()=>document.getElementById('dialog').open);}
- if(view){
-  if(tab==='beat')await p.evaluate(kicks,4);
-  await p.tap('#phoneTabs [data-tab='+tab+']');for(let k=1;k<Number(view);k++){await p.tap('#phoneZoom');await wait(120);}
-  if(end){
-   const box=()=>p.evaluate(()=>{const n=document.getElementById('phone-beat');return [n.scrollTop,n.scrollHeight-n.clientHeight];});
-   for(let k=0;k<8&&(await box())[0]<(await box())[1]-1;k++){await(turned?swipe(120,500,330,500):swipe(400,300,400,90));await wait(200);}
-   const [at,most]=await box();assert(most>30&&at>=most-1,how+', '+spot+': the list scrolls to '+at+' of '+most);
+const tests={
+ async 'the first beat plays, boxes go on and off, a swipe fills'(open){
+  const h=await open();await h.start();const {p,tap,boxes}=h;assert.equal(await p.evaluate(()=>document.getElementById('projectName').textContent),'First beat');
+  await p.waitForFunction(()=>document.querySelector('.padLane i.now'),null,{timeout:8000});assert.deepEqual([await boxes(0),await boxes(2),await boxes(3)],['x...x...x...x...','....x.......x...','..x...x...x...x.']);await h.shot('drums');
+  await tap(...lane(1,2));await h.shows(1,'..x.............');await tap(...lane(1,2));await h.shows(1,'.'.repeat(16),'a second tap takes it away');
+  await h.move(await h.spot(...lane(1,8)),await h.spot(...lane(1,12)));await h.shows(1,'........xxxxx...','a swipe fills');
+  await h.move(await h.spot(...lane(1,9)),await h.spot(...lane(1,11)),40);await h.shows(1,'........x...x...','a quick swipe from a full box empties, without a gap');
+  await p.click('#ideaTop [data-history=Undo]');await h.wait(150);await h.shows(1,'........xxxxx...','one Undo for a whole swipe');
+  for(let k=0;k<12;k++)await tap(...lane(4,k));await h.shows(4,'xxxxxxxxxxxx....','twelve quick taps');
+  const doc=await h.newest();validateDocument(doc);assert.equal(doc.name,'First beat');assert.equal(doc.project.patterns[0].tracks[doc.project.channels[4].id].filter(s=>s.on).length,12);
+ },
+ async 'a finger that stays: loudness, a roll, and out again'(open){
+  const h=await open();await h.start();const {boxes}=h;await h.hold(...lane(3,2));await h.shot('hold a box');await h.say('3 times');assert.equal((await boxes(3))[1]+(await boxes(3)).slice(2,4),'.×3');
+  const loud=await h.spot('.ideaTrack',.4);await h.move(await h.spot('.ideaTrack',.9),loud);await h.tap(...lane(0,1));assert.equal(await h.p.evaluate(()=>document.getElementById('ideaSheet').hidden),true,'the next tap closes it');
+  const doc=await h.newest(),{channels,patterns:[a]}=doc.project,notes=a.notes[channels[3].id];validateDocument(doc);assert.deepEqual(notes.map(n=>Math.round((n.start-2)*300)),[0,100,200]);assert(notes[0].velocity>.3&&notes[0].velocity<.5&&notes[1].velocity<notes[0].velocity,'loudness '+notes.map(n=>n.velocity));
+  await h.hold(...lane(3,2));await h.say('Once');await h.shows(3,'..x...x...x...x.');await h.say('Take it out');await h.shows(3,'......x...x...x.');
+ },
+ async 'the coloured field changes the sound and nothing else'(open){
+  const h=await open();await h.start();const before=(await h.p.evaluate(()=>document.getElementById('historyCount').textContent));await h.tap(['.padName',0],.5);await h.shot('change a sound');
+  await h.move(await h.spot('#ideaField',.5,.5),await h.spot('#ideaField',.85,.2));await h.say('Done');let doc=await h.newest(),c=doc.project.channels[0];assert(c.tone>.85&&c.drive>.7,'tone '+c.tone+', drive '+c.drive);validateDocument(doc);
+  await h.tap(['.padName',0],.5);await h.move(await h.spot('#ideaField',.8,.3),await h.spot('#ideaField',.2,.3));const after=(await h.newest()).project.channels[0];assert(after.tone<.2);
+  await h.say('As it was');doc=await h.newest();assert.deepEqual([doc.project.channels[0].tone,doc.project.channels[0].drive],[c.tone,c.drive]);await h.say('Punch');await h.say('Switch off');doc=await h.newest();assert.equal(doc.project.channels[0].mute,true);assert.equal(doc.project.channels[0].tone,.8);assert(before!==undefined);
+ },
+ async 'notes: a tap adds, a swipe makes longer, several at once, up and down scrolls'(open){
+  const h=await open();await h.start();await h.tap('#ideaTab-melody');const {p}=h,t=Date.now();let rows;while((rows=await toneRows(p)).length<5&&Date.now()-t<2000)await h.wait(20);if(Date.now()-t>=100)console.log('  late: '+h.how+' · the rows of Melody after '+(Date.now()-t+120)+' ms');assert(rows.length>=5,'rows '+rows);const at=(k,i)=>[['.toneLane',rows[k]],(i+.5)/16];
+  await h.tap(...at(1,0));await h.tap(...at(3,0));await h.move(await h.spot(...at(2,4)),await h.spot(...at(2,7)));await h.shot('melody');let doc=await h.newest(),[[name,notes]]=melody(doc);validateDocument(doc);
+  assert.equal(name,'Bass');assert.equal(notes.length,3);assert.deepEqual(notes.map(n=>n.slice(1)),[[0,1],[0,1],[4,4]]);assert(notes[0][0]>notes[1][0],'higher rows sound higher');
+  await h.tap(...at(2,6));await h.tap(...at(1,0));doc=await h.newest();assert.equal(melody(doc)[0][1].length,1,'a tap anywhere on a note takes it out');
+  const top=()=>p.evaluate(()=>document.getElementById('idea-melody').scrollTop),was=await top();await h.move(await h.spot(['.toneLane',rows[1]],.7),await h.spot(['.toneLane',rows[4]],.7),220);await h.wait(400);assert.notEqual(await top(),was,'up and down scrolls');assert.equal(melody(await h.newest())[0][1].length,1,'scrolling adds nothing');
+  await h.say('Chords');const again=await toneRows(p);await h.tap(['.toneLane',again[1]],4.5/16);await h.shot('chords');doc=await h.newest();assert.equal(melody(doc)[1][1].length,3,'a chord has three notes');await h.tap(['.toneLane',again[1]],4.5/16);assert.equal(melody(await h.newest()).length,1);
+  await h.hold(['.toneLane',again[2]],2.5/16);await h.shot('hold a note');await h.say('4');doc=await h.newest();assert(melody(doc)[1][1].every(n=>n[2]===4));await h.say('Short and bouncy');doc=await h.newest();assert(melody(doc)[1][1].every(n=>n[2]<2));
+  await h.tap('#ideaSound');await h.shot('change a melody sound');
+ },
+ async 'parts become a song, and one Undo takes each step back'(open){
+  const h=await open();await h.start();const {p}=h,blocks=()=>p.evaluate(()=>[...document.querySelectorAll('.ideaBlock b')].map(n=>n.textContent).join(''));
+  await h.tap('#ideaNew');await h.shot('a new part');await h.say('Copy Part A and change it');assert.equal(await p.evaluate(()=>document.querySelector('#ideaWhat .on').textContent),'Part B');await h.tap(...lane(1,6));
+  await h.tap('#ideaTab-song');await h.wait(300);assert.equal(await blocks(),'AB');assert.equal(await p.evaluate(()=>document.getElementById('ideaWhat').textContent+document.getElementById('ideaTools').textContent),'Your song, from left to right');await h.tap('#ideaAdd');await h.shot('what comes next');await h.say('Part A again');assert.equal(await blocks(),'ABA');
+  await h.tap(['.ideaBlock',1]);await h.shot('song');
+  // The window of a phone changes its size by itself now and then. A finger that is down then still presses what it began on.
+  const s=await h.spot('#ideaActs button:nth-child(1)');await p.evaluate(()=>{window.firstAct=document.querySelector('#ideaActs button');});await p.evaluate(()=>window.dispatchEvent(new Event('resize')));await p.evaluate(()=>{const n=document.getElementById('projectName');n.textContent=n.textContent+'';});await h.wait(150);assert(s&&await p.evaluate(()=>window.firstAct.isConnected),'the buttons were made anew');
+  await h.say('Again');assert.equal(await blocks(),'ABBA');await h.say('Later →');assert.equal(await blocks(),'ABAB');await h.say('Remove');assert.equal(await blocks(),'ABA');
+  await p.click('#ideaTop [data-history=Undo]');await h.wait(200);assert.equal(await blocks(),'ABAB');await h.tap(['.ideaBlock',3]);await h.say('Change only this one');assert.equal(await p.evaluate(()=>document.querySelector('#ideaWhat .on').textContent),'Part C');
+  await h.tap('#ideaTab-song');await h.wait(250);assert.equal(await blocks(),'ABAC');const doc=await h.newest();validateDocument(doc);assert.deepEqual(doc.project.playlist.clips.map(c=>c.start).sort((a,b)=>a-b),[0,16,32,48]);
+  // The song goes on where the part stands, and Song plays all of it.
+  assert(await p.evaluate(()=>document.getElementById('phonePlay').textContent.trim()==='Stop'),'it stopped');await p.waitForFunction(()=>/^00[34]:/.test(document.getElementById('time').textContent),null,{timeout:20000});await p.waitForFunction(()=>document.querySelectorAll('.ideaBlock')[2]?.classList.contains('now')||document.querySelectorAll('.ideaBlock')[3]?.classList.contains('now'),null,{timeout:9000});
+ },
+ async 'Show me how: every step done by hand'(open){
+  const h=await open();await h.start();const {p}=h,step=n=>p.waitForFunction(n=>document.querySelector('#ideaTip span')?.textContent===n+' of 8',n,{timeout:6000}).then(()=>h.shot('show me '+n));
+  await h.say('Show me how');await step(1);await h.tap('#phonePlay');await step(2);await h.tap(...lane(1,3));await step(3);await h.hold(...lane(3,6));await h.tap('#ideaMenu');await h.tap('#ideaMenu');await step(4);await h.tap(['.padName',0]);
+  await h.move(await h.spot('#ideaField',.4,.5),await h.spot('#ideaField',.8,.4));await h.say('Done');await step(5);await h.tap('#ideaTab-melody');await step(6);const rows=await toneRows(p);await h.tap(['.toneLane',rows[2]],.4);await step(7);await h.tap('#ideaTab-song');await step(8);await h.tap('#ideaAdd');await h.say('Part A again');
+  await p.waitForFunction(()=>!document.getElementById('ideaTip')&&document.getElementById('toast').textContent.startsWith('That’s all'),null,{timeout:5000});
+ },
+ async 'real songs: every page shows them, and looking changes nothing'(open){
+  for(const doc of [night,demo]){
+   const h=await open(site+'#'+(await makeLink(doc)).split('#')[1]);await h.start('#openLink');const {p}=h;await h.wait(400);const name=doc.name;await h.shot(name+' drums');
+   const rows=await p.evaluate(()=>[...document.querySelectorAll('.padName')].map(n=>n.textContent));assert(rows.length>2,name+' rows '+rows);await h.tap('#ideaTab-melody');await h.wait(200);await h.shot(name+' melody');assert(await p.evaluate(()=>document.querySelectorAll('.tone').length)>0,name+' has no notes on the screen');
+   await h.tap('#ideaTab-song');await h.wait(300);await h.shot(name+' song');const n=await p.evaluate(()=>document.querySelectorAll('.ideaBlock').length);assert(n>1,name+' blocks '+n);await h.tap('#ideaMenu');await h.shot('menu');await h.tap('#ideaMenu');assert(await p.evaluate(()=>document.getElementById('ideaSheet').hidden),'the second tap closes the menu');
+   await h.wait(2000);assert.equal((await h.saved(0)).length,0,name+' was saved although nothing changed');
+   // One change, and everything else is as it came.
+   await h.tap('#ideaTab-drums');await h.wait(200);await h.tap(...lane(0,1));const kept=await h.newest(),plain=d=>JSON.stringify({...d.project,patterns:0,mode:0,pattern:0,loop:0,samples:0,performance:0,preview:0,metroVolume:0,metro:0});validateDocument(kept);
+   const strip=o=>JSON.stringify(JSON.parse(plain(o)),(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(q=>[q,v[q]])):v);assert.equal(strip(kept),strip(validateDocument(structuredClone(doc))),name+': something else changed');
+   const steps=d=>d.project.patterns.flatMap(q=>Object.values(q.tracks).flat()).filter(s=>s.on).length,notes=d=>d.project.patterns.flatMap(q=>Object.values(q.notes).flat()).length;assert(Math.abs(steps(kept)-steps(doc))+Math.abs(notes(kept)-notes(doc))>=1);
   }
+ },
+ async 'a new beat, and the old one is still there after a reload'(open){
+  const h=await open();await h.start();const {p}=h;await h.tap(...lane(1,5));await h.tap('#ideaMenu');await h.say('New beat');await p.waitForFunction(()=>/^(Untitled|My beat \d)$/.test(document.getElementById('projectName').textContent),null,{timeout:5000});await h.wait(300);
+  assert.equal(await p.evaluate(()=>document.querySelectorAll('.padLane i.on').length),0);await h.tap(...lane(0,0));await h.wait(2300);const all=await h.saved(2);assert.deepEqual(all.map(r=>r.doc.name).sort(),['First beat','My beat 1']);
+  await p.reload();await p.waitForFunction(()=>document.getElementById('goOn')&&!document.getElementById('goOn').hidden,null,{timeout:20000});await h.start('#goOn');await h.shows(0,'x...............');
+ },
+ async 'a quick tap stays a tap when the phone is busy, and a finger that rests is a hold'(open){
+  const h=await open();await h.start();const {p}=h,s=await h.spot(...lane(1,6)),closed=()=>p.evaluate(()=>document.getElementById('ideaSheet').hidden);
+  for(const [want,k] of [['x',1],['.',2],['x',3]]){
+   // The page can do nothing for 0.7 s, and the finger comes and goes at the start of that.
+   await p.evaluate(()=>{addEventListener('pointerdown',()=>setTimeout(()=>{const t=performance.now();while(performance.now()-t<700);},0),{once:true,capture:true});});
+   await Promise.all([h.touch('touchStart',s.x,s.y),h.wait(90).then(()=>h.touch('touchEnd'))]);await h.wait(900);assert(await closed(),'tap '+k+' opened a window');assert.equal((await h.boxes(1))[6],want,'tap '+k);
+  }
+  await h.hold(...lane(1,6));assert(!await closed(),'a finger that stays opens the window');
+ },
+ async 'Share, My songs, the volume and the tempo'(open){
+  const h=await open();await h.start();const {p}=h;await h.tap(...lane(1,5));await h.tap('#ideaMenu');const loud=await h.p.evaluate(()=>Number(document.querySelector('#ideaSheet [role=slider]').getAttribute('aria-valuenow')));
+  await h.move(await h.spot('#ideaSheet .ideaTrack',.7),await h.spot('#ideaSheet .ideaTrack',.2));const soft=await p.evaluate(()=>Number(document.querySelector('#ideaSheet [role=slider]').getAttribute('aria-valuenow')));assert(soft<loud,'the volume went from '+loud+' to '+soft);
+  await h.say('Faster');const doc=await h.newest();assert.equal(doc.project.tempo,122);await h.tap('#ideaMenu');await h.tap('#ideaMenu');await h.say('My songs');await p.waitForFunction(()=>document.getElementById('dialog').open&&document.getElementById('dialog').textContent.includes('First beat'));await h.shot('my songs');await p.keyboard.press('Escape');await h.wait(300);
+  await h.say('Share');await p.waitForFunction(()=>document.getElementById('dialog').open,null,{timeout:4000});await h.wait(200);await h.shot('share');
+  const out=await p.evaluate(()=>{const r=document.getElementById('dialog').getBoundingClientRect();return [r.left>=-1,r.top>=-1,r.right<=innerWidth+1,r.bottom<=innerHeight+1];});assert.deepEqual(out,[true,true,true,true],'the window stands outside the screen');
+ },
+ async 'Surprise me: two or three boxes, another idea each time, and Undo'(open){
+  const h=await open();await h.start();const all=async()=>{const out=[];for(let k=0;k<5;k++)out.push(await h.boxes(k));return out;},far=(a,b)=>a.reduce((n,row,k)=>n+[...row].filter((c,i)=>(c==='.')!==(b[k][i]==='.')).length,0),was=await all();
+  await h.tap('#ideaSurprise');await h.shot('surprise');const one=await all();assert([2,3].includes(far(was,one)),'changed '+far(was,one));assert.deepEqual(one.map(r=>r.slice(0,4)),was.map(r=>r.slice(0,4)),'the first beat stays');
+  await h.tap('#ideaSurprise');const two=await all();assert([2,3].includes(far(was,two)),'the second one stands on top: '+far(was,two));assert.notDeepEqual(two,one);validateDocument(await h.newest());
+  await h.p.click('#ideaTop [data-history=Undo]');await h.wait(200);assert.deepEqual(await all(),one);await h.p.click('#ideaTop [data-history=Undo]');await h.wait(200);assert.deepEqual(await all(),was);
+ },
+ async 'Echo has a track of its own, and As it was takes all of it back'(open){
+  const h=await open();await h.start();const slide=async(from,to)=>{const q=[['#ideaSheet .ideaTrack',1],0];await h.move(await h.spot(q[0],from),await h.spot(q[0],to));};
+  await h.tap(...lane(4,5));const first=(await h.newest()).project;await h.tap(['.padName',2],.5);await slide(.04,.7);await h.shot('echo');let {project:p}=await h.newest(),c=p.channels[2],s=p.mixer[c.route-1];validateDocument(await h.newest());
+  assert.notEqual(c.route,first.channels[2].route);assert.equal(s.output,first.channels[2].route);const fx=s.slots[0];assert.equal(fx.type,'delay');assert(Math.abs(s.volume*(1-fx.mix)-1)<1e-6&&fx.mix>.2,'mix '+fx.mix);
+  await h.say('As it was');p=(await h.newest()).project;assert.deepEqual(p.mixer,first.mixer);assert.equal(p.channels[2].route,first.channels[2].route);
+  await slide(.04,.6);await slide(.6,0);p=(await h.newest()).project;assert.deepEqual(p.mixer,first.mixer,'an echo of nothing gives its track back');
+ },
+ async 'Mix: a fader for each sound, Mute and Solo'(open){
+  const h=await open(site+'#'+(await makeLink(night)).split('#')[1]);await h.start('#openLink');const {p}=h;await h.tap('#ideaMenu');await h.say('Mix');await h.shot('mix');const count=await p.evaluate(()=>document.querySelectorAll('.ideaFader').length);assert(count>=5,'faders '+count);
+  const loud=k=>p.evaluate(k=>Number(document.querySelectorAll('.ideaRise')[k].getAttribute('aria-valuenow')),k),was=await loud(1);
+  await h.tap(['.ideaRise',1],.5,.9);assert.equal(await loud(1),was,'a tap beside the cap moves nothing');await h.move(await h.spot(['.ideaRise',1],.5,.3),await h.spot(['.ideaRise',1],.5,.6));const now=await loud(1);assert(now<was-15,'from '+was+' to '+now);
+  await h.tap(['.ideaFader',0],.5,.77);await h.tap(['.ideaFader',2],.5,.93);const {channels}=(await h.newest()).project,names=await p.evaluate(()=>[...document.querySelectorAll('.ideaFader b')].map(b=>b.textContent)),of=k=>channels.find(c=>c.name===names[k]);assert.equal(of(0).mute,true);assert.equal(of(2).solo,true);
+  const list=()=>p.evaluate(()=>{const n=document.getElementById('ideaMix');return [n.scrollLeft,n.scrollWidth-n.clientWidth];}),[,room]=await list();
+  if(room>10){await h.move(await h.spot(['.ideaRise',4],.5),await h.spot(['.ideaRise',1],.5),220);await h.wait(400);assert((await list())[0]>5,'a finger sideways does not scroll the faders');}
+  await h.say('Done');assert(await p.evaluate(()=>document.getElementById('ideaSheet').hidden));
+ },
+ async 'Your turn: a song from a link is changed and sent back, and no song is lost'(open){
+  const link=site+'#'+(await makeLink(night)).split('#')[1],h=await open(link);const {p}=h,hint=()=>p.evaluate(()=>{const n=document.getElementById('ideaHint');return n.hidden?'':n.textContent;}),send=()=>p.evaluate(()=>{const n=document.getElementById('phoneShare');return [n.textContent,n.classList.contains('ready')];});
+  await h.start('#openLink');await h.shot('your turn');assert.match(await hint(),/^Your turn\./);assert.deepEqual(await send(),['Send it back',false]);await h.tap(...lane(0,1));assert.match(await hint(),/^Now it is yours/);assert.deepEqual(await send(),['Send it back',true]);await h.newest();
+  await p.goto('about:blank');await p.goto(link);await p.waitForFunction(()=>getComputedStyle(document.getElementById('phone')).visibility==='visible'&&!document.getElementById('openLink').hidden&&!document.getElementById('openLink').disabled,null,{timeout:20000});if(h.turned)await p.evaluate(()=>scrollTo(0,0));
+  await h.start('#openLink');await h.tap(...lane(0,3));await h.wait(2300);const all=await h.saved(2);assert.deepEqual(all.map(r=>r.doc.name).sort(),[night.name,night.name+' 2'],'two people changed it, so there are two songs');
+  // A short link needs the website. Here it does not answer, so the window keeps the long message and nothing stands over the parts.
+  await p.route('https://clankbox.app/**',r=>r.abort());await h.context.grantPermissions(['clipboard-read','clipboard-write']);await h.tap('#phoneShare');await h.shot('send it back');assert.deepEqual(await p.evaluate(()=>[document.getElementById('dialogTitle').textContent,document.querySelector('#dialogFoot button:last-child').textContent]),['Send it back',await p.evaluate(()=>!!navigator.share)?'Send it back':'Copy link']);await p.waitForFunction(()=>{const b=[...document.querySelectorAll('#dialogFoot button')].find(b=>b.textContent==='Copy link');return b&&!b.disabled;},null,{timeout:8000});await p.evaluate(()=>[...document.querySelectorAll('#dialogFoot button')].find(b=>b.textContent==='Copy link').click());
+  await p.waitForFunction(()=>/^Link copied\. It is a long one/.test(document.querySelector('#content .infoLine')?.textContent??''),null,{timeout:12000});await h.shot('a long link');assert(await p.evaluate(()=>document.getElementById('toast').hidden||!document.getElementById('toast').textContent.includes('long one')));
+  await p.evaluate(()=>document.getElementById('dialog').close());await h.wait(200);assert.equal((await send())[1],false,'sent');h.errors.splice(0,h.errors.length,...h.errors.filter(e=>!e.startsWith('asked for https://clankbox.app/api/s')));
+ },
+ async 'the word for holding goes away once it is done'(open){
+  const h=await open();await h.start();const {p}=h,hint=()=>p.evaluate(()=>{const n=document.getElementById('ideaHint');return n.hidden?'':n.textContent;});assert.match(await hint(),/^Hold a box/);await h.tap('#ideaTab-melody');await h.wait(150);assert.match(await hint(),/^Hold a note/);await h.shot('melody with a hint');
+  const cut=await p.evaluate(turned=>{const box=document.getElementById('ideaTop').getBoundingClientRect();return [...document.querySelectorAll('#ideaTop button')].filter(b=>!b.closest('#ideaWhat')).filter(b=>{const r=b.getBoundingClientRect();return turned?r.bottom>box.bottom+1:r.right>box.right+1;}).map(b=>b.textContent);},h.turned);assert.deepEqual(cut,[],'cut off');assert(await p.evaluate(()=>{const n=document.getElementById('ideaHint');return n.scrollWidth<=n.clientWidth+1;}),'the hint is cut off');
+  await h.tap('#ideaTab-drums');await h.hold(...lane(1,6));await h.say('Take it out');assert.equal(await hint(),'');await h.tap('#ideaTab-melody');await h.wait(150);assert.match(await hint(),/^Hold a note/);await h.wait(2000);await p.reload();await h.start('#goOn');assert.equal(await hint(),'','it came back after a reload');
+ },
+ async 'As it was, from the menu, and the boxes still work'(open){
+  const h=await open();await h.start();await h.tap(...lane(1,6));await h.tap('#ideaMenu');await h.say('As it was');await h.p.waitForFunction(()=>document.getElementById('dialog').open);await h.p.evaluate(()=>document.querySelector('#dialogFoot button:last-child').click());await h.p.waitForFunction(()=>!document.getElementById('dialog').open);await h.shows(1,'.'.repeat(16));
+  await h.tap(...lane(1,9));await h.shows(1,'.........x......','the boxes are dead');await h.tap('#ideaTab-melody');const rows=await toneRows(h.p);await h.tap(['.toneLane',rows[2]],.4);assert.equal(melody(await h.newest())[0][1].length,1);
+ },
+ async 'rows of parts scroll with a finger'(open){
+  const h=await open();await h.start();const {p}=h;for(let k=0;k<7;k++){await h.tap('#ideaNew');await h.say('Start empty');}
+  for(const [page,id,item] of [['drums','ideaWhat','.ideaPart'],['song','ideaLine','.ideaBlock']]){
+   await h.tap('#ideaTab-'+page);await h.wait(300);await p.evaluate(id=>{document.getElementById(id).scrollLeft=0;},id);const at=()=>p.evaluate(id=>{const n=document.getElementById(id);return [n.scrollLeft,n.scrollWidth-n.clientWidth];},id);assert((await at())[1]>40,id+' has no more to show');
+   await h.move(await h.spot('#'+id,.8),await h.spot('#'+id,.2),220);await h.wait(500);assert((await at())[0]>20,id+' stands still');if(page==='song')await h.shot('a long song');
+  }
+ },
+ async 'full screen with the first tap after a turn, once, and music with the silent switch'(open){
+  // Browsers do not turn a page in a test, and no iPhone is here. So this shows what is asked for, not that it is heard.
+  if(open.how!=='sideways')return;
+  const h=await open(site,()=>{let full=null;window.asked=0;Object.defineProperty(document,'fullscreenEnabled',{configurable:true,get:()=>true});Object.defineProperty(document,'fullscreenElement',{get:()=>full});const say=()=>document.dispatchEvent(new Event('fullscreenchange'));
+   Element.prototype.requestFullscreen=async()=>{if(!navigator.userActivation.isActive)throw Error('no tap');window.asked++;full=document.documentElement;say();};Document.prototype.exitFullscreen=async()=>{full=null;say();};navigator.audioSession={type:'auto'};});
+  const {p}=h,asked=()=>p.evaluate(()=>window.asked);await p.setViewportSize({width:390,height:844});await h.wait(200);await p.tap('#start');await p.waitForFunction(()=>document.getElementById('overlay').hidden,null,{timeout:20000});assert.equal(await p.evaluate(()=>navigator.audioSession.type),'playback');assert.equal(await asked(),0);
+  await p.setViewportSize({width:844,height:390});await h.wait(500);assert.equal(await asked(),0,'without a tap');await h.tap(...lane(1,6));assert.equal(await asked(),1);assert.equal((await h.boxes(1))[6],'x','the tap counts as well');await h.tap(...lane(1,7));assert.equal(await asked(),1);
+  await h.tap('#ideaMenu');await h.say('Leave full screen');await p.setViewportSize({width:390,height:844});await h.wait(400);await p.setViewportSize({width:844,height:390});await h.wait(500);await h.tap(...lane(1,9));assert.equal(await asked(),1,'somebody who has left it is asked again');
+ },
+ async 'every button is large enough for a thumb, stands on the screen and has a name'(open){
+  const h=await open();await h.start();const look=where=>h.p.evaluate(([where,turned])=>[...document.querySelectorAll('#phoneDesk button')].filter(b=>b.getClientRects().length).flatMap(b=>{
+   const r=b.getBoundingClientRect(),[w,t]=turned?[r.height,r.width]:[r.width,r.height],name=b.textContent.trim()||b.getAttribute('aria-label'),least=b.closest('#ideaBars,.toneRow')?28:39;return name&&w>=least&&t>=least?[]:[where+': '+(name||'no name')+' '+Math.round(w)+'×'+Math.round(t)];}),[where,h.turned]);
+  const bad=await look('drums');await h.tap('#ideaMenu');bad.push(...await look('menu'));await h.say('Mix');bad.push(...await look('mix'));await h.say('Done');await h.tap(['.padName',0]);bad.push(...await look('sound'));await h.say('Done');await h.hold(...lane(0,0));bad.push(...await look('hold'));await h.tap('#ideaTab-melody');bad.push(...await look('melody'));await h.tap('#ideaTab-song');await h.tap(['.ideaBlock',0]);bad.push(...await look('song'));assert.deepEqual(bad,[]);
+  // Undo and Share stay in sight on every page.
+  for(const page of ['drums','melody','song']){await h.tap('#ideaTab-'+page);assert(await h.p.evaluate(()=>[...document.querySelectorAll('#ideaTop [data-history=Undo],#ideaTop button')].every(b=>b.closest('#ideaWhat')||(r=>r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight)(b.getBoundingClientRect()))),page);}
  }
- // To the right on the page: along the instrument sideways, and up on it when it is turned.
- for(const [from,to,y] of turned?[[150,340,400],[5,200,400],[150,370,60]]:[[300,520,200],[5,300,200],[300,520,20],[300,520,370]]){
-  await swipe(from,y,to,y);await wait(450);const where=how+', '+spot+', '+from+' to '+to+' at '+y+': ';
-  assert.equal(new URL(p.url()).pathname,'/',where+'the swipe leaves Clankbox');assert.equal(leaving,0,where+'the swipe wants to leave Clankbox');
- }
- if(spot==='start')assert.equal(await p.evaluate(()=>document.getElementById('overlay').hidden),false,how+': a swipe starts the sound');
- assert.deepEqual(errors,[]);await context.close();
-}
-// Two quick bars, and a step right after each. Browsers lose such a tap when only a style rule stops the finger.
-async function quick(browser,how){
- const turned=how==='turned',{p,errors,context,wait,swipe,start}=await visitor(browser,turned);await start();
- const set=()=>p.evaluate(()=>document.getElementById('historyCount').textContent);
- for(let k=0;k<6;k++){const edits=await set();await(turned?swipe(200,k%2?300:520,200,k%2?520:300):swipe(k%2?300:520,200,k%2?520:300,200));const c=await cell(p,1,5);await p.touchscreen.tap(c.x,c.y);await wait(150);assert.notEqual(await set(),edits,how+': the tap after swipe '+(k+1)+' is lost');}
- assert.deepEqual(errors,[]);await context.close();
-}
-// The phone's own way back can't be stopped. The first edit has a copy soon, and the second one is made right before leaving,
-// long before the next automatic save. The song stands still, so that the same pattern is on the screen.
-async function back(browser){
- const {p,errors,context,wait,start}=await visitor(browser,false);await start();await p.tap('#phonePlay');await p.tap('#phoneBars button');await wait(150);
- const steps=()=>p.evaluate(()=>document.querySelectorAll('.phoneRow')[1].querySelectorAll('.phoneStep.active').length),shown=await p.evaluate(()=>document.getElementById('phonePick').selectedOptions[0].textContent),was=await steps();
- const a=await cell(p,1,1),e=await cell(p,1,3);assert(!a.on&&!e.on);await p.touchscreen.tap(a.x,a.y);await wait(600);await p.touchscreen.tap(e.x,e.y);await wait(80);assert.equal(await steps(),was+2,'two edits before leaving');
- p.on('dialog',d=>d.accept());await p.goBack();assert.equal(new URL(p.url()).pathname,'/before');await p.goto(site);await p.waitForFunction(()=>document.getElementById('goOn').textContent==='Continue “Night Stocker”'&&!document.getElementById('goOn').hidden,null,{timeout:15000});
- await p.tap('#goOn');await p.waitForFunction(()=>document.getElementById('overlay').hidden&&document.querySelectorAll('.phoneRow').length===9,null,{timeout:15000});await wait(200);
- assert.equal(await p.evaluate(()=>document.getElementById('phonePlay').textContent.trim()),'Stop','the last song plays at once');await p.tap('#phonePlay');await p.selectOption('#phonePick',{label:shown});await p.tap('#phoneBars button');await wait(150);
- assert.equal(await steps(),was+2,'the last edit is not in the recovered song');assert.deepEqual(errors,[]);await context.close();
-}
-async function visits(browser){
- const jobs=['sideways','turned'].flatMap(how=>[...spots.filter(s=>how==='turned'?true:s!=='player').map(s=>()=>stays(browser,how,s)),()=>quick(browser,how)]).concat(()=>back(browser)),lost=[];
- await Promise.all([1,2,3,4].map(async()=>{for(let job;(job=jobs.shift());)await job().catch(e=>lost.push(e));}));
- if(lost.length)throw new Error(lost.length+' visits failed. '+lost.slice(0,5).map(e=>e.message.split('\n')[0]).join(' | '));
-}
-async function around(name,browser){
- // Upright, playing, then turned by hand and back. The song goes on.
- const {p,errors,context}=await open(browser,phones['390x844']);await p.tap('#start');await p.waitForFunction(()=>document.getElementById('playerPlay').textContent.trim()==='Stop');
- const place=()=>p.evaluate(()=>window.theContext.currentTime);const from=await place();
- for(const [width,height] of [[844,390],[390,844],[844,390]]){await p.setViewportSize({width,height});await p.waitForFunction(w=>document.documentElement.dataset.phone===(w>400?'wide':'tall')&&document.getElementById(w>400?'phonePlay':'playerPlay').textContent.trim()==='Stop',width);}
- await playing(p);assert(await place()>from,'the sound stopped');assert.deepEqual(errors,[]);await context.close();
- // A link from a friend, on a slower processor: open, play, hand on.
- const slow=await open(browser,phones['360x740'],{rate:4,at:site+'#'+link}),q=slow.p;await shot(q,name+' a link opens');
- const offer=await q.evaluate(()=>{const r=id=>document.getElementById(id).getBoundingClientRect(),t=id=>document.getElementById(id).textContent.trim();return {big:t('openLink'),small:t('start'),order:r('openLink').bottom<=r('start').top,sizes:[r('openLink').height,r('start').height],said:t('wake')};});
- assert(offer.big==='Play “From a friend”'&&offer.small==='Start without this song'&&offer.order&&offer.sizes[0]>offer.sizes[1]&&!/plays right away/.test(offer.said.replace(/^.*Start without this song/s,'').replace('The song plays right away','')),'the link offers '+JSON.stringify(offer));
- await q.touchscreen.tap(8,8);await q.waitForTimeout(200);assert.equal(await q.evaluate(()=>document.getElementById('overlay').hidden),false,'a tap beside the buttons starts something');
- await q.tap('#openLink');
- await q.waitForFunction(()=>document.getElementById('playerName').textContent==='From a friend'&&!document.getElementById('dialog').open);
- await q.waitForFunction(()=>document.getElementById('playerPlay').classList.contains('on'));assert.equal(await q.evaluate(()=>location.hash),'','the link stays in the address');assert.deepEqual(slow.errors,[]);await slow.context.close();
- // The small button starts as if there were no link, and nothing asks about it afterwards.
- const other=await open(browser,phones['844x390'],{at:site+'#'+link}),o=other.p;await shot(o,name+' a link sideways');await o.tap('#start');await playing(o);await o.waitForTimeout(300);
- assert.deepEqual(await o.evaluate(()=>[document.getElementById('projectName').textContent,document.getElementById('dialog').open,location.hash]),['Night Stocker',false,''],'Start without this song');
- // A second link, while there is work that is not saved: the question comes first, and then the song plays.
- const c=await cell(o,1,1);await o.touchscreen.tap(c.x,c.y);await o.waitForTimeout(150);await o.evaluate(h=>{location.hash=h;},link);
- const press=async what=>{await o.waitForFunction(w=>[...document.querySelectorAll('#dialog button')].some(b=>b.textContent.trim()===w),what);await o.evaluate(w=>{for(const b of document.querySelectorAll('#dialog button'))b.toggleAttribute('data-go',b.textContent.trim()===w);},what);await o.tap('[data-go]');};
- await press('Play this song');await press('Discard');await o.waitForFunction(()=>document.getElementById('projectName').textContent==='From a friend'&&!document.getElementById('dialog').open&&document.getElementById('phonePlay').textContent.trim()==='Stop');assert.deepEqual(other.errors,[]);await other.context.close();
- // A tablet has room for everything.
- const pad=await browser.newContext({viewport:{width:1180,height:820},screen:{width:1180,height:820},hasTouch:true,isMobile:true}),r=await pad.newPage();await r.goto(site);await r.waitForFunction(()=>document.querySelectorAll('#rows .row').length);
- assert.equal(await r.evaluate(()=>document.getElementById('phone').hidden),true,'a tablet has the phone screen');await pad.close();
-}
-// What somebody met who had never seen Clankbox before. Every point has a page of its own.
-const say=(p,text)=>p.waitForFunction(t=>document.getElementById('toast').textContent.startsWith(t)&&!document.getElementById('toast').hidden,text,{timeout:4000});
-const words=(p,id)=>p.evaluate(id=>document.getElementById(id).textContent.trim(),id);
-const press=async(p,what)=>{await p.waitForFunction(w=>[...document.querySelectorAll('#dialog button,#menu button')].some(b=>b.textContent.trim().startsWith(w)&&b.getClientRects().length),what,{timeout:4000});await p.evaluate(w=>{for(const b of document.querySelectorAll('#dialog button,#menu button'))b.toggleAttribute('data-go',b.textContent.trim().startsWith(w)&&b.getClientRects().length>0);},what);await p.tap('[data-go]');};
-const now5=p=>p.evaluate(()=>({mode:document.getElementById('phonePlay_pat').classList.contains('on')?'pat':'song',plays:document.getElementById('phonePlay').textContent.trim()==='Stop',pattern:document.getElementById('phonePick').selectedOptions[0].textContent,time:document.getElementById('time').textContent,bar:[...document.querySelectorAll('#phoneBars .on')].map(b=>b.textContent).join(),edits:Number(document.getElementById('historyCount').textContent.match(/\d+/)?.[0]??0)}));
-const tapCell=async(p,row,i)=>{const c=await cell(p,row,i);await p.touchscreen.tap(c.x,c.y);await p.waitForTimeout(120);return c;};
-const begin2=async p=>{await p.tap('#start');await p.waitForFunction(()=>document.getElementById('playerPlay').textContent.trim()==='Stop');};
-const begin=async p=>{await p.tap('#start');await playing(p);};
-const inBar=(p,bar)=>p.waitForFunction(b=>document.getElementById('time').textContent.startsWith(b),bar,{timeout:20000,polling:20});
-const keep=async(p,name)=>{await p.tap('#phoneSave');await p.waitForFunction(()=>document.getElementById('dialog').open);await p.fill('#dialog input[type=text]',name);await press(p,'Save');await say(p,'Saved');};
-const finger=p=>({touch:(type,x,y)=>p.cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]})});
-const pull=async(all,c,y,ms,held=0)=>{const {touch}=finger(all);await touch('touchStart',c.x,c.y);await all.p.waitForTimeout(held);for(let k=1;k<=8;k++){await touch('touchMove',c.x,c.y+y*k/8);await all.p.waitForTimeout(ms/8);}await touch('touchEnd');await all.p.waitForTimeout(150);};
-const force=async(p,row,i)=>Number((await cell(p,row,i)).label.match(/(\d+)%/)?.[1]??0);
-const visit={
- 'A1 the changed pattern repeats, without a gap':async open=>{
-  const {p}=await open();await begin(p);
+};
+// What a phone does around the pages. Each of these runs once, at a size of its own.
+const site2=(p,h)=>p.evaluate(h=>{location.hash=h;},h),friend=toDocument(createProject(true),'From a friend',[]);friend.project.patterns[0].tracks[friend.project.channels[0].id][0].on=true;
+const friendly=(await makeLink(friend)).split('#')[1],text=(p,id)=>p.evaluate(id=>document.getElementById(id).textContent.trim(),id),plays=(p,id='phonePlay')=>p.waitForFunction(id=>document.getElementById('overlay').hidden&&document.getElementById(id).textContent.trim()==='Stop',id,{timeout:20000});
+const press=async(p,what)=>{await p.waitForFunction(w=>[...document.querySelectorAll('#dialog button')].some(b=>b.textContent.trim().startsWith(w)&&b.getClientRects().length&&!b.disabled),what,{timeout:8000});await p.evaluate(w=>{for(const b of document.querySelectorAll('[data-go]'))b.removeAttribute('data-go');[...document.querySelectorAll('#dialog button')].find(b=>b.textContent.trim().startsWith(w)&&b.getClientRects().length).setAttribute('data-go','');},what);await p.locator('[data-go]').scrollIntoViewIfNeeded();await p.tap('[data-go]');};
+const edits=p=>p.evaluate(()=>Number(document.getElementById('historyCount').textContent.match(/\d+/)?.[0]??0));
+const spots=['the start window','the player','a window','drums','melody','song','the menu'];
+const once={
+ async 'the first tap is heard soon, and a call gives the sound back'(open){
+  for(const how of ['sideways','upright']){
+   const {p,wait}=await open(how),t=Date.now();await p.tap('#start');await plays(p,how==='upright'?'playerPlay':'phonePlay');const late=Date.now()-t;assert(late<3000,how+': the first beat after '+late+' ms');
+   await p.evaluate(()=>window.theContext.suspend());await p.waitForFunction(()=>!document.getElementById('overlay').hidden,null,{timeout:8000});assert.doesNotMatch(await text(p,'wake'),/Click|Space/);
+   await p.tap('#start');await p.waitForFunction(()=>document.getElementById('overlay').hidden&&window.theContext.state==='running');await wait(200);const play=how==='upright'?'#playerPlay':'#phonePlay';if(await text(p,play.slice(1))!=='Stop')await p.tap(play);await plays(p,play.slice(1));
+  }
+ },
+ async 'no swipe leaves Clankbox'(open){
+  // One swipe that stays makes a browser ignore the next ones on that page, so every place has a page of its own.
+  const jobs=['sideways','turned'].flatMap(how=>spots.filter(s=>how==='turned'||s!=='the player').map(s=>[how,s]));
+  await Promise.all([1,2,3].map(async()=>{for(let job;(job=jobs.shift());){
+   const [how,place]=job,h=await open(how,{history:true}),{p,wait,move}=h;let leaving=0;p.on('dialog',d=>{leaving++;d.dismiss().catch(()=>{});});
+   if(place==='the player'){await p.tap('#start');await plays(p,'playerPlay');}else if(place!=='the start window')await h.start();
+   if(place==='a window'){await p.tap('#phoneShare');await p.waitForFunction(()=>document.getElementById('dialog').open);}
+   if(['drums','melody','song'].includes(place))await h.tap('#ideaTab-'+place);if(place==='the menu')await h.tap('#ideaMenu');await wait(150);
+   for(const [a,b,y] of how==='turned'?[[150,340,400],[5,200,400],[150,370,60]]:[[300,520,200],[5,300,200],[300,520,20],[300,520,370]]){
+    await move({x:a,y},{x:b,y},120);await wait(350);const where=how+', '+place+', '+a+' to '+b+' at '+y;assert.equal(new URL(p.url()).pathname,'/',where+': it leaves');assert.equal(leaving,0,where+': it wants to leave');
+   }
+   if(place==='the start window')assert.equal(await p.evaluate(()=>document.getElementById('overlay').hidden),false,how+': a swipe starts the sound');
+   await h.context.close();
+  }}));
+ },
+ async 'a tap right after a swipe counts'(open){
+  for(const how of ['sideways','turned']){const h=await open(how);await h.start();
+   for(let k=0;k<6;k++){await h.move(await h.spot(...lane(1,k%2?9:2)),await h.spot(...lane(1,k%2?2:9)),90);const was=await edits(h.p),s=await h.spot(...lane(4,k*2));await h.p.touchscreen.tap(s.x,s.y);await h.wait(200);assert.notEqual(await edits(h.p),was,how+': the tap after swipe '+(k+1)+' is lost');}}
+ },
+ async 'two fingers and two quick taps make nothing larger and set no box'(open){
+  for(const how of ['sideways','turned']){const h=await open(how);await h.start();const {p,wait}=h,was=await h.boxes(1),n=await edits(p),m=await h.spot(...lane(1,5));
+   const two=(type,far)=>h.cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:m.x-(h.turned?0:far),y:m.y-(h.turned?far:0),id:1},{x:m.x+(h.turned?0:far),y:m.y+(h.turned?far:0),id:2}]});
+   await two('touchStart',30);for(let k=1;k<=8;k++){await two('touchMove',30+k*8);await wait(16);}await two('touchEnd');await wait(300);assert.equal(await h.boxes(1),was,how);assert.equal(await edits(p),n,how);
+   // Two thumbs that take turns are two taps, also when the first one is still down.
+   const a=await h.spot(...lane(1,2)),b=await h.spot(...lane(1,12)),both=(type,...at)=>h.cdp.send('Input.dispatchTouchEvent',{type,touchPoints:at});await both('touchStart',{...a,id:1});await wait(120);await both('touchStart',{...a,id:1},{...b,id:2});await wait(60);await both('touchEnd',{...b,id:2});await wait(40);await both('touchEnd');await wait(300);await h.shows(1,'..x.........x...','two thumbs');
+   const t=await h.spot('#ideaHint');for(let k=0;k<2;k++){await p.touchscreen.tap(t.x,t.y);await wait(60);}await wait(400);assert.equal(await p.evaluate(()=>visualViewport.scale),1,how+': the page became larger');assert.equal(await p.evaluate(()=>scrollX+scrollY),0,how+': the page moved');}
+ },
+ async 'back to the page before and here again: the last edit is there'(open){
+  const h=await open('sideways',{history:true}),{p,wait}=h;await h.start();const s=await h.spot(...lane(1,3)),e=await h.spot(...lane(1,6));await p.touchscreen.tap(s.x,s.y);await wait(600);await p.touchscreen.tap(e.x,e.y);await wait(80);assert.equal(await h.boxes(1),'...x..x.........','two edits before leaving');
+  p.on('dialog',d=>d.accept().catch(()=>{}));await p.goBack();assert.equal(new URL(p.url()).pathname,'/before');await p.goto(site);await p.waitForFunction(()=>document.getElementById('goOn').textContent==='Continue “First beat”'&&!document.getElementById('goOn').hidden,null,{timeout:15000});await h.start('#goOn');await h.shows(1,'...x..x.........');assert.equal(await text(p,'phonePlay'),'Stop');
+ },
+ async 'the last edit is there although the database never got it'(open){
+  // The browser drops a write that waits when the page goes. Here every write after the first edit is dropped, so nothing depends on luck.
+  for(const first of [0,2400]){
+   const h=await open('sideways'),{p,wait}=h;await h.start();await h.tap(...lane(1,3));await wait(first);await p.evaluate(()=>{IDBObjectStore.prototype.put=()=>{throw Error('the page is going');};});await h.tap(...lane(1,6));
+   p.on('dialog',d=>d.accept().catch(()=>{}));await p.goto('about:blank');await p.goto(site);await p.waitForFunction(()=>document.getElementById('goOn').textContent==='Continue “First beat”'&&!document.getElementById('goOn').hidden,null,{timeout:15000});await h.start('#goOn');await h.shows(1,'...x..x.........','after '+first+' ms');
+   await wait(2300);const all=await h.saved();assert.deepEqual(all.map(r=>r.doc.name),['First beat'],'one song became two');assert.equal(all[0].doc.project.patterns[0].tracks[all[0].doc.project.channels[1].id][6].on,true);assert.equal(await p.evaluate(()=>localStorage.getItem('clankbox.phone.left')),null,'the copy stays behind');
+   h.errors.splice(0,9,...h.errors.filter(e=>e!=='the page is going'));
+  }
+ },
+ async 'whatever opens a song waits for the phone that is just saving'(open){
+  // The save is held open on purpose, for as long as it takes to tap.
+  const held=()=>{const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...a){const r=put.apply(this,a);if(this.name==='projects'&&window.hold){window.saving=true;const on=()=>{if(window.hold)this.get('-').onsuccess=on;};on();}return r;};};
+  const begin=async()=>{const h=await open('sideways',{before:held});await h.start();await h.p.evaluate(()=>{window.hold=true;});await h.tap(...lane(1,5));return h;},saves=h=>h.p.waitForFunction(()=>window.saving,null,{timeout:5000}),go=async h=>{await h.wait(400);await h.p.evaluate(()=>{window.hold=false;});};
+  const row=doc=>doc.project.patterns[0].tracks[doc.project.channels[1].id].flatMap((s,i)=>s.on?[i]:[]);
+  {const h=await begin();await saves(h);await h.tap(...lane(1,7));await h.tap('#ideaMenu');await h.say('New beat');await go(h);await h.p.waitForFunction(()=>/^(Untitled|My beat \d)$/.test(document.getElementById('projectName').textContent),null,{timeout:5000});await h.shows(1,'.'.repeat(16));
+   assert.deepEqual(row((await h.saved()).find(r=>r.doc.name==='First beat').doc),[5,7],'what was changed during the save');}
+  {const h=await begin();await saves(h);await h.tap('#ideaMenu');await h.say('As it was');await h.p.waitForFunction(()=>document.getElementById('dialog').open);await h.p.evaluate(()=>document.querySelector('#dialogFoot button:last-child').click());await go(h);await h.shows(1,'.'.repeat(16),'As it was');}
+  for(const what of ['Open as a new song','Add to this song']){
+   const h=await begin(),{p}=h;await saves(h);await h.tap('#ideaMenu');await h.say('My songs');await p.waitForFunction(()=>[...document.querySelectorAll('#dialog button')].some(b=>b.textContent.trim()==='Open file'));const chooser=p.waitForEvent('filechooser',{timeout:5000});await press(p,'Open file');await (await chooser).setFiles({name:'Small song.mid',mimeType:'audio/midi',buffer:Buffer.from(smallSong())});
+   await p.waitForFunction(()=>document.getElementById('dialogTitle').textContent==='Open a MIDI file',null,{timeout:5000});await press(p,what);await go(h);await p.waitForFunction(()=>!document.getElementById('dialog').open,null,{timeout:5000});await h.wait(300);assert.equal(await text(p,'projectName'),what[0]==='O'?'Small song':'First beat',what);
+   if(what[0]==='O')assert.deepEqual(row((await h.saved()).find(r=>r.doc.name==='First beat').doc),[5],'the song before');
+  }
+ },
+ async 'a song from a friend: it plays with one tap, also on a slow phone, or it does not open'(open){
+  const slow=await open('upright',{at:site+'#'+friendly,rate:4}),q=slow.p;await q.waitForFunction(()=>!document.getElementById('openLink').disabled);
+  const offer=await q.evaluate(()=>{const r=id=>document.getElementById(id).getBoundingClientRect(),t=id=>document.getElementById(id).textContent.trim();return {big:t('openLink'),small:t('start'),order:r('openLink').bottom<=r('start').top&&r('openLink').height>r('start').height,name:getComputedStyle(document.getElementById('playerName')).visibility};});
+  assert.deepEqual(offer,{big:'Play “From a friend”',small:'Start without this song',order:true,name:'hidden'});await q.touchscreen.tap(8,8);await slow.wait(200);assert.equal(await q.evaluate(()=>document.getElementById('overlay').hidden),false,'a tap beside the buttons starts something');
+  await q.tap('#openLink');await plays(q,'playerPlay');assert.equal(await text(q,'playerName'),'From a friend');assert.equal(await q.evaluate(()=>location.hash),'');assert.equal(await q.evaluate(()=>getComputedStyle(document.getElementById('playerName')).visibility),'visible');
+  const h=await open('sideways',{at:site+'#'+friendly}),{p}=h;await h.start('#start');assert.deepEqual([await text(p,'projectName'),await p.evaluate(()=>document.getElementById('dialog').open)],['First beat',false]);
+  // A second link, while there is work. It has been saved by itself, so nothing asks and nothing is lost.
+  await h.tap(...lane(1,1));await h.wait(2300);await site2(p,friendly);await press(p,'Play this song');await p.waitForFunction(()=>document.getElementById('projectName').textContent==='From a friend'&&!document.getElementById('dialog').open,null,{timeout:8000});await plays(p);
+  const all=await h.saved();assert.deepEqual(all.map(r=>r.doc.name),['First beat']);assert.equal(all[0].doc.project.patterns[0].tracks[all[0].doc.project.channels[1].id][1].on,true);
+ },
+ async 'My songs: open one, delete one'(open){
+  for(const how of ['sideways','small','turned']){
+   const h=await open(how),{p}=h;await h.start();await h.tap(...lane(1,5));await h.tap('#ideaMenu');await h.say('New beat');await p.waitForFunction(()=>/^(Untitled|My beat \d)$/.test(document.getElementById('projectName').textContent));await h.wait(300);await h.tap(...lane(0,0));await h.wait(2300);
+   await h.tap('#ideaMenu');await h.say('My songs');await p.waitForFunction(()=>document.querySelectorAll('#content .fileRow').length>3);await h.shot('my songs');assert.equal(await text(p,'dialogTitle'),'My songs');assert.doesNotMatch(await text(p,'content'),/drop|JSON|Project|Recover/);
+   const small=await p.evaluate(()=>[...document.querySelectorAll('#dialog button')].filter(b=>b.getClientRects().length).map(b=>b.getBoundingClientRect()).filter(r=>Math.min(r.width,r.height)<39).length);assert.equal(small,0,how+': '+small+' buttons are too small');
+   const row=async(name,word)=>{await p.evaluate(([name,word])=>{for(const b of document.querySelectorAll('[data-go]'))b.removeAttribute('data-go');const r=[...document.querySelectorAll('#content .fileRow')].find(r=>r.querySelector('strong').textContent===name);[...r.querySelectorAll('button')].find(b=>b.textContent===word).setAttribute('data-go','');},[name,word]);await p.locator('[data-go]').scrollIntoViewIfNeeded();await p.tap('[data-go]');await h.wait(200);};
+   await row('First beat','Open');await p.waitForFunction(()=>document.getElementById('projectName').textContent==='First beat'&&!document.getElementById('dialog').open);await h.shows(1,'.....x..........');
+   await h.tap('#ideaMenu');await h.say('My songs');await p.waitForFunction(()=>document.querySelectorAll('#content .fileRow').length>3);await row('My beat 1','Delete');await h.shot('delete');await p.evaluate(()=>document.querySelector('#dialogFoot button:last-child').setAttribute('data-go',''));await h.wait(100);await p.locator('#dialogFoot button').last().tap();await h.wait(400);
+   assert.deepEqual((await h.saved()).map(r=>r.doc.name),['First beat']);
+  }
+ },
+ async 'a MIDI file opens and is added'(open){
+  for(const how of ['sideways','small','upright'])for(const what of ['Open as a new song','Add to this song']){
+   const h=await open(how),{p}=h;if(how==='upright'){await p.tap('#start');await plays(p,'playerPlay');await p.locator('#playerMore button',{hasText:'My songs'}).tap();}else{await h.start();await h.tap('#ideaMenu');await h.say('My songs');}
+   await p.waitForFunction(()=>document.getElementById('dialog').open&&[...document.querySelectorAll('#dialog button')].some(b=>b.textContent.trim()==='Open file'));const chooser=p.waitForEvent('filechooser');await press(p,'Open file');await (await chooser).setFiles({name:'Small song.mid',mimeType:'audio/midi',buffer:Buffer.from(smallSong())});
+   await p.waitForFunction(()=>document.getElementById('dialogTitle').textContent==='Open a MIDI file');await h.shot('midi');
+   const wrong=await p.evaluate(()=>{const d=document.getElementById('dialog').getBoundingClientRect(),out=[];if(d.left<0||d.top<0||d.right>innerWidth||d.bottom>innerHeight)out.push('the window leaves the screen');for(const n of document.querySelectorAll('.midiTrack,#content .projectChoice')){const r=n.getBoundingClientRect();if(r.height<39.5||r.left<d.left||r.right>d.right)out.push(n.textContent.slice(0,20)+' '+Math.round(r.height));}return out;});assert.deepEqual(wrong,[],how);
+   await press(p,what);await p.waitForFunction(()=>!document.getElementById('dialog').open,null,{timeout:8000});await h.wait(300);const name=await text(p,'projectName');assert.equal(name,what[0]==='O'?'Small song':'First beat',how+' '+what);
+   if(how!=='upright'){await h.tap('#ideaMenu');await h.say('Mix');const n=await p.evaluate(()=>document.querySelectorAll('.ideaFader').length);assert(what[0]==='O'?n>=4:n>8,how+' '+what+': '+n+' sounds');await h.say('Done');}
+   const play=how==='upright'?'playerPlay':'phonePlay';if(await text(p,play)!=='Stop')await p.tap('#'+play);await p.waitForFunction(()=>/:0[234]:/.test(document.getElementById('time').textContent),null,{timeout:8000});
+  }
+ },
+ async 'the beat goes on when Song and Drums take turns'(open){
+  // A page that hardly draws says nothing about the beat. Only then it is measured again.
+  const measure=async()=>{
+  const h=await open('sideways'),{p,wait}=h;await h.start();
   await p.evaluate(()=>{window.beats=[];let was='';const look=()=>{const t=document.getElementById('time').textContent.slice(4);if(t!==was){was=t;beats.push([t,performance.now(),theContext.currentTime*1000]);}requestAnimationFrame(look);};look();});
-  await inBar(p,'002');await p.waitForTimeout(500);const was=await cell(p,1,2);await p.evaluate(()=>{window.changed=performance.now();});await tapCell(p,1,2);await say(p,'“Build” repeats now. Tap Song to hear everything.');
-  let n=await now5(p);assert.equal(n.mode+n.plays,'pattrue');assert.equal(n.time.slice(0,3),'001','it goes on in '+n.time+' and not in the bar on the screen');
-  await p.waitForTimeout(1500);const beats=await p.evaluate(()=>beats),changed=await p.evaluate(()=>changed),place=t=>{const [,a,b]=t.match(/(\d+):(\d+)/);return (a-1)*4+Number(b)-1;};
-  // 144 BPM, by the clock of the sound: on a busy computer the sound card itself can stop for a moment, and the wall clock would
-  // count that as a gap. The screen draws a step late now and then, never early. So the least late step before the change and the one after it
-  // show where the beat really is, and a gap would move all that follow.
-  const bar=16*60000/144/4,late=[],turn=beats.findIndex(b=>b[1]>changed);let steps=0;
+  const turns=[];for(const tab of ['song','drums','song']){await wait(2300);turns.push(await p.evaluate(()=>performance.now()));await h.tap('#ideaTab-'+tab);}await wait(2300);
+  // By the clock of the sound. The screen draws a step late now and then, never early, so the least late step on each side tells where the beat really is.
+  const beats=await p.evaluate(()=>beats),bar=16*60000/118/4,place=t=>{const [,a,b]=t.match(/(\d+):(\d+)/);return (a-1)*4+Number(b)-1;},late=[];let steps=0;
   for(let k=0;k<beats.length;k++){if(k)steps+=(place(beats[k][0])-place(beats[k-1][0])+16)%16;const by=beats[k][2]-beats[0][2]-steps*bar/16;late.push(by-Math.round(by/bar)*bar);}
-  assert(turn>2&&beats.length-turn>6,'too few steps to tell: '+beats.map(b=>b[0]));const off=Math.min(...late.slice(turn))-Math.min(...late.slice(0,turn));assert(Math.abs(off)<60,'the beat moves by '+off+' ms');
-  await p.waitForTimeout(7000);n=await now5(p);assert.equal(n.pattern,'Build');assert.notEqual((await cell(p,1,2)).on,was.on,'the change is not on the screen');
-  // Somebody who wants the song has it, and still sees the change.
-  await p.tap('#phonePlay_song');await tapCell(p,1,4);n=await now5(p);assert.equal(n.mode,'song','a change ends the song that somebody chose');
-  await inBar(p,'005');await p.waitForTimeout(400);n=await now5(p);assert.equal(n.pattern+n.mode,'Buildsong','the screen ran away');
-  await p.tap('#phonePlay');await p.tap('#phonePlay');await inBar(p,'005');await p.waitForTimeout(400);assert.equal((await now5(p)).pattern,'Build','the screen ran away after Play');
+  const side=(a,b)=>{const l=late.filter((_,k)=>beats[k][1]>a&&beats[k][1]<b);assert(l.length>5,'too few steps to tell');return Math.min(...l);},edges=[0,...turns,Infinity];for(let k=1;k<edges.length-1;k++){const off=side(edges[k]+150,edges[k+1])-side(edges[k-1]+150,edges[k]);assert(Math.abs(off)<60,'turn '+k+': the beat moves by '+off+' ms');}
+  };
+  for(let k=1;;k++)try{return await measure();}catch(e){if(k===3||e.message!=='too few steps to tell')throw e;console.log('  late: hardly anything is drawn, so the beat is measured again');}
  },
- 'A1 a change while nothing plays':async open=>{
-  const {p}=await open();await begin(p);await p.tap('#phonePlay');await p.tap('#phoneBars [data-bar="2"]');await p.waitForTimeout(150);await tapCell(p,1,2);
-  assert.equal((await now5(p)).mode,'pat');await p.tap('#phonePlay');await p.waitForTimeout(400);const n=await now5(p);assert.equal(n.time.slice(0,3),'003');assert(n.plays);
+ async 'turned by hand while it plays, and a tablet has the big screen'(open){
+  const {p,wait}=await open('upright');await p.tap('#start');await plays(p,'playerPlay');const at=()=>p.evaluate(()=>theContext.currentTime),from=await at();
+  for(const [width,height] of [[844,390],[390,844],[844,390]]){await p.setViewportSize({width,height});await p.waitForFunction(w=>document.documentElement.dataset.phone===(w>400?'wide':'tall')&&document.getElementById(w>400?'phonePlay':'playerPlay').textContent.trim()==='Stop',width);await wait(150);}
+  await p.waitForFunction(()=>document.querySelector('.padLane i.now'));const t=Date.now();while(await at()<=from&&Date.now()-t<3000)await wait(50);if(Date.now()-t>=100)console.log('  late: the sound goes on after '+(Date.now()-t)+' ms');assert(await at()>from,'the sound stands still, '+await p.evaluate(()=>theContext.state));
+  for(const size of [[1180,820],[820,1180]]){const t=await open(size,{any:true});await t.p.waitForFunction(()=>document.querySelectorAll('#rows .row').length);assert.equal(await t.p.evaluate(()=>document.getElementById('phone').hidden),true,size+': a tablet has the phone screen');await t.p.tap('#start');await t.p.waitForFunction(()=>document.getElementById('overlay').hidden,null,{timeout:20000});await t.shot('tablet '+size[0]);assert(await t.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),size+' is too wide');}
  },
- 'A2 Notes opens on a melody':async open=>{
-  const {p}=await open(),at=()=>p.evaluate(()=>document.getElementById('phoneChannel').selectedOptions[0].textContent),to=async t=>{await p.tap('#phoneTabs [data-tab='+t+']');await p.waitForTimeout(150);};
-  await begin(p);await p.tap('.phoneRow .phoneName');await to('notes');assert.equal(await at(),'Chords');await p.selectOption('#phoneChannel',{label:'Lead'});await p.waitForTimeout(100);await to('beat');await p.tap('.phoneRow .phoneName');await to('notes');assert.equal(await at(),'Lead','the channel from before');
-  await to('beat');await p.tap('.phoneNotes');await p.waitForTimeout(150);assert.equal(await at(),'Chords','the notes that were tapped');
+ async 'Turn it for me: the phone turns, refuses, or only says so'(open){
+  for(const how of ['holds','refuses','pretends']){
+   const {p}=await open('upright',{full:true});await p.tap('#start');await plays(p,'playerPlay');await p.exposeFunction('turnPhone',()=>p.setViewportSize({width:844,height:390}));
+   await p.evaluate(how=>{window.calls=[];const root=document.documentElement;let now=null;Object.defineProperty(document,'fullscreenElement',{configurable:true,get:()=>now});
+    root.requestFullscreen=async()=>{calls.push('full');now=root;document.dispatchEvent(new Event('fullscreenchange'));};document.exitFullscreen=async()=>{calls.push('leave');now=null;document.dispatchEvent(new Event('fullscreenchange'));};
+    Object.defineProperty(screen.orientation,'lock',{configurable:true,value:async to=>{calls.push(to);if(how==='refuses')throw new DOMException('no','NotSupportedError');if(how==='holds')await window.turnPhone();}});},how);
+   await p.tap('#playerTurn button');await p.waitForFunction(()=>document.documentElement.dataset.phone==='wide',null,{timeout:5000});await p.waitForFunction(()=>document.getElementById('phonePlay').textContent.trim()==='Stop');
+   assert.equal(await p.evaluate(()=>calls.join()+','+document.documentElement.hasAttribute('data-turned')),'full,landscape,'+(how!=='holds'),how);
+   // Every word in the menu fits its button, in full screen too.
+   await p.tap('#ideaMenu');const cut=await p.evaluate(()=>[...document.querySelectorAll('#ideaSheet button')].filter(b=>{const r=document.createRange();r.selectNodeContents(b);const t=r.getBoundingClientRect(),q=b.getBoundingClientRect();return t.left<q.left+3||t.right>q.right-3||t.top<q.top+2||t.bottom>q.bottom-2;}).map(b=>b.textContent));assert.deepEqual(cut,[],how);assert(await p.evaluate(()=>[...document.querySelectorAll('#ideaSheet button')].some(b=>b.textContent==='Leave full screen')));
+  }
  },
- 'A3 a take is on the screen':async open=>{
-  const {p}=await open();await begin(p);await p.tap('#phoneTabs [data-tab=notes]');await p.selectOption('#phoneChannel',{label:'Lead'});await p.tap('#phoneRecord');await p.waitForFunction(()=>document.getElementById('phoneRecord').classList.contains('on'));
-  assert.equal((await now5(p)).mode,'pat','the take goes through the whole song');
-  await inBar(p,'002');await p.waitForTimeout(250);assert.equal((await now5(p)).bar,'2','while bar 2 is recorded');await inBar(p,'003');await p.waitForTimeout(200);await p.tap('.phoneKey:nth-child(10)');await inBar(p,'004');await p.waitForTimeout(200);assert.equal((await now5(p)).bar,'4');
-  await p.tap('#phoneRecord');await p.waitForTimeout(250);assert.equal((await now5(p)).bar,'3','the first new note');
+ async 'the bar with the address leaves while a finger is on a box'(open){
+  const h=await open([844,330]),{p,touch,wait}=h;await h.start();
+  // The first hold takes the line about holding away, and the boxes get its room. That comes first, or a slow computer mixes the two up.
+  await h.hold(...lane(3,5));await h.say('Take it out');const a=await h.spot(...lane(3,5));
+  // The page has to know of the finger first. On a busy computer the new size could overtake it.
+  await p.evaluate(()=>addEventListener('touchstart',()=>{window.finger=true;},{once:true}));await touch('touchStart',a.x,a.y);await p.waitForFunction(()=>window.finger);await p.setViewportSize({width:844,height:390});await p.waitForFunction(()=>innerHeight===390);await wait(200);const b=await h.spot(...lane(3,5));assert(Math.abs(b.y-a.y)<.5,'the box moves from '+a.y+' to '+b.y);await touch('touchEnd');
+  await p.waitForFunction(()=>document.getElementById('phone').offsetHeight===390,null,{timeout:3000});
  },
- 'A4 the last song is on the large button':async open=>{
-  const {p}=await open();await begin(p);await p.reload();await p.waitForTimeout(1200);assert.equal(await words(p,'start'),'Tap to play');assert(await p.evaluate(()=>!document.getElementById('goOn')?.getClientRects().length),'an example nobody changed is no last song');
-  await begin(p);await p.tap('#phoneTitle');await press(p,'New Project');await press(p,'Empty beat');await p.waitForFunction(()=>document.getElementById('projectName').textContent==='Untitled'&&!document.getElementById('dialog').open);await tapCell(p,1,2);await keep(p,'My first beat');await p.reload();await p.waitForFunction(()=>document.getElementById('goOn')?.getClientRects().length,null,{timeout:5000});
-  const look=()=>p.evaluate(()=>{const r=id=>document.getElementById(id).getBoundingClientRect();return {big:document.getElementById('goOn').textContent.trim(),small:document.getElementById('start').textContent.trim(),order:r('goOn').bottom<=r('start').top&&r('goOn').height>r('start').height,recover:!document.getElementById('recover').hidden};});
-  await p.waitForTimeout(600);assert.deepEqual(await look(),{big:'Continue “My first beat”',small:'Start with the example',order:true,recover:false});await shot(p,'last song');
-  await p.tap('#goOn');await p.waitForFunction(()=>document.getElementById('phonePlay').textContent.trim()==='Stop');assert.equal(await words(p,'projectName'),'My first beat');
-  await p.reload();await p.waitForFunction(()=>document.getElementById('goOn').getClientRects().length);await begin(p);assert.equal(await words(p,'projectName'),'Night Stocker','the small button');
-  await p.goto('about:blank');await p.goto(site+'#'+link);await p.waitForFunction(()=>document.getElementById('openLink').getClientRects().length);await p.waitForTimeout(800);assert(await p.evaluate(()=>!document.getElementById('goOn').getClientRects().length),'a link has only two buttons');
+ async 'upright: a player that fits, says how to go on, and keeps its messages off the buttons'(open){
+  for(const size of [[390,844],[360,740],[360,640]]){
+   const h=await open(size),{p,wait}=h;await p.tap('#start');await plays(p,'playerPlay');
+   const at=await p.evaluate(()=>{const all=[...document.querySelectorAll('#phonePlayer button,#playerTurn p')].map(n=>n.getBoundingClientRect()),box=document.getElementById('phonePlayer');return {fits:all.every(r=>r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight),play:document.getElementById('playerPlay').getBoundingClientRect().height>=56,scroll:box.scrollHeight-box.clientHeight<=1};});await h.shot('upright '+size[1]);assert.deepEqual(at,{fits:true,play:true,scroll:true},String(size));
+   assert.equal(await text(p,'playerWords'),'Turn your phone to make beats');await p.tap('#playerLights');assert(await p.evaluate(()=>document.getElementById('playerTurn').classList.contains('lit')));await wait(1700);assert(!await p.evaluate(()=>document.getElementById('playerTurn').classList.contains('lit')));
+   await p.tap('#playerTurn button');await p.waitForFunction(()=>document.documentElement.dataset.phone==='wide'&&document.querySelector('.padLane'));
+  }
+  const h=await open('upright',{at:site+'#'+friendly}),{p}=h;await p.tap('#openLink');await plays(p,'playerPlay');await p.waitForFunction(()=>!document.getElementById('toast').hidden);await h.wait(150);
+  assert.equal(await p.evaluate(()=>{const t=document.getElementById('toast').getBoundingClientRect();return [...document.querySelectorAll('#phonePlayer button')].filter(b=>{const r=b.getBoundingClientRect();return r.width&&r.top<t.bottom&&t.top<r.bottom;}).map(b=>b.textContent.trim()).join();}),'','the message covers a button');
  },
- 'A4 on a computer, with the keyboard':async(_,browser)=>{
+ async 'on a computer the last song waits on the large button, for the keyboard too'(_,browser){
   const context=await browser.newContext({viewport:{width:1366,height:768}}),p=await context.newPage();
   await p.addInitScript(()=>{window.places=[];const look=()=>{const b=document.getElementById('openLink'),r=b?.getBoundingClientRect();if(r?.height&&!b.disabled&&places.at(-1)!==Math.round(r.top))places.push(Math.round(r.top));requestAnimationFrame(look);};look();});
   try{
    const seen=()=>p.evaluate(()=>['openLink','goOn','start'].filter(id=>document.getElementById(id).getClientRects().length).map(id=>document.getElementById(id).textContent.trim()).join('/')+'/'+document.activeElement.id),until=t=>p.waitForFunction(t=>document.getElementById('goOn')?.textContent===t&&document.getElementById('goOn').getClientRects().length,t,{timeout:6000}),name=t=>p.waitForFunction(t=>document.getElementById('overlay').hidden&&document.getElementById('projectName').textContent===t,t,{timeout:6000});
    await p.goto(site);await p.waitForTimeout(800);assert.equal(await seen(),'Click to start audio/start');await p.keyboard.press('Enter');await name('Night Stocker');
    await p.evaluate(()=>document.querySelector('#rows [data-i="3"]').click());await p.waitForTimeout(700);
-   await p.reload();await until('Continue “Night Stocker”');await p.waitForTimeout(300);assert.equal(await seen(),'Continue “Night Stocker”/Start with the example/goOn');await shot(p,'last song on a computer');
+   await p.reload();await until('Continue “Night Stocker”');await p.waitForTimeout(300);assert.equal(await seen(),'Continue “Night Stocker”/Start with the example/goOn');
    await p.keyboard.press('Space');await name('Night Stocker');await p.waitForFunction(()=>document.getElementById('play').classList.contains('on'));assert(await p.evaluate(()=>document.getElementById('saveNow').classList.contains('unsaved')),'the edit is gone');
    // The button for the link has its place before "Continue" is there. Otherwise a quick click lands beside it.
    for(const size of [[1366,768],[1920,1080],[1280,600]]){
-    await p.setViewportSize({width:size[0],height:size[1]});await p.goto('about:blank');await p.goto(site+'#'+link);await until('Continue “Night Stocker”');await p.waitForTimeout(700);
+    await p.setViewportSize({width:size[0],height:size[1]});await p.goto('about:blank');await p.goto(site+'#'+friendly);await until('Continue “Night Stocker”');await p.waitForTimeout(700);
     const {tops,inside}=await p.evaluate(()=>{const b=document.getElementById('wake').getBoundingClientRect();return {tops:window.places,inside:b.top>=0&&b.bottom<=innerHeight};});assert.equal(new Set(tops).size,1,size+': the button for the link was at '+tops);assert(inside,size+': the start screen does not fit');
    }
    await p.setViewportSize({width:1366,height:768});
-   await p.goto('about:blank');await p.goto(site+'#'+link);await until('Continue “Night Stocker”');await p.waitForTimeout(300);assert.equal(await seen(),'Open this song/Continue “Night Stocker”/Start with the example/openLink');await shot(p,'link and last song on a computer');
+   await p.goto('about:blank');await p.goto(site+'#'+friendly);await until('Continue “Night Stocker”');await p.waitForTimeout(300);assert.equal(await seen(),'Open this song/Continue “Night Stocker”/Start with the example/openLink');
    await p.goto('about:blank');await p.goto(site);await until('Continue “Night Stocker”');await p.focus('#start');await p.keyboard.press('Enter');await name('Night Stocker');assert(!await p.evaluate(()=>document.getElementById('saveNow').classList.contains('unsaved')),'the example has the edit');
-  }finally{await context.close();}
- },
- 'MIDI a file opens, plays and is added on a phone, upright and sideways':async open=>{
-  for(const size of ['390x844','740x360'])for(const what of ['Open as a new song','Add to this song']){
-   const {p}=await open(phones[size]),where=size+' '+what+': ';await p.tap('#start');await p.waitForFunction(()=>document.getElementById('overlay').hidden);const rows=()=>p.evaluate(()=>document.querySelectorAll('#rows>*').length),was=await rows();
-   if(what[0]==='O'){await p.evaluate(()=>document.getElementById('openProject').click());assert(await p.locator('#dialog button',{hasText:'Open file'}).isVisible());}
-   await p.setInputFiles('#loadProjectFile',{name:'Small song.mid',mimeType:'audio/midi',buffer:Buffer.from(smallSong())});await p.waitForFunction(()=>document.getElementById('dialogTitle').textContent==='Open a MIDI file');
-   if(what[0]==='O')await shot(p,'midi '+size);
-   const wrong=await p.evaluate(()=>{const d=document.getElementById('dialog').getBoundingClientRect(),out=[];if(d.left<0||d.top<0||d.right>innerWidth||d.bottom>innerHeight)out.push('the window leaves the screen');for(const n of document.querySelectorAll('.midiTrack,#content .projectChoice')){const r=n.getBoundingClientRect();if(r.height<40||r.left<d.left||r.right>d.right)out.push(n.textContent.slice(0,20)+' '+Math.round(r.height));}return out;});assert.deepEqual(wrong,[],where+wrong);
-   await p.locator('#content .projectChoice',{hasText:what}).scrollIntoViewIfNeeded();await press(p,what);await p.waitForFunction(()=>!document.getElementById('dialog').open,null,{timeout:8000});
-   if(what[0]==='O')assert.equal(await words(p,'projectName'),'Small song');else await p.waitForFunction(()=>/^Added /.test(document.getElementById('toast').textContent));
-   await p.waitForTimeout(300);const now=await rows();assert(what[0]==='O'?now>=4:now>was,where+was+' rows became '+now);
-   if(what[0]==='O'){await p.evaluate(()=>{const b=document.getElementById(document.documentElement.dataset.phone==='tall'?'playerPlay':'phonePlay');if(b.textContent.trim()!=='Stop')b.click();});await p.waitForFunction(()=>/:0[234]:/.test(document.getElementById('time').textContent),null,{timeout:8000});}
+   // The small beat belongs to phones. On a computer the list is what it was.
+   await p.evaluate(()=>document.getElementById('openProject').click());await p.waitForFunction(()=>/Example songs/.test(document.getElementById('content').textContent));assert.deepEqual(await p.evaluate(()=>[document.getElementById('dialogTitle').textContent,...[...document.querySelectorAll('#content .fileRow strong')].map(n=>n.textContent)].filter(t=>/Project|songs|Night Shift|First beat/.test(t))),['Open Project','Night Shift']);
   }
- },
- 'A5 Copy bar asks before it writes over something':async open=>{
-  const {p}=await open();await begin(p);await p.tap('#phonePlay');const foot=()=>p.evaluate(()=>document.getElementById('dialog').open?[...document.querySelectorAll('#dialogFoot button')].map(b=>b.textContent.trim()).join():''),before=(await now5(p)).edits;
-  await p.tap('#phoneCopy');assert.equal(await foot(),'Replace bar 2,Add as bar 5');await p.evaluate(()=>document.querySelector('#dialogFoot button').click());assert.equal(await foot(),'Replace bar 2,Add as bar 5','a second tap chooses');
-  await p.waitForTimeout(550);await press(p,'Add as bar 5');await say(p,'Copied to bar 5.');let n=await now5(p);assert.equal(n.bar+'/'+(n.edits-before),'5/1');
-  await p.waitForTimeout(550);const c=await p.evaluate(()=>{const r=document.getElementById('phoneCopy').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];});await p.touchscreen.tap(...c);await p.waitForTimeout(80);await p.touchscreen.tap(...c);await p.waitForTimeout(300);n=await now5(p);
-  assert.equal(await foot(),'','an empty bar needs no question');assert.equal(n.bar+'/'+(n.edits-before),'6/2','two quick taps');
- },
- 'B6 a quick drag is loudness, and so is a short hold':async open=>{
-  const all=await open(),{p}=all;if(!all.cdp)return;await begin(p);if(!(await cell(p,1,2)).on)await tapCell(p,1,2);await p.waitForTimeout(300);
-  await pull(all,await cell(p,1,2),60,250);const soft=await force(p,1,2);assert(soft<80,'60 px down in 0.25 s: '+soft);await pull(all,await cell(p,1,2),-30,400);assert(await force(p,1,2)>soft+10,'30 px up in 0.4 s');
-  // A slow tap still takes a step away. The page says how long it saw the finger: on a busy computer 300 ms can become more than the 450 ms that make a hold, and that is no tap.
-  await p.evaluate(()=>{let at=0;addEventListener('pointerdown',()=>{at=performance.now();},true);addEventListener('pointerup',()=>{window.fingerDown=performance.now()-at;},true);});
-  const {touch}=finger(all),seen=[];let taps=0;
-  for(let i=0;i<6&&!taps;i++){
-   if(!(await cell(p,1,2)).on){await tapCell(p,1,2);await p.waitForTimeout(600);}
-   const slow=await cell(p,1,2);assert(slow.on,'the step is there before the tap');await touch('touchStart',slow.x,slow.y);await p.waitForTimeout(300);await touch('touchEnd');await p.waitForTimeout(150);
-   const ms=await p.evaluate(()=>window.fingerDown),gone=!(await cell(p,1,2)).on;seen.push(Math.round(ms));assert(ms>=290,'the finger was down for '+ms+' ms');
-   if(ms<440){assert(gone,'a tap of '+Math.round(ms)+' ms leaves the step');taps++;}else if(ms>460)assert(!gone,'a hold of '+Math.round(ms)+' ms takes the step away');
-  }
-  assert(taps,'no tap of a third of a second arrived in time: '+seen);
-  await p.setViewportSize({width:740,height:300});await p.waitForTimeout(700);assert(await p.evaluate(()=>{const n=document.getElementById('phone-beat');return n.scrollHeight>n.clientHeight+1;}),'this one scrolls');
-  if(!(await cell(p,1,2)).on)await tapCell(p,1,2);const was=await force(p,1,2);await pull(all,await cell(p,1,2),43,200,300);assert(await force(p,1,2)<was-10,'after 0.3 s');
- },
- 'B7 one note can go':async open=>{
-  const {p}=await open();await begin(p);await p.tap('#phonePlay');await p.tap('.phoneNotes');await p.waitForTimeout(200);const gone=()=>p.evaluate(()=>!document.getElementById('phoneDelete')?.getClientRects().length);assert(await gone());
-  const pixel=()=>p.evaluate(at=>{const n=document.getElementById('phonePicture'),g=n.getContext('2d'),r=n.getBoundingClientRect(),k=n.width/r.width,sum=(x,y)=>g.getImageData(x,y,1,1).data.slice(0,3).reduce((a,b)=>a+b);
-   if(!at){let best=0;for(let x=20;x<n.width-20;x+=6)for(let y=4;y<n.height-4;y+=2){const v=sum(x,y);if(v>best){best=v;window.spot=[x,y];}}}const [x,y]=window.spot;return {v:sum(x,y),x:r.x+x/k,y:r.y+y/k};},false);
-  const a=await pixel(),n=await now5(p);await p.touchscreen.tap(a.x,a.y);await p.waitForTimeout(150);assert(!await gone(),'no Delete');await shot(p,'a note is chosen');
-  await p.touchscreen.tap(a.x,a.y);await p.waitForTimeout(150);assert(await gone(),'a second tap lets go');await p.touchscreen.tap(a.x,a.y);await p.waitForTimeout(150);
-  const at=()=>p.evaluate(()=>{const n=document.getElementById('phonePicture'),[x,y]=window.spot;return n.getContext('2d').getImageData(x,y,1,1).data.slice(0,3).reduce((a,b)=>a+b);});
-  await p.tap('#phoneDelete');await p.waitForTimeout(200);assert(await at()<a.v*.7,'the note is still drawn');assert(await gone());assert.equal((await now5(p)).edits,n.edits+1);await p.tap('.phoneHead [data-history=Undo]');await p.waitForTimeout(250);assert(Math.abs(await at()-a.v)<4,'one Undo');
- },
- 'B8 a long name moves no button':async open=>{
-  for(const size of ['844x390','740x360']){const {p}=await open(phones[size]);await begin(p);const at=()=>p.evaluate(()=>['phoneSave','phoneLink'].map(id=>document.getElementById(id).getBoundingClientRect().x).join()),name=async t=>{await p.evaluate(t=>{document.getElementById('projectName').textContent=t;},t);await p.waitForTimeout(120);};
-   await name('Ab');const was=await at();await name('A very long name for a very small song');assert.equal(await at(),was,size);}
- },
- 'B9 a song from a link that nobody changed':async open=>{
-  const {p}=await open(undefined,site+'#'+link);await p.tap('#openLink');await playing(p);const fresh=async()=>{await p.tap('#phoneTitle');await press(p,'New Project');};
-  await fresh();await press(p,'Empty beat');await p.waitForFunction(()=>document.getElementById('projectName').textContent==='Untitled'&&!document.getElementById('dialog').open,null,{timeout:5000});
-  await p.evaluate(h=>{location.hash=h;},link);await press(p,'Play this song');await p.waitForFunction(()=>document.getElementById('projectName').textContent==='From a friend'&&!document.getElementById('dialog').open);await tapCell(p,1,1);
-  await fresh();await press(p,'Empty beat');await p.waitForFunction(()=>document.getElementById('dialogTitle').textContent==='Unsaved changes');
- },
- 'B10 New Project in the words of a phone':async open=>{
-  const {p}=await open();await begin(p);await p.tap('#phoneTitle');await press(p,'New Project');const text=await words(p,'content');assert.equal(text,'Empty beatStart from nothing.Example songListen to one and change it.');await shot(p,'New Project');
-  await press(p,'Example song');await p.waitForFunction(()=>!document.getElementById('dialog').open&&document.getElementById('projectName').textContent==='Night Stocker');
- },
- 'a beat without a Timeline has no Song button and says why':async open=>{
-  const {p}=await open(undefined,site+'#'+link);await p.tap('#openLink');await playing(p);await p.waitForTimeout(150);const there=id=>p.evaluate(id=>document.getElementById(id).getClientRects().length>0,id);
-  assert(!await there('phonePlay_song'),'Song beside Play');await p.tap('#phoneTabs [data-tab=song]');await p.waitForTimeout(150);
-  assert.equal(await p.evaluate(()=>document.getElementById('phone-song').innerText.replace(/\s+/g,' ').trim()),'This beat is one pattern. On a computer you can build a whole song from several. Copy link');await shot(p,'Song of one pattern');
-  await p.evaluate(()=>document.getElementById('phoneTabs').firstChild.click());await tapCell(p,1,2);assert(!/repeats now/.test(await words(p,'toast')));
- },
- 'a message sideways covers no step':async open=>{
-  for(const size of ['844x390','740x360','844x320']){const {p}=await open(phones[size]);await begin(p);await tapCell(p,1,2);await say(p,'“Build” repeats now.');
-   const over=await p.evaluate(()=>{const t=document.getElementById('toast').getBoundingClientRect(),v=document.getElementById('phone-beat').getBoundingClientRect();return [...document.querySelectorAll('.phoneStep')].filter(b=>{const r=b.getBoundingClientRect();return r.top<v.bottom-2&&r.right>t.left&&r.left<t.right&&Math.min(r.bottom,v.bottom)>t.top+2&&r.top<t.bottom;}).length+'/'+(t.left>=0&&t.bottom<=innerHeight&&t.height<60);});await shot(p,'a message '+size);assert.equal(over,'0/true',size);}
- },
- 'My songs upright':async open=>{
-  const {p}=await open(phones['390x844']);await p.tap('#start');await p.waitForFunction(()=>document.getElementById('playerPlay').textContent.trim()==='Stop');await p.waitForTimeout(200);await p.evaluate(()=>[...document.querySelectorAll('#phonePlayer button')].find(b=>b.textContent.trim()==='My songs').setAttribute('data-go',''));await shot(p,'upright');await p.tap('[data-go]');await p.waitForFunction(()=>document.getElementById('dialog').open&&/Project/.test(document.getElementById('dialogTitle').textContent));await shot(p,'My songs');
- },
- 'the menu under the name closes with the second tap':async open=>{
-  for(const [size,id] of [['844x390','phoneTitle']]){const {p}=await open(phones[size]);await begin(p);const shown=()=>p.evaluate(()=>!document.getElementById('menu').hidden);
-   for(const want of [true,false,true,false]){await p.tap('#'+id);await p.waitForTimeout(120);assert.equal(await shown(),want,size+': the menu is '+(want?'not there':'there again'));}}
- },
- 'upright it says what the phone version is':async open=>{
-  for(const size of ['390x844','360x740','360x640']){const {p}=await open(phones[size]??size.split('x').map(Number));await begin2(p);
-   const at=await p.evaluate(()=>{const t=document.getElementById('playerTurn'),all=[...document.querySelectorAll('#phonePlayer button,#playerTurn p')].map(n=>[n.textContent.trim(),n.getBoundingClientRect()]),box=document.getElementById('phonePlayer');return {text:t.querySelector('p').textContent,button:t.querySelector('button').textContent.trim(),fits:all.every(([,r])=>r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight),play:Math.round(document.getElementById('playerPlay').getBoundingClientRect().height),scroll:box.scrollHeight-box.clientHeight};});await shot(p,'early version '+size);
-   assert.equal(at.text+'/'+at.button,'Making beats on a phone is an early version. A simpler one is coming./Try it anyway');assert(at.fits&&at.scroll<=1&&at.play>=56,size+' '+JSON.stringify(at));
-   await p.tap('#playerTurn button');await p.waitForFunction(()=>document.documentElement.dataset.phone==='wide'&&document.querySelectorAll('.phoneRow').length,null,{timeout:5000});}
- },
- 'C upright: the message, the name behind a link, the lights':async open=>{
-  const {p}=await open(phones['390x844'],site+'#'+link);assert.equal(await p.evaluate(()=>getComputedStyle(document.getElementById('playerName')).visibility),'hidden','another name shines through');
-  await p.tap('#openLink');await p.waitForFunction(()=>!document.getElementById('toast').hidden);await p.waitForTimeout(150);assert.equal(await p.evaluate(()=>getComputedStyle(document.getElementById('playerName')).visibility),'visible');
-  const over=await p.evaluate(()=>{const t=document.getElementById('toast').getBoundingClientRect();return [...document.querySelectorAll('#phonePlayer button')].filter(b=>{const r=b.getBoundingClientRect();return r.width&&r.top<t.bottom&&t.top<r.bottom;}).map(b=>b.textContent.trim()).join();});assert.equal(over,'','the message covers '+over);await shot(p,'a message upright');
-  await p.tap('#playerLights');assert(await p.evaluate(()=>document.getElementById('playerTurn').classList.contains('lit')));await shot(p,'the hint');await p.waitForTimeout(1700);assert(!await p.evaluate(()=>document.getElementById('playerTurn').classList.contains('lit')));
+  finally{await context.close();}
  }
 };
-async function firstVisits(name,browser){
- const jobs=Object.entries(visit).filter(([n])=>n.includes(only)),lost=[],count=jobs.length;assert(count,'no first visit is called '+only);
- await Promise.all([1,2,3,4].map(async()=>{for(let job;(job=jobs.shift());){
-  const pages=[];try{await job[1](async(size=phones['844x390'],at=site)=>{const o=await open(browser,size,{at});pages.push(o);return o;},browser);for(const o of pages)assert.deepEqual(o.errors,[]);}
-  catch(e){lost.push(job[0]+': '+e.message.split('\n').slice(0,3).join(' '));}finally{for(const o of pages)await o.context.close();}
- }}));
- if(lost.length)throw new Error(lost.length+' of '+count+' first visits failed.\n'+lost.join('\n'));
- console.log(name+': '+count+' points of a first visit passed');
-}
-async function screens(name,browser){
- const open2=async box=>{const o=await open(browser,box);return o;},clear=p=>p.evaluate(()=>{document.getElementById('overlay').hidden=true;document.getElementById('phone').inert=false;});
- for(const [size,box] of Object.entries(phones)){
-  const {p,errors,context}=await open2(box),wide=()=>p.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,...[...document.querySelectorAll('#phone button,#phone select,#phone input')].map(b=>b.getBoundingClientRect()).filter(r=>r.width).map(r=>Math.max(-r.left,r.right-innerWidth))].reduce((a,b)=>Math.max(a,b)));
-  await shot(p,name+' '+size+' 0 start');
+// WebKit is what an iPhone's browser is made of. The one that Playwright has for Windows has no sound at all and no fingers
+// that move, so it shows the screens, taps, saving and the window for a link, and nothing about sound.
+async function iphone(browser){
+ for(const [width,height] of [[390,844],[360,640],[844,390],[740,320]]){
+  const h=await phone(browser,[width,height]),{p,wait,errors}=h;await h.shot('webkit '+width+' start');
   // Without sound the welcome screen stays, so it is taken away here.
-  await clear(p);await p.waitForTimeout(150);
-  if(box[0]<box[1]){
-   await shot(p,name+' '+size+' 1 player');assert(await wide()<=1,name+' '+size+' player: '+await wide()+' px too wide');
-   await p.tap('#playerTurn button');await p.waitForTimeout(150);
-  }
-  for(const tab of ['beat','notes','song']){
-   await p.tap('#phoneTabs [data-tab='+tab+']');await p.waitForTimeout(150);assert(await wide()<=1,name+' '+size+' '+tab+': '+await wide()+' px too wide');
-   await shot(p,name+' '+size+' '+(['beat','notes','song'].indexOf(tab)+2)+' '+tab);
-  }
-  await p.tap('#phoneTabs [data-tab=beat]');const a=await cell(p,1,2);await p.touchscreen.tap(a.x,a.y);await p.waitForTimeout(150);assert.notEqual((await cell(p,1,2)).on,a.on,name+' '+size+': a tap changes no step');
-  assert.deepEqual(errors,[]);await context.close();
+  await p.evaluate(()=>{document.getElementById('overlay').hidden=true;document.getElementById('phone').inert=false;});await wait(200);const wide=()=>p.evaluate(()=>[...document.querySelectorAll('#phone button')].filter(b=>b.getClientRects().length&&!b.closest('.phoneView,#ideaWhat,#ideaLine,#ideaActs')).map(b=>b.getBoundingClientRect()).filter(r=>r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1).length);
+  if(height>width){await h.shot('webkit '+width+' player');assert.equal(await wide(),0,'the player leaves the screen');await p.tap('#playerTurn button');await wait(300);}
+  for(const page of ['drums','melody','song']){await p.tap('#ideaTab-'+page);await wait(200);assert.equal(await wide(),0,width+' '+page+' leaves the screen');await h.shot('webkit '+width+' '+page);}
+  await p.tap('#ideaTab-drums');await wait(150);const turned=height>width,s=await p.evaluate(turned=>{const r=document.querySelectorAll('.padLane')[1].getBoundingClientRect(),x=5.5/16;return turned?{x:r.left+r.width/2,y:r.top+r.height*x}:{x:r.left+r.width*x,y:r.top+r.height/2};},turned);await p.touchscreen.tap(s.x,s.y);await wait(200);assert.equal(await h.boxes(1),'.....x..........',width+': a tap sets no box');
+  const doc=await h.newest();validateDocument(doc);assert.equal(doc.name,'First beat');const said=await text(p,'toast');assert.match(said,/Safari can delete songs/,'it says '+said);
+  await p.tap('#phoneShare');await p.waitForFunction(()=>{const b=document.getElementById('dialogFoot').lastElementChild;return /^(Copy link|Share)$/.test(b?.textContent)&&!b.disabled;},null,{timeout:8000});await h.shot('webkit '+width+' share');assert(await p.evaluate(()=>{const r=document.getElementById('dialog').getBoundingClientRect();return r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1;}),'the window leaves the screen');
+  assert.deepEqual(errors,[]);await h.context.close();
  }
- // Copy link packs the song and Save keeps it.
- const {p,errors,context}=await open2(phones['844x390']);await clear(p);
- const a=await cell(p,0,1);await p.touchscreen.tap(a.x,a.y);await p.tap('#phoneSave');
- await p.waitForFunction(()=>document.getElementById('dialog').open||/^Saved/.test(document.getElementById('toast').textContent));
- if(await p.evaluate(()=>document.getElementById('dialog').open)){await p.evaluate(()=>[...document.querySelectorAll('#dialog button')].find(b=>/^Save/.test(b.textContent.trim())).setAttribute('data-go',''));await p.tap('[data-go]');}
- await p.waitForFunction(()=>/^Saved/.test(document.getElementById('toast').textContent));
- // Safari says once that a week without a visit can delete a song.
- const said=()=>p.evaluate(()=>document.getElementById('toast').textContent);assert.equal(/Safari can delete songs/.test(await said()),name==='webkit',name+': '+await said());await shot(p,name+' saved');
- if(name==='webkit'){const b=await p.evaluate(()=>{const r=document.getElementById('toast').getBoundingClientRect();return [r.left,r.top,innerWidth-r.right,innerHeight-r.bottom,document.getElementById('toast').querySelectorAll('button').length];});assert(b.slice(0,4).every(v=>v>=0)&&b[4]===2,'the note stands at '+b);await p.tap('#phoneSave');await p.waitForTimeout(400);assert(!/Safari can delete songs/.test(await said()),'the note comes twice');}
- await p.tap('#phoneLink');await p.waitForFunction(()=>{const b=document.getElementById('dialogFoot').lastElementChild;return /^(Copy link|Share)$/.test(b?.textContent)&&!b.disabled;},null,{timeout:8000});await shot(p,name+' Copy link');
- assert.deepEqual(errors,[]);await context.close();
- console.log(name+': '+Object.keys(phones).length+' sizes, all screens, a tap, Save and Copy link passed');
+ console.log('webkit: four sizes, all pages, a tap, saving by itself, the note for Safari and the window for a link passed');
 }
-try{
- for(const name of arg('browser','chrome').split(',')){
-  if(name==='webkit'&&!existsSync(webkit.executablePath())){console.log('webkit: not installed, so nothing ran');continue;}
-  const browser=name==='webkit'?await webkit.launch():await chromium.launch({channel:name==='edge'?'msedge':'chrome',args:['--mute-audio']});
-  try{
-   if(only){await firstVisits(name,browser);continue;}
-   const jobs=[screens(name,browser),...(name==='webkit'?[]:[filled(name,browser)])];
-   if(name!=='webkit')jobs.push((async()=>{const first=await fingers(name,browser,'sideways');await fingers(name,browser,'turned');await around(name,browser);
-    // Not beside the fingers: on a busy computer a finger that is about to move becomes a long press.
-    await visits(browser);await firstVisits(name,browser);
-    console.log(name+': the first step '+first+' ms after a tap. Tap, long press, volume, swipe, two fingers, an interruption and recording passed sideways and turned. So did turning while it plays, swipes in 23 places with a page before Clankbox, a tap right after one, coming back to the last work, a link that plays with one tap, a tablet, full screen and the address bar');})());
-   const lost=(await Promise.allSettled(jobs)).find(r=>r.reason);if(lost)throw lost.reason;}finally{await browser.close();}
- }
- assert(asked.every(u=>u==='/'||u==='/before'||u==='/favicon.ico'),'asked for '+asked.find(u=>!['/','/before','/favicon.ico'].includes(u)));
-}finally{server.close();}
+
+let failed=0;
+for(const name of arg('browser','chrome').split(',')){
+ if(name==='webkit'){if(!existsSync(webkit.executablePath())){console.log('webkit: not installed, so nothing ran');continue;}const browser=await webkit.launch();try{await iphone(browser);}catch(e){failed++;console.log('FAILED webkit\n  '+e.message);}await browser.close();continue;}
+ const browser=await chromium.launch({channel:name==='edge'?'msedge':name,args:['--mute-audio','--autoplay-policy=no-user-gesture-required']}),jobs=Object.keys(ways).flatMap(how=>Object.entries(tests).filter(([n])=>(how+' '+n).includes(only)).map(([n,run])=>[how,n,run])).concat(Object.entries(once).filter(([n])=>n.includes(only)).map(([n,run])=>['once',n,run])),count=jobs.length;let lost=0;
+ await Promise.all([1,2,3].map(async()=>{for(let job;(job=jobs.shift());){
+  const [how,n,run]=job,pages=[];try{if(how==='once')await run(async(size,more)=>{const h=await phone(browser,size,more);pages.push(h);return h;},browser);else await run(Object.assign(async(at,before)=>{const h=await phone(browser,how,{at,before});pages.push(h);return h;},{how}));for(const h of pages)assert.deepEqual(h.errors,[]);}
+  catch(e){lost++;console.log('FAILED '+name+' · '+how+' · '+n+'\n  '+e.message.split('\n').slice(0,6).join(' ')+'\n  '+(e.stack.match(/phone\.mjs:\d+/g)??[]).join(' '));if(pages.at(-1))await pages.at(-1).shot('FAILED '+n.slice(0,30)).catch(()=>{});for(const h of pages)if(h.errors.length)console.log('  page: '+h.errors.join(' | '));}
+  finally{for(const h of pages)await h.context.close();}
+ }}));
+ console.log(name+': '+(count-lost)+' of '+count+' passed');failed+=lost;await browser.close();
+}
+server.close();process.exitCode=failed?1:0;

@@ -280,22 +280,20 @@ Click the chain beside **Save to file**, then **Copy link**. On a phone the butt
 
 ## On a phone
 
-Hold the phone **upright** and Clankbox is a player: tap **Tap to play**, and the lights show what sounds. **My songs** opens the ones you saved on this phone. Turn it **sideways** and it is an instrument, while the song goes on. If your phone does not turn its picture, tap **Try it anyway**. Making beats on a phone is an early version, and a simpler one is coming. The arrow that turns back is at the top. Where the phone allows it, the four corners at the top fill the whole screen, and more rows fit. A tablet and a computer show the full studio.
+The phone is for the idea, and the computer is for finishing it. Hold the phone **sideways** to make beats. If your phone does not turn its picture, tap **Turn it for me**. Upright, Clankbox plays your song. **Show me how** lets you try everything once, step by step. A tablet and a computer show the full studio.
 
-- **Beat** has a row for each channel and shows one bar. Tap a step to set it, and tap again to clear it. Hold a finger on a step, then move up or down to set how hard it hits. Swipe sideways or tap a number for another bar.
-- When you change something, the pattern on the screen repeats, so that you hear it right away. Tap **Song** beside Play to hear everything.
-- Two fingers apart show 8 larger steps, two fingers together show the whole pattern, up to 64 steps. There a tap opens that bar. The magnifier does the same.
-- **Copy bar** copies all channels to the next bar. On a small phone it is only the arrow beside the magnifier. If something is in the next bar, it asks whether to replace it or to add the copy at the end. Undo brings everything back.
-- **Notes** has keys in the scale of your song, so that they fit together. Clankbox guesses the scale, and you can choose another. Tap **Record** and play to write into the pattern. Tap a note in the picture, then **Delete**, to remove it. Moving notes needs a computer.
-- **Song** lists the parts in order. Tap one to play from there. Parts are arranged on a computer, and a beat of one pattern has none yet.
-- Tap the name of a channel to choose it. Its volume is at the bottom left, and the speaker mutes it.
-- The chain makes a link to the song, or shares it with another app. Songs you save on the phone stay in that browser. The browser inside another app may keep them apart from your usual one, so copy the link of a song you want to keep.
+- One finger does the same everywhere: tap a box to put a sound there, tap again to take it away, and swipe sideways to fill boxes or to make a note longer. Swipe up or down to see more rows.
+- **Drums** has a row for each drum. Hold a box to make it quieter or louder, or to play it up to four times.
+- **Melody** shows only notes that go together. Put as many on top of each other as you like, or tap **Chord** for three at once. Hold a note to choose how long it is.
+- Tap the name of a drum, or **Change the sound**. On a small phone that button only says **Sound**. Slide a finger over the coloured field: right is brighter, up is dirtier. **Echo** repeats the sound, **Hear it** plays it once, and **As it was** takes everything back.
+- **Surprise me** changes two or three boxes of your beat. Tap again for another idea. Undo brings the one before back.
+- What you see is what plays. On Drums and Melody the part repeats, and on **Song** you hear the whole song. A dot beside the number of a bar says that something is in it.
+- **Song** has your parts from left to right. **+ Add a part** puts one at the end. Tap a part to play it **Again**, move it or **Remove** it. A change in a part is heard everywhere it plays.
+- **Menu** has the volume of everything, the tempo, **Mix**, **New beat** and **My songs**. Tap it again to close it. **Mix** has a fader, **Mute** and **Solo** for each sound.
+- When you open a friend’s song from a link, it is your turn: change one thing and tap **Send it back**. Your own songs stay as they are. If both of you changed it, you have two songs, and the second one gets a 2 behind its name.
+- Songs save themselves in that browser. The browser inside another app may keep them apart from your usual one, so **Share** a song you want to keep.
 
-The phone never changes what it does not show. If a call or another app takes the sound away, tap once to bring it back.
-
-### Sounds that are missing
-
-A sound that cannot be found by its content is muted, never swapped for another file with the same name. Choose **Replace…** in the message, or later click the name of your song and then **Check sounds**. Deleting a library sound first lists the projects, recovery copies and kits that use it.
+What the phone does not show stays in the song, and opens on a computer as before. If a call or another app takes the sound away, tap once to bring it back.
 
 ## Presets and plugins
 

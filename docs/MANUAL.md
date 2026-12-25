@@ -1,4 +1,4 @@
-# Clankbox 1.1
+# Clankbox 1.2
 
 Open `Clankbox.html` to make music. A build writes the same page as `index.html`. **Help** or **?** shows the basics, and [GUIDE.md](GUIDE.md) is the long guide. To take a song with your own sounds to another computer, use **Save to file → Song with sounds**.
 
@@ -65,7 +65,7 @@ Without AudioWorklet, the studio processors pass dry audio and retain their sett
 
 ### On a phone
 
-When the first pointer is a finger and one side of the screen is under 600 pixels, Clankbox shows a screen of its own. Upright it is a player with Play, **My songs** and **Copy link**. Sideways, or after **Try it anyway**, it is an instrument with **Beat**, **Notes** and **Song**, on the same song with the same engine. It has Play, tempo, the pattern, volume and mute for each channel, Undo, Redo, Save and **Copy link**. Beat shows a bar, 8 steps of it, or up to 64 steps. **Full screen** stands there only where the browser can do it. It does not arrange or mix, and of a single note it only changes whether it is there: tap it in Notes, then **Delete**. The first change of a step or a note while the song plays turns Song into Pattern, from the bar on the screen and without a gap. After a tap on **Song** it stays Song. Without clips in the Timeline there is no such switch. Everything it leaves out stays in the song. Tablets get the full studio. [The guide](GUIDE.md#on-a-phone) has the steps.
+When the first pointer is a finger and one side of the screen is under 600 pixels, Clankbox shows a screen of its own, on the same song with the same engine. Upright it is a player. Sideways, or after **Turn it for me**, it has three pages: **Drums**, **Melody** and **Song**. On the first two the part on the screen repeats, on the third the whole song plays. The coloured field moves settings that the sound has anyway, such as tone and drive, and a box that plays more than once holds short notes. So a song from a phone needs nothing new in the file. Songs save themselves in the browser one and a half seconds after a change. A bar with more than 20 steps is cut into equal pages, 1a and 1b, and very short bars share one. A song that is only looked at stays as it was, down to the part that was open. **My songs** lists what is saved in this browser, to open or to delete. A song from a link is saved after the first change to it. It does not add sounds or edit effects and automation. Everything it leaves out stays in the song. Tablets get the full studio. [The guide](GUIDE.md#on-a-phone) has the steps. **Echo** puts a Delay on a free insert that belongs to this sound alone and leads into the one it had before, so everything else sounds the same. The insert gets louder by as much as the Delay takes from the sound itself. At zero, the insert is free again. A song that saves itself for the first time never takes the name of another one.
 
 ### How do I hear an effect?
 

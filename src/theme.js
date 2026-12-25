@@ -65,7 +65,7 @@ export const sizes={
  // Steps are evenly spaced in time. Inside a group of four they move together.
  // What a thumb needs, and the row with Play on a phone.
  // iPhones zoom in on a field with smaller text than phoneText.
- phoneTouch:40,phoneText:16,phoneBar:36,phoneBarLow:30,phoneStep:28,phoneGap:3,phoneGapLow:2,phonePlay:64,
+ phoneTouch:40,phoneText:16,phoneBar:36,phonePlay:64,
  stepGap:6,stepPull:2,stepGapLong:5,stepPullLong:1,stepLeast:22,stepFit:18,rackWithGraph:436,moreSteps:12
 };
 // Width and height of each plugin window. 0 is as tall as its contents.

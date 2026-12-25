@@ -22,7 +22,7 @@ no page and never touch `index.html`. `bundlePage` in `build.mjs` is the one pla
 | `storage/library.js` | IndexedDB transactions, hash identity, sample resolution, decoded cache and banks. |
 | `core/short-link.js`, `ui/short-link.js` | The lock of a short link, and asking the website to keep or give one. The only code that sends anything |
 | `core/song-link.js` | A song in an address: pack, check, unpack within a limit. No page code, so `test/link.mjs` uses it too. `core/link-parts.js` leaves out what a blank song has, against the frozen `core/link-base.js`. `ui/song-link.js` has Copy link and the song that came with the address. |
-| `ui/phone.js` | The screens on a phone, built once and shown instead of `#studio` when the first pointer is a finger and one side of the screen is under 600 px: `#phonePlayer` upright, `#phoneDesk` sideways or turned by CSS. `core/copy-bar.js` copies a bar to the next. `core/keep-note.js` knows the browsers that may lose a saved song. Same engine, same Project, same edits through `commitEdit`. `core/scale.js` guesses the scale for its keys. |
+| `ui/phone.js`, `ui/phone-pages.js` | The phone, built once and shown instead of `#studio` when the first pointer is a finger and one side of the screen is under 600 px: `#phonePlayer` upright, `#phoneDesk` with the pages Drums, Melody and Song sideways or turned by CSS. Same engine, same Project, same edits through `commitEdit`. Which part repeats on the screen is only a view: `asItCame` puts back what the song said before it is saved or sent. `core/echo.js`, `core/surprise.js` and `core/free-name.js` hold what needs no screen, `core/scale.js` guesses the scale for the rows, and `core/keep-note.js` knows the browsers that may lose a saved song. |
 | `core/midi-file.js`, `core/midi-song.js` | A MIDI file: read it strictly, then plan the song and make its channels, patterns and clips. Neither knows the page. `ui/midi-import.js` is the window. |
 | `core/midi-write.js`, `songMidi` in `engine/export.js` | Writes a MIDI file. `songMidi` goes through the events of `songScore` like `dispatch` in the engine does, and steps with a chance ask the same `stepDraw`. |
 | `storage/song-file.js` | A song with its own sounds in one file: build, check, add. Laid out like a library backup, `pack` in `library.js` writes both. |
@@ -100,6 +100,7 @@ since Phase 26. These names were not changed. Do not tidy them up.
 | `ClankerStudio-writer-…` | Web lock | Keeps a tab of an older build and one of this build from writing at once |
 | `clankerstudio.dock`, `clankerstudio.dock.glow`, `clankerstudio.dock.theme`, `ClankerStudio.hallAdvanced`, `ClankerStudio.padsAdvanced` | Browser settings | The choice would be lost |
 | `clankbox.keepNote` | Browser setting, new in 1.1 | The note about lost songs would come a second time |
+| `clankbox.phone.left` | Browser setting, new in 1.2 | The song as it was when somebody left the page on a phone, until the database has it. Throwing it away could lose the last edit |
 | `ClankerStudio`, `Pulse Studio` as `format` | `core/format.js` | Older songs must open |
 | `CLANKSG1` | `environment.js` | Saved `.clankbox` files begin with it |
 | Backup signatures and `.clankerbank` | `environment.js`, `storage/library.js` | Older backups must open, and older builds read new ones |

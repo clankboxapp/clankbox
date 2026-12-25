@@ -35,36 +35,38 @@ import {starter} from '../core/starter.js';
 import {act,journal,saveFailed,saved} from '../core/journal.js';
 import {linksWork} from '../core/song-link.js';
 import {NO_LINKS,offerLink} from './song-link.js';
-import {onPhone} from './phone.js';
+import {asItCame,keptAll,onPhone,saveFirst} from './phone.js';
 import {keepNote,savingRisk} from '../core/keep-note.js';
 import {openMidi,showMidi} from './midi-import.js';
 import {isMidi} from '../core/midi-file.js';
 
 // Said once in a browser that may lose the song, after the first save there.
 const noteKey='clankbox.keepNote'+(testMode?'.test':'');
-function savedHere(name){
+function savedHere(name,quiet=false){
  const risk=savingRisk(navigator.userAgent),link=linksWork()&&projectDocument().samples.every(s=>starter.has(s.id)),said='Saved '+name+' in this browser';let told=!risk;
  if(risk)try{told=localStorage.getItem(noteKey)==='yes';localStorage.setItem(noteKey,'yes');}catch{}
- if(told){toast(said);return;}
+ if(told){if(!quiet)toast(said);return;}
  toast(said+'. '+keepNote(risk,link),[...(link?[['Copy link',()=>$('copyLink').click()]]:[]),['Save to file',()=>$('saveFile').click()]],20000);
 }
 let sessionName='Night Shift',projectKey=null,sessionMark='',projectBusy=false,rendering=false;
 // When the stored copy of this song was last the one open here.
 let matchedAt=0;
 let savingProject=false,switchingProject=false;
+// The phone saves by itself. Nobody asked for that, so it refuses nothing: whoever opens or saves a song waits until it is done.
+let quietSave=null;
 function requireProjectIdle(){
  if(Project.record||micSession)throw new Error('Disarm recording and finish microphone capture before changing projects.');
  if(importing||readingImports)throw new Error('Wait for the sample import to finish before changing projects.');
  if(rendering||activeExport)throw new Error('Finish or cancel the export before changing projects.');
- if(projectBusy||waitingForSamples||savingProject||activeDrags)throw new Error('Finish the current operation before changing projects.');
+ if(projectBusy||waitingForSamples||savingProject&&!quietSave||activeDrags)throw new Error('Finish the current operation before changing projects.');
 }
 function showProjectName(){
  $('projectName').textContent=sessionName;$('projects').title=sessionName+' • Projects and song files';
  document.title='Clankbox • '+sessionName;
 }
-const stateMark=()=>markOf(songToSave());
+const stateMark=()=>markOf(asItCame(songToSave()));
 const ownSounds=data=>projectSamples(data).some(s=>!starter.has(s.id));
-function projectDocument(name=sessionName,source=songToSave()){
+function projectDocument(name=sessionName,source=asItCame(songToSave())){
  flushWheel();
  return toDocument(source,name,projectSamples(source));
 }
@@ -77,6 +79,7 @@ async function songWithSounds(doc){
 }
 // `sounds` puts the song's own sounds into the file.
 async function writeProjectFile(name,picker=window.showSaveFilePicker?.bind(window),fallback=download,sounds=false){
+ while(quietSave)await quietSave;
  if(savingProject||projectBusy||rendering)throw Error('Wait for the current operation to finish.');
  applyTyping();
  const doc=projectDocument(name),mark=stateMark(),suggestedName=fileName(name)+(sounds?'.clankbox':'.json');
@@ -134,19 +137,21 @@ async function catchUp(){
  projectKey=null;savedState='';syncDirty();
  return 'The other tab saved “'+called(stored)+'” after you opened it here. Saving now makes a second project.';
 }
-async function saveProject(name=sessionName,asCopy=false){
+// `quiet` is the phone, which saves by itself and says so only once.
+async function saveProject(name=sessionName,asCopy=false,quiet=false){
  if(storageState.blocked)throw await savingBlocked();
+ while(quietSave)await quietSave;
  if(savingProject||projectBusy||rendering)throw new Error('Wait for the current operation to finish.');
- savingProject=true;
+ savingProject=true;let over;if(quiet)quietSave=new Promise(ok=>{over=ok;});
  try{
   await applyTyping();await libraryReady;requireDB();
   const doc=projectDocument(name),mark=stateMark(),key=asCopy||!projectKey?itemId():projectKey;
   validateDocument(doc);
   const size=new Blob([JSON.stringify(doc)]).size;
   await library.write(['projects','sessions'],s=>{s('projects').put({key,updated:Date.now(),size,doc},key);settleRecovery(s,doc,key);});
-  work.from=[];matchedAt=Date.now();projectKey=key;sessionName=name;showProjectName();markClean(mark);syncDirty();savedHere(name);saved('browser');
+  work.from=[];matchedAt=Date.now();projectKey=key;sessionName=name;showProjectName();markClean(mark);syncDirty();savedHere(name,quiet);saved('browser');
   return key;
- }catch(error){saveFailed('browser',error);throw error;}finally{savingProject=false;}
+ }catch(error){saveFailed('browser',error);throw error;}finally{savingProject=false;if(quiet){quietSave=null;over();}}
 }
 // A new song has no name of its own yet. Where saving cannot work, that comes first.
 const unnamed=()=>projectKey===null&&sessionName==='Untitled'&&!!library.db&&!storageState.blocked;
@@ -187,7 +192,7 @@ function checkDirty(){
 // A download the user just asked for is not a save. Asking again would nag, but
 // only a recovery copy of this very state makes it safe not to.
 // Nor does it ask about a song from a link that nobody has changed. What plays and which pattern is open is no change.
-const needsPrompt=()=>checkDirty()&&!(requested&&stored)&&!(givenState!==null&&!typing()&&givenState===workMark());
+const needsPrompt=()=>checkDirty()&&!keptAll()&&!(requested&&stored)&&!(givenState!==null&&!typing()&&givenState===workMark());
 const workMark=()=>{const {mode,pattern,...work}=JSON.parse(stateMark());return JSON.stringify(work);};
 function markClean(mark=stateMark()){savedState=mark;requestedState=givenState=null;checkDirty();}
 // For a song that came from nowhere it could be opened from again.
@@ -292,12 +297,30 @@ async function autosave(force=false,again=false){
  }catch(e){storageFailure('Autosave',e);}
 }
 function checkpoint(){
- if(!testMode&&!projectBusy&&$('overlay').hidden)return autosave(true);
+ if(testMode||projectBusy||!$('overlay').hidden)return;
+ // On a phone the song may be saving itself at this moment. Then the browser drops what comes after it when the page goes. So
+ // there is a second copy, made at once, until the first one is written.
+ let copy='';
+ if(onPhone()&&!storageState.blocked&&needsPrompt())try{copy=JSON.stringify({updated:Date.now(),doc:projectDocument(),key:projectKey,id:work.id,from:work.from,state:'unsaved'});localStorage.setItem(leftKey,copy);}catch{copy='';}
+ const written=autosave(true);
+ if(copy)written.then(()=>{if(storedState===stateMark()&&localStorage.getItem(leftKey)===copy)localStorage.removeItem(leftKey);}).catch(()=>{});
+ return written;
 }
+const leftKey='clankbox.phone.left';let taken=null;
+// What the last visit left there becomes the recovery copy, unless something newer is stored already.
+export const takeLeft=()=>taken??=(async()=>{
+ await libraryReady;if(testMode||!library.db||storageState.blocked)return;
+ try{
+  const text=localStorage.getItem(leftKey);if(!text)return;
+  const left=JSON.parse(text),last=await library.read('sessions','last');
+  if(listable(left)&&!(last?.updated>=left.updated)){if(last&&recoveryId(last)===left.id)left.key??=last.key??null;await writeCheckpoint(left);ownsLast=null;}
+  localStorage.removeItem(leftKey);
+ }catch(error){console.warn('The copy from leaving the page could not be read',error);}
+})();
 // What somebody worked on last in this browser, for the first screen: the newest song that is saved here or was left
 // unsaved. Not an example that nobody changed, and not what somebody chose to throw away.
 async function findLastSong(){
- await libraryReady;if(!library.db)return null;
+ await takeLeft();if(!library.db)return null;
  const [songs,sessions]=await Promise.all(['projects','sessions'].map(store=>library.entries(store))),recent=sessions.find(([key])=>key==='last')?.[1];
  const found=songs.filter(([,r])=>listable(r)).map(([key,{doc,updated}])=>({doc,updated,key,recovery:null}));
  if(listable(recent)&&recent.state!=='discarded'){
@@ -347,6 +370,7 @@ export function showSong(documentData){
 // `opened` by someone, and not put back: then the Timeline decides between Pattern and Song.
 async function loadDocument(documentData,key=null,recovery=null,opened=false){
  requireProjectIdle();
+ while(quietSave){await quietSave;requireProjectIdle();}
  const dropped=[],repaired=[],doc=validateDocument(structuredClone(documentData),dropped,repaired),next=doc.project,info=fileInfo(doc),strange=unknownFields(doc);
  if(opened&&!recovery)next.mode=opensIn(next);
  projectBusy=true;
@@ -483,8 +507,10 @@ async function openFile(file){
 // Resolve the destination first. No transport, IDs, history or recovery state
 // change while the chooser is open. A failed save must never run the switch.
 // `opened` runs once the song is there.
-function openRequested(target,key=null,recovery=null,sounds=[],opened=()=>{}){
+function openRequested(target,key=null,recovery=null,sounds=[],opened=()=>{},kept=false){
  requireProjectIdle();applyTyping();
+ // A phone saves by itself, so it does that first. It only asks when that did not work.
+ if(onPhone()&&!kept&&needsPrompt())return saveFirst().then(()=>openRequested(target,key,recovery,sounds,opened,true));
  const fresh=typeof target==='function';
  if(!fresh)validateDocument(structuredClone(target),[],[]);
  const dialog=$('dialog');
@@ -554,7 +580,7 @@ const openOr=(row,record,open,...buttons)=>safe(async()=>{
 async function showProjects(openOnly=false){
  if(openOnly)requireProjectIdle();
  applyTyping();
- const box=modal(openOnly?'Open Project':'Projects');$('dialog').classList.add('files');
+ const phone=openOnly&&onPhone(),box=modal(phone?'My songs':openOnly?'Open Project':'Projects');$('dialog').classList.add('files');
  $('dialog').addEventListener('close',()=>$('dialog').classList.remove('files'),{once:true});
  const actions=el('div','menuActions');
  if(!openOnly){
@@ -568,6 +594,8 @@ async function showProjects(openOnly=false){
    btn('Save to file','Save the song as a file',()=>saveToFile(value()),'','download'));
  }
  actions.append(btn('Open file','Open a song file · .clankbox, .json or a MIDI file',safe(()=>{requireProjectIdle();$('loadProjectFile').value='';$('loadProjectFile').click();}),openOnly?'primary':'','folder'));
+ // A phone has no mouse to drop a file with, and there the songs come first.
+ if(phone){const list=el('div');box.append(list);$('dialogFoot').append(actions);try{await listProjects(box,list,openOnly);}finally{if(list.isConnected)box.append(exampleRows());}return;}
  if(!openOnly&&soundsNeedCheck())actions.append(btn('Check sounds','Review missing sounds and sounds linked by name',checkSounds));
  box.append(actions,...(linksWork()?[]:[el('p','infoLine',NO_LINKS)]),el('p','infoLine','You can also drop a song file or a MIDI file on this window. Save to file can put your own sounds into the file.'),
   el('div','caps sheetLabel','Saved in this browser'));
@@ -586,21 +614,22 @@ async function listProjects(box,list,openOnly){
  if(!list.isConnected)return;
  if(!songs.length)list.append(el('p','infoLine',onPhone()?'Nothing saved here yet.':'No saved projects yet. Press Ctrl+S to save this session.'));
  for(const [key,r] of songs.sort(newest)){
-  const remove=openOnly?[]:[btn('Delete','Delete this saved copy',()=>confirmAction('Delete saved project','Remove “'+called(r)+'” from this browser? Your samples are kept.',safe(async()=>{
+  const remove=openOnly&&!onPhone()?[]:[btn('Delete','Delete this saved copy',()=>confirmAction(onPhone()?'Delete this song':'Delete saved project',onPhone()?'“'+called(r)+'” is gone from this phone afterwards.':'Remove “'+called(r)+'” from this browser? Your samples are kept.',safe(async()=>{
     await library.write(['projects'],s=>s('projects').delete(key));
     // Nothing holds this song any more, not even a download asked for earlier.
     if(projectKey===key){projectKey=null;savedState='';requestedState=null;syncDirty();checkDirty();await autosave(true);}
-    toast('Saved copy deleted');
+    toast(onPhone()?'Deleted.':'Saved copy deleted');
    })))];
   if(!listable(r)){list.append(damagedRow(r,called(r),...remove));continue;}
   const row=el('div','fileRow'),details=el('div','grow');
   const size=r.size??new Blob([JSON.stringify(r.doc)]).size;
   details.title=r.doc.name;
-  details.append(el('strong','',r.doc.name),el('small','',new Date(r.updated).toLocaleString()+' · '+sizeLabel(size)+' JSON · '+r.doc.project.tempo+' BPM'));
+  details.append(el('strong','',r.doc.name),el('small','',new Date(r.updated).toLocaleString()+(onPhone()?'':' · '+sizeLabel(size)+' JSON')+' · '+r.doc.project.tempo+' BPM'));
   row.append(details,btn('Open','Open '+r.doc.name,openOr(row,r,()=>openRequested(r.doc,key),...remove)),...remove);
   list.append(row);
  }
- if(listable(recent)){
+ // On a phone every song saves itself. So this is only for work that is saved nowhere else.
+ if(listable(recent)&&!(onPhone()&&recent.state==='saved')){
   const row=el('div','recoverRow'),details=el('div','grow');details.append(el('small','',recoveryNote(recent)));
   row.append(details,btn('Recover last session',recoveryNote(recent),safe(()=>openRecovery(recent))));list.append(row);
  }
@@ -651,7 +680,7 @@ function installProjects(){
   if($('dialog').open&&!$('dialog').classList.contains('files'))throw new Error('Close the editor before dropping files.');
   await openFile(song);
  }),true);
- libraryReady.then(safe(async()=>{
+ takeLeft().then(safe(async()=>{
   if(!library.db)return;
   const recent=await library.read('sessions','last').catch(e=>storageFailure('Recovery read',e));
   if(!recent)return;

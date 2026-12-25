@@ -88,7 +88,7 @@ export async function midiExportChecks({test,assert,until,nap,log,loadDocument})
     await load(toDocument(midiProject(plan),name,[]));assert(Project.tempo===tempo&&Project.numerator===numerator&&Project.denominator===denominator,name+': '+Project.tempo+' '+Project.numerator);
     const once=name==='Awkward';assert(once===plan.said.some(s=>/lay on top/.test(s)),name+' says '+plan.said);
     const a=events(first,once),b=events(await read(songMidi(name)),once),i=a.findIndex((x,k)=>x!==b[k]);
-    assert(a.length>50&&a.length===b.length&&i<0,name+': '+a.length+' and '+b.length+' notes, first '+a[i]+' and '+b[i]);
+    assert(a.length>=(name==='First beat'?10:50)&&a.length===b.length&&i<0,name+': '+a.length+' and '+b.length+' notes, first '+a[i]+' and '+b[i]);
    }
   }finally{await back();}
  });

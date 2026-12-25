@@ -22,6 +22,7 @@ No account. Works offline. Nothing locked.
 - **Effects:** EQ, compressor, limiter, reverb, delay, chorus, distortion and more.
 - **Recording** from your microphone, and WAV export.
 - **A song in a link.** Send it to a friend, and one tap opens it.
+- **On your phone.** Hold it sideways for three simple pages: Drums, Melody and Song. Start an idea there and finish it on a computer.
 - **MIDI files** in and out.
 - **Eight looks**, from bright and loud to Studio, the calm one.
 - **Your own plugin in five minutes.** `npm run new` makes an instrument, a drum or an effect that already works, and you change it from there.
@@ -31,13 +32,14 @@ No account. Works offline. Nothing locked.
 
 ![The Timeline](images/timeline.png)
 ![The Mixer](images/mixer.png)
+![The Drums page on a phone, held sideways](images/phone.png)
 
 </details>
 
 ## Good to know
 
 - It's new, and it has bugs. [Tell me about them](../../issues/new/choose).
-- Links to songs open and play on a phone. Making beats on a phone is an early version. A simpler one is coming.
+- It works on a phone too, with three simple pages. We've tried it on one Android phone, but not on a real iPhone yet.
 - The app works without the internet. Short song links need it, both to make and to open one.
 - Use Chrome, Edge or Firefox. Opening a link, the phone screens and saving were tested in WebKit, the engine inside Safari, but not on a real iPhone or Mac. Nobody has heard it there yet.
 - It can't load VST plugins.

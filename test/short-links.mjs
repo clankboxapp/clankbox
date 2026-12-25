@@ -83,7 +83,7 @@ for(const name of arg('browser','chrome').split(',')){
     const b=await visit(studio,{phone:true,share});await b.p.tap('#start');await b.p.waitForFunction(()=>document.getElementById('overlay').hidden);
     const button=b.p.locator('#playerMore button',{hasText:/^Share$/});await button.tap();await ready(b.p,'Share');assert.equal(await text(b.p,'dialogTitle'),'Share this song');await shot(b.p,'share');await foot(b.p,'Share').tap();
     if(share==='late'){await b.p.waitForFunction(()=>/Tap Share again/.test(document.getElementById('content').textContent));await foot(b.p,'Share').tap();}
-    await b.p.waitForFunction(()=>shared.length);const [d]=await b.p.evaluate(()=>shared);assert.equal(d.title,'Night Stocker');assert.match(d.url,/\/s\/\w{8}#[\w-]{22}$/);assert.equal(b.asked.length,1);assert.deepEqual(b.errors,[]);await b.context.close();
+    await b.p.waitForFunction(()=>shared.length);const [d]=await b.p.evaluate(()=>shared);assert.equal(d.title,'First beat');assert.match(d.url,/\/s\/\w{8}#[\w-]{22}$/);assert.equal(b.asked.length,1);assert.deepEqual(b.errors,[]);await b.context.close();
    }
    // The downloaded file asks clankbox.app itself, from an address that is none.
    {const b=await browser.newContext(),p=await b.newPage(),seen=[];await b.route('https://clankbox.app/**',async r=>{const q=r.request();seen.push(q.method()+' '+q.url());const answer=await worker.fetch(new Request(q.url(),{method:q.method(),...(q.method()==='POST'?{body:q.postDataBuffer()}:{})}),env);await r.fulfill({status:answer.status,headers:Object.fromEntries(answer.headers),body:Buffer.from(await answer.arrayBuffer())});});
