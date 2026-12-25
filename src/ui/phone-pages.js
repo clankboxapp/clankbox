@@ -14,18 +14,27 @@ import {partOf,surprise} from '../core/surprise.js';
 import {noteName} from '../storage/library.js';
 import {engine} from '../engine/audio-engine.js';
 import {$,btn,canvas2d,el,paths,pct,tint,toast,toggle} from './dom.js';
-import {commitEdit} from './history.js';
+import {commitEdit,travelHistory} from './history.js';
 import {activeColumn,activePattern,displayed,setDisplayed} from './dock.js';
 import {paintTransport,setTempo} from './transport.js';
 import {syncDirty} from './projects.js';
-import {nowSong,phoneMenu,redraw,turnWords,turnedPage} from './phone.js';
+import {newBeat,nothingYet,nowSong,phoneMenu,redraw,turnWords,turnedPage} from './phone.js';
+import {drawTap,installTap,leaveTap,tapSheet} from './tap-in.js';
 
 // Two fingers that land within BOTH ms belong together and set nothing. Later ones are two thumbs that take turns.
 // A finger that stays for HOLD ms opens more. One that moves SLIP pixels is a swipe.
-const HOLD=380,BOTH=70,LATE=30,PATIENCE=150,SLIP=9,LOUD=.85,NOTE=.82,ROWS=8,ROW=34,PADS=8,LEVELS=['Once','Twice','3 times','4 times'],LONG=[1,2,4,8,16];
-let page='drums',bar=0,voice=null,chosen=-1,rows=[],lanes=[],blocks=[],press=null,sheet='',scale=null,chords=new Map(),kinds=new Map(),lit=-1;
+export const LOUD=.85;
+const HOLD=380,BOTH=70,LATE=30,PATIENCE=150,SLIP=9,NOTE=.82,ROWS=8,ROW=34,PADS=8,LEVELS=['Once','Twice','3 times','4 times'],LONG=[1,2,4,8,16];
+// The part and bar on Drums and Melody, while Song or the player shows what plays. And a bar that shall come next.
+let work=null,next=null;
+let page='drums',bar=0,voice=null,chosen=-1,rows=[],lanes=[],blocks=[],press=null,sheet='',scale=null,chords=new Map(),kinds=new Map(),padsSeen=new Map(),lit=-1;
 export const songPage=()=>page==='song';
-export const pressing=()=>press!==null;
+// `first` is a finger that rests while a second one is down, `both` are fingers that belong together, and `kept` one that has opened a window and is still there.
+let first=null,both=null,kept=null,acted=-Infinity;
+const TWICE=500;let lastAct='';
+export const pressing=()=>press!==null||first!==null;
+export const barOnScreen=()=>bar;
+export function showBar(i){if(bar!==i){bar=i;redraw();}}
 const pattern=()=>patternById(displayed)??Project.patterns[0];
 // One view holds a bar. A long one is cut into equal views and short ones share a view, so that a box always has room for a thumb.
 const LEAST=8,MOST=20;
@@ -56,9 +65,11 @@ function percussive(c){
  }
  kinds.set(c.id,drum);return drum;
 }
-const drumRows=()=>Project.channels.filter(c=>instrumentFor(c)&&percussive(c)).flatMap(c=>{
+export const drumRows=()=>Project.channels.filter(c=>instrumentFor(c)&&percussive(c)).flatMap(c=>{
  if(instrumentFor(c).id!=='drumPads')return [{id:String(c.id),c,key:null,name:c.name}];
- const used=new Set(Project.patterns.flatMap(p=>p.notes[c.id].map(n=>n.key))),pads=c.kit.pads.filter(pad=>pad.layers.length),shown=pads.filter(pad=>used.has(pad.key));
+ // A pad that has played once keeps its row, also when somebody takes out its last hit.
+ const used=padsSeen.get(c.id)??new Set();padsSeen.set(c.id,used);for(const p of Project.patterns)for(const n of p.notes[c.id])used.add(n.key);
+ const pads=c.kit.pads.filter(pad=>pad.layers.length),shown=pads.filter(pad=>used.has(pad.key));
  return (shown.length?shown:pads.slice(0,PADS)).map(pad=>({id:c.id+'/'+pad.key,c,key:pad.key,name:pad.name||'Pad '+(pad.key-47)}));
 });
 const voices=()=>Project.channels.filter(c=>instrumentFor(c)&&!percussive(c));
@@ -67,8 +78,24 @@ const letter=i=>(i>25?String.fromCharCode(64+Math.floor(i/26)):'')+String.fromCh
 export const partName=p=>/^(Pattern \d+|Part [A-Z]+)( copy)*$/.test(p.name)?'Part '+letter(Project.patterns.indexOf(p)):p.name;
 
 /* Changing the song */
-const edit=change=>engine.change(()=>{engine.invalidateScore();change();});
-function done(label){commitEdit(label);redraw();}
+export const edit=change=>engine.change(()=>{engine.invalidateScore();change();});
+function done(label){
+ commitEdit(label);redraw();
+ // What was changed in a bar that does not play is heard next. See toBar.
+ if(page!=='song'&&sheet!=='mix'&&!sheet.startsWith('sound')&&engine.playing&&bars(pattern())>1&&Math.floor(activeColumn/viewSize())!==bar)next=bar;
+}
+// Shortly before the bar line the clock goes to the same moment before the changed bar. So nothing is cut and no beat is missing.
+const SOON=.4;
+// For that moment the clock stands at the end of another bar. The light does not follow it there.
+let hop=null,shone=-1;
+function toBar(){
+ if(next===null)return;
+ const p=pattern(),n=viewSize();if(!engine.playing||Project.mode!=='pat'||Project.pattern!==displayed||next>=bars(p)){next=null;return;}
+ const at=engine.at(engine.ctx.currentTime)%p.length,here=Math.floor(at/n),rest=Math.min((here+1)*n,p.length)-at;
+ if(here===next){next=null;return;}
+ if((here+1)%bars(p)===next||rest>SOON||rest<.05)return;
+ const to=next;next=null;hop={step:(to*n-1+p.length)%p.length,until:performance.now()+400};engine.change(()=>{},false,true,at=>{const left=Math.min((here+1)*n,p.length)-at%p.length;return left>0&&left<1?(to*n-left+p.length)%p.length:at%p.length;});
+}
 const hear=(c,key=limits.STEP_KEY,velocity=LOUD)=>{if(!engine.playing&&engine.ctx)engine.hit(c,velocity,key-limits.STEP_KEY);};
 // The part repeats on Drums and Melody, the song plays on Song. The beat goes on without a gap.
 let wasLoop=null;
@@ -89,8 +116,12 @@ export function playWhat(song=page==='song'){
  });
  syncDirty();paintTransport();
 }
+export function keepWork(){work={part:displayed,bar};}
+export function backToWork(){if(work&&patternById(work.part)){if(displayed!==work.part)setDisplayed(work.part);bar=Math.min(work.bar,bars(pattern())-1);}}
 export function openPart(id){
+ next=null;
  if(displayed!==id){setDisplayed(id);bar=0;findNotes();}
+ keepWork();
  if(Project.mode==='pat')engine.change(()=>{Project.pattern=id;},false,true,at=>engine.playing?at%patternById(id).length:0);
  syncDirty();redraw();
 }
@@ -102,13 +133,13 @@ function fullBars(p){
 // A sound that begins later shows where it begins, not an empty bar.
 function findNotes(){if(page==='song')return;const full=fullBars(pattern());if(full.size&&!full.has(bar))bar=Math.min(...full);}
 export function go(to){
- closeSheet();page=to;chosen=-1;bar=Math.min(bar,bars(pattern())-1);findNotes();
+ closeSheet();const was=page;next=null;if(was!=='song'&&to==='song')keepWork();page=to;chosen=-1;if(was==='song'&&to!=='song')backToWork();bar=Math.min(bar,bars(pattern())-1);findNotes();
  for(const b of document.querySelectorAll('.ideaTab'))b.setAttribute('aria-pressed',String(b.dataset.page===page));
  for(const key of ['drums','melody','song'])$('idea-'+key).hidden=key!==page;
  playWhat();redraw();told(to);
 }
 export function newSong(){
- closeSheet();kinds=new Map();chords=new Map();rows=[];lanes=[];blocks=[];bar=0;voice=null;chosen=-1;wasLoop=null;scale=guessScale(Project);
+ closeSheet();kinds=new Map();padsSeen=new Map();chords=new Map();rows=[];lanes=[];blocks=[];bar=0;voice=null;chosen=-1;wasLoop=null;work=null;next=null;scale=guessScale(Project);
  // The same song may open again. Its rows are new all the same.
  for(const id of ['idea-drums','idea-melody','ideaLine'])$(id).dataset.key='';
 }
@@ -117,12 +148,12 @@ export function newSong(){
 const notesIn=(p,row,i)=>p.notes[row.c.id].filter(n=>n.start>=i&&n.start<i+1&&(row.key===null||n.key===row.key));
 const stepOf=(p,row,i)=>row.key===null?p.tracks[row.c.id][i]:null;
 // How often a sound plays in a box, and how loud it is there.
-function inBox(p,row,i){
+export function inBox(p,row,i){
  const step=stepOf(p,row,i),notes=notesIn(p,row,i),times=notes.length+(step?.on?1:0);
  return {times,velocity:times?Math.max(step?.on?step.velocity:0,...notes.map(n=>n.velocity)):0};
 }
 const usualKey=c=>{const notes=Project.patterns.flatMap(p=>p.notes[c.id]);return notes.length?notes[0].key:limits.STEP_KEY;};
-function setBox(p,row,i,on,velocity=LOUD){
+export function setBox(p,row,i,on,velocity=LOUD){
  const {c}=row,step=stepOf(p,row,i);
  if(!on){if(step)step.on=false;const gone=new Set(notesIn(p,row,i));if(gone.size)p.notes[c.id]=p.notes[c.id].filter(n=>!gone.has(n));return;}
  if(inBox(p,row,i).times)return;
@@ -251,11 +282,19 @@ function spot(e,lane=press?.lane){
  const p=pattern(),x=clamp(along(lane,e),0,.99999)*viewSize()+bar*viewSize();return {p,x:Math.min(x,p.length-.00001),i:Math.min(Math.floor(x),p.length-1)};
 }
 function down(e){
- if(press){if(press.way||e.timeStamp-press.since<BOTH){letGo(true);return;}up({pointerId:press.id});}
- const lane=e.target.closest?.('.padLane,.toneLane');if(!lane||e.button!==0)return;
+ if(e.button!==0)return;
+ // The first finger of all: whatever is left of older ones is over.
+ if(e.isPrimary)first=both=kept=null;
+ // A second finger. What a swipe or a long hold of the first one has set is taken back. If the first one only rests, it
+ // may be a thumb that takes turns with this one, or the start of a spread. That shows when one of them moves or leaves.
+ if(both){both.add(e.pointerId);return;}
+ if(press?.way||kept?.id!==undefined&&kept.id!==e.pointerId){both=new Set([(press??kept).id,e.pointerId]);takeBack();return;}
+ const other=press;if(other){clearTimeout(other.timer);if(first||e.timeStamp-other.since<BOTH){both=new Set([other.id,e.pointerId,...(first?[first.id]:[])]);letGo();first?.lane.classList.remove('held');first=null;return;}first=other;press=null;}
+ if(performance.now()-acted<TWICE)return;
+ const lane=e.target.closest?.('.padLane,.toneLane');if(!lane){if(first)press={id:e.pointerId,since:e.timeStamp,x:e.clientX,y:e.clientY,lane:e.currentTarget,way:'',empty:true};return;}
  closeSheet();
  press={id:e.pointerId,since:e.timeStamp,x:e.clientX,y:e.clientY,lane,way:'',drum:lane.dataset.row!==undefined};
- const {i,x}=spot(e);Object.assign(press,{from:i,at:i,exact:x});rests(press);
+ const {i,x}=spot(e);Object.assign(press,{from:i,at:i,exact:x});if(!first)rests(press);
  lane.classList.add('held');
 }
 // A phone that was busy hears of a finger that has left only after this clock. So one more frame goes by, and longer
@@ -269,27 +308,40 @@ function letGo(back=false){
  const was=press;clearTimeout(was.timer);was.lane.classList.remove('held');press=null;
  if(back&&was.changed)done(was.drum?'Fill boxes':'Change note');return was;
 }
+// Everything back to how it was before this finger came.
+function takeBack(){
+ const {before,c}=press??kept,p=pattern();letGo();if(kept){closeSheet();kept=null;if(before)travelHistory(false);redraw();return;}
+ if(before)edit(()=>{p.tracks[c.id]=before.steps;p.notes[c.id]=before.notes;});redraw();
+}
+const copyRow=(p,c)=>structuredClone({steps:p.tracks[c.id],notes:p.notes[c.id]});
 function stays(){
+ const {id,x,y}=press;kept={id,x,y,before:false};
  const {drum,lane,from,exact}=letGo(),p=pattern();navigator.vibrate?.(12);
  if(drum){
   const row=rows[Number(lane.dataset.row)];
-  if(!inBox(p,row,from).times){edit(()=>setBox(p,row,from,true));hear(row.c,row.key??limits.STEP_KEY);done('Add hit');}
+  if(!inBox(p,row,from).times){edit(()=>setBox(p,row,from,true));hear(row.c,row.key??limits.STEP_KEY);done('Add hit');kept.before=true;}
   openSheet('hit:'+lane.dataset.row+':'+from);
  }else{
   const c=voiceOf(),line=lanes[Number(lane.dataset.lane)];let t=toneAt(p,c,line.key,exact);
-  if(!t){edit(()=>putNote(p,c,line,from));hear(c,line.key,NOTE);done('Add note');t=toneAt(p,c,line.key,from);}
+  if(!t){edit(()=>putNote(p,c,line,from));hear(c,line.key,NOTE);done('Add note');kept.before=true;t=toneAt(p,c,line.key,from);}
   if(t)openSheet('note:'+line.key+':'+t.start);
  }
 }
 function slide(e){
- if(!press||e.pointerId!==press.id)return;
+ if(kept?.id===e.pointerId&&kept.other!==undefined&&Math.hypot(e.clientX-kept.x,e.clientY-kept.y)>SLIP){both=new Set([kept.id,kept.other]);takeBack();return;}
+ if(first&&(e.pointerId===first.id||e.pointerId===press?.id)){
+  // Two fingers that are down and move are no taps.
+  const q=e.pointerId===first.id?first:press;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)<SLIP)return;
+  both=new Set([first.id,press?.id]);first.lane.classList.remove('held');first=null;letGo();return;
+ }
+ if(!press||e.pointerId!==press.id||press.empty)return;
  const [x,y]=moved(e);
  if(!press.way){
   if(Math.hypot(x,y)<SLIP)return;
   // Up and down belongs to the list.
   if(Math.abs(y)>=Math.abs(x)){letGo();return;}
   press.way='x';clearTimeout(press.timer);press.at=null;
-  const p=pattern();
+  const p=pattern();press.c=press.drum?rows[Number(press.lane.dataset.row)].c:voiceOf();press.before=copyRow(p,press.c);
   if(press.drum){press.row=rows[Number(press.lane.dataset.row)];press.on=!inBox(p,press.row,press.from).times;}
   else{
    const c=voiceOf(),line=lanes[Number(press.lane.dataset.lane)],t=toneAt(p,c,line.key,press.exact);press.c=c;
@@ -305,8 +357,12 @@ function slide(e){
  press.at=i;press.changed=true;redraw();
 }
 function up(e){
+ if(kept?.id===e.pointerId)kept=null;
+ if(both){both.delete(e.pointerId);if(!both.size)both=null;return;}
+ // The thumb that came first has left, or the other one. What stays down goes on alone, without the window of a hold.
+ if(first?.id===e.pointerId){const mine=first,other=press;first=null;press=mine;up(e);press=other;return;}
  if(!press||e.pointerId!==press.id)return;
- const {way,drum,lane,from,exact,changed}=letGo();
+ const {way,drum,lane,from,exact,changed,empty}=letGo();press=first;first=null;if(empty)return;
  if(way){if(changed){done(drum?'Fill boxes':'Change note');told(drum?'box':'note');}return;}
  const p=pattern();
  if(drum){
@@ -321,7 +377,12 @@ function up(e){
 function installFingers(box){
  box.addEventListener('pointerdown',down);box.addEventListener('pointermove',slide);box.addEventListener('pointerup',up);
  // The browser takes the finger to scroll. What a swipe has done by then stays.
- box.addEventListener('pointercancel',e=>{if(press?.id===e.pointerId)letGo(true);});
+ box.addEventListener('pointercancel',e=>{
+  if(kept?.id===e.pointerId)kept=null;
+  if(both){both.delete(e.pointerId);if(!both.size)both=null;return;}
+  if(first){const id=first.id===e.pointerId?press?.id:first.id;first.lane.classList.remove('held');first=null;letGo();both=new Set([id]);return;}
+  if(press?.id===e.pointerId)letGo(true);
+ });
  box.addEventListener('touchmove',e=>{if(press?.way&&e.cancelable)e.preventDefault();},{passive:false});
  box.addEventListener('contextmenu',e=>e.preventDefault());
 }
@@ -420,8 +481,10 @@ function drawSong(){
  line.scrollLeft=at;
  if(chosen<0){acts.replaceChildren(el('span','',blocks.length?'Tap a part to repeat, move or change it.':'Your song is empty. Add the first part.'));return;}
  const b=blocks[chosen],k=chosen,elsewhere=b.list.some(c=>Project.playlist.clips.some(q=>q!==c&&q.type==='pattern'&&q.patternId===c.patternId));
- acts.replaceChildren(...(b.list.length?[btn('Change its beat','Open this part',()=>changePart(k,false),'primary'),...(elsewhere?[btn('Change only this one','Make a copy that only plays here',()=>changePart(k,true))]:[])]:[]),
-  btn('Again','Play it twice',()=>{again(k);redraw();}),...(k?[btn('← Earlier','Move it to the left',()=>{swap(k,-1);redraw();})]:[]),...(k<blocks.length-1?[btn('Later →','Move it to the right',()=>{swap(k,1);redraw();})]:[]),btn('Remove','Take it out of the song',()=>{remove(k);redraw();}));
+ // All of them always, each in its place. A second tap at once is meant for the first one, whatever has happened since.
+ const act=(label,help,can,run,type)=>{const node=btn(label,help,()=>{const now=performance.now();if(lastAct===label&&now-acted<TWICE)return;lastAct=label;acted=now;run();redraw();},type);node.disabled=!can;return node;},along=acts.scrollLeft;
+ acts.replaceChildren(act('Change its beat','Open this part',b.list.length>0,()=>changePart(k,false),'primary'),act('Change only this one','Make a copy that only plays here',elsewhere,()=>changePart(k,true)),act('Again','Play it twice',true,()=>again(k)),
+  act('← Earlier','Move it to the left',k>0,()=>swap(k,-1)),act('Later →','Move it to the right',k<blocks.length-1,()=>swap(k,1)),act('Remove','Take it out of the song',true,()=>remove(k)));acts.scrollLeft=along;
 }
 // Play starts with the part that is chosen.
 export const startAt=()=>page==='song'&&chosen>=0?blocks[chosen]?.from??0:null;
@@ -429,9 +492,10 @@ export const startAt=()=>page==='song'&&chosen>=0?blocks[chosen]?.from??0:null;
 /* The small windows. The button that opened one closes it again. */
 export function closeSheet(){
  if(!sheet)return;
+ if(sheet==='tap')leaveTap();
  sheet='';$('ideaSheet').hidden=true;$('ideaSheet').replaceChildren();$('ideaSheet').className='';$('ideaMenu').setAttribute('aria-expanded','false');later();
 }
-function choices(names,on,pick){
+export function choices(names,on,pick){
  const box=el('div','ideaPick');names.forEach((name,i)=>{const b=btn(name,name,()=>{pick(i);[...box.children].forEach((q,k)=>toggle(q,k===i));});toggle(b,i===on);box.append(b);});return box;
 }
 // A slider of our own: the browser's does not follow a finger on a turned page.
@@ -446,19 +510,24 @@ export function slider(label,get,set,end,max=1){
 }
 export function openSheet(what){
  if(sheet===what){closeSheet();return;}
+ // A message that asks nothing would only lie over the window.
+ if(!$('toast').querySelector('button'))$('toast').hidden=true;
  closeSheet();sheet=what;const box=$('ideaSheet'),[kind,a,b]=what.split(':');box.hidden=false;
  if(kind==='menu'){$('ideaMenu').setAttribute('aria-expanded','true');phoneMenu(box);}
  if(kind==='sound')soundSheet(box,byId(Number(a)));
  if(kind==='hit')hitSheet(box,rows[Number(a)],Number(b));
  if(kind==='mix')mixSheet(box);
+ if(kind==='tap')tapSheet(box);
  if(kind==='note')noteSheet(box,Number(a),Number(b));
  if(kind==='parts'){box.append(el('h2','','Which part?'));for(const p of Project.patterns)box.append(partButton(p,partName(p),()=>{closeSheet();openPart(p.id);}));}
- if(kind==='new')box.append(el('h2','','A new part'),el('p','','A song gets interesting when its parts differ.'),btn('Copy '+partName(pattern())+' and change it','Start with a copy',()=>{closeSheet();newPart(pattern());},'primary'),btn('Start empty','Start with nothing in it',()=>{closeSheet();newPart(null);}));
+ if(kind==='new')box.append(el('h2','','Something new'),btn('A new beat of my own','Start an empty beat with the same sounds',()=>{closeSheet();newBeat();},'primary'),...(nothingYet()?[]:[el('p','','This song stays in My songs.')]),btn('Copy '+partName(pattern())+' into this song','Start a new part with a copy',()=>{closeSheet();newPart(pattern());}),btn('An empty part in this song','Start a new part with nothing in it',()=>{closeSheet();newPart(null);}));
  if(kind==='add'){
   box.append(el('h2','','What comes next?'));for(const p of Project.patterns)box.append(partButton(p,partName(p)+(trackOfAny(p)?' again':''),()=>{closeSheet();addPart(p);}));
   box.append(btn('A new part','Start with a copy of the last one',()=>{const last=blocks.at(-1)?.list[0];closeSheet();newPart(patternById(last?.patternId)??pattern());redraw();showEnd();}));
  }
  if(kind==='which'){box.append(el('h2','','Which one?'));for(const id of new Set(blocks[Number(a)].list.map(c=>c.patternId)))box.append(partButton(patternById(id),partName(patternById(id)),()=>{closeSheet();if(b)onlyHere(Number(a),id);else{openPart(id);go('drums');}}));}
+ // Every window can be closed where one sees it. The large ones have their own Done.
+ const title=box.querySelector(':scope>h2');if(title){const head=el('div','ideaFoot ideaHead');title.replaceWith(head);head.append(title,btn('Done','Close',closeSheet));}
 }
 const trackOfAny=p=>Project.playlist.clips.some(c=>c.patternId===p.id);
 function partButton(p,label,action){const b=btn(label,label,action,'ideaPart on');tint(b,p.color);return b;}
@@ -574,7 +643,7 @@ function drawTop(p){
   tools.replaceChildren();
   if(page==='drums'){
    box.replaceChildren(...Project.patterns.map(q=>{const b=btn(partName(q),'Show '+partName(q),()=>{closeSheet();openPart(q.id);},'ideaPart'+(q.id===p.id?' on':''));tint(b,q.color);return b;}));
-   tools.append(Object.assign(btn('+','New part',()=>openSheet('new')),{id:'ideaNew'}),Object.assign(btn('Surprise me','Change two or three boxes',surpriseMe),{id:'ideaSurprise'}));
+   tools.append(Object.assign(btn('+','A new beat or a new part',()=>openSheet('new')),{id:'ideaNew'}),Object.assign(btn('Surprise me','Change two or three boxes',surpriseMe),{id:'ideaSurprise'}),Object.assign(btn('Tap it in','Tap a rhythm with your finger',()=>openSheet('tap')),{id:'ideaTap'}));
   }else if(page==='melody'){
    const part=btn(partName(p),'Choose another part',()=>openSheet('parts'),'ideaPart on');part.id='ideaParts';tint(part,p.color);
    const list=voices().map(q=>{const b=btn(q.name,'Show '+q.name,()=>{closeSheet();voice=q.id;findNotes();redraw();},'ideaPart'+(q.id===c?.id?' on':''));tint(b,q.color);return b;});
@@ -599,10 +668,15 @@ function drawHint(){
 }
 export function drawPages(fresh){
  const p=pattern();if(!p)return;
+ toBar();
  if(bar>=bars(p)){bar=bars(p)-1;fresh=true;}
- if(fresh){drawTop(p);drawHint();if(page==='drums')drawDrums(p);else if(page==='melody')drawMelody(p);else drawSong();}
- const n=viewSize(),here=activePattern===displayed&&activeColumn>=0&&engine.playing?activeColumn:-1,at=Math.floor(here/n)===bar?here%n:-1;
+ if(fresh){drawTop(p);drawHint();if(page==='drums')drawDrums(p);else if(page==='melody')drawMelody(p);else drawSong();
+  // A message stands low, above the buttons of Song, and never over the names of the parts.
+  document.documentElement.style.setProperty('--toast-low',(page==='song'?Math.max(6,$('phoneDesk').offsetHeight-place($('ideaActs'),$('phoneDesk')).y+6):6)+'px');}
+ const n=viewSize(),playing=activePattern===displayed&&activeColumn>=0&&engine.playing?activeColumn:-1,here=hop&&playing===hop.step&&performance.now()<hop.until?shone:playing,at=Math.floor(here/n)===bar?here%n:-1;
+ shone=here;
  if(page!=='song')[...$('ideaBars').children].forEach((b,i)=>b.classList.toggle('now',here>=0&&Math.floor(here/n)===i));
+ if(sheet==='tap')drawTap(fresh,at);
  if(page==='drums'&&at!==lit){for(const row of rows){row.cells[lit]?.classList.remove('now');row.cells[at]?.classList.add('now');}lit=at;}
  if(page==='melody'){const head=$('ideaHead');if(head){head.hidden=at<0;if(at>=0&&lanes[0]){const {lane}=lanes[0];head.style.transform='translateX('+(lane.offsetLeft+at/n*lane.offsetWidth).toFixed(1)+'px)';head.style.width=lane.offsetWidth/n+'px';}}}
  if(page==='song'){
@@ -624,7 +698,7 @@ const TOUR=[
 ];
 let tour=-1,timer=0,waits=false;
 export const touring=()=>tour>=0;
-export function startTour(){closeSheet();if(engine.playing)engine.halt();go('drums');bar=0;tour=0;redraw();requestAnimationFrame(()=>requestAnimationFrame(showTour));}
+export function startTour(){closeSheet();$('toast').hidden=true;if(engine.playing)engine.halt();go('drums');bar=0;tour=0;redraw();requestAnimationFrame(()=>requestAnimationFrame(showTour));}
 function stopTour(){tour=-1;clearTimeout(timer);for(const id of ['ideaHole','ideaTip'])$(id)?.remove();}
 function showTour(){
  for(const id of ['ideaHole','ideaTip'])$(id)?.remove();
@@ -656,8 +730,28 @@ export function refreshTour(){if(tour>=0&&!waits)showTour();}
 export function buildPages(side){
  const drums=el('div','phoneView'),melody=el('div','phoneView'),song=el('div'),bars_=el('div'),line=el('div'),acts=el('div');
  drums.id='idea-drums';melody.id='idea-melody';song.id='idea-song';bars_.id='ideaBars';bars_.setAttribute('role','group');bars_.setAttribute('aria-label','Bars');line.id='ideaLine';acts.id='ideaActs';
- drums.append(el('div'));melody.append(el('div'));installFingers(drums);installFingers(melody);song.append(line,acts);const hint=el('p');hint.id='ideaHint';hint.setAttribute('role','status');side.append(bars_,drums,melody,song,hint);
+ drums.append(el('div'));melody.append(el('div'));installFingers(drums);installFingers(melody);song.append(line,acts);const hint=el('p');hint.id='ideaHint';hint.setAttribute('role','status');side.append(bars_,drums,melody,song,hint);installTap();
  new ResizeObserver(()=>{redraw();refreshTour();}).observe(side);
 }
-// A tap beside a small window closes it.
-export function closeBeside(e){if(sheet&&!e.target.closest('#ideaSheet,#ideaMenu,#ideaNew,#ideaAdd,#ideaSound,#ideaParts,.padName,.padLane,.toneLane,#phonePlay'))closeSheet();}
+// While Show me how is on, only the place it points at works, and its own buttons. A tap anywhere else lights that place up.
+function blocked(e){
+ if(tour<0||e.target.closest('#ideaTip,#ideaSheet'))return false;
+ const list=[TOUR[tour],...($('ideaTip')?[]:[TOUR[tour-1]])].filter(Boolean);
+ return !list.some(([what,query])=>$('phoneDesk').querySelector(query)?.contains(e.target));
+}
+function lightUp(){const hole=$('ideaHole');if(!hole)return;hole.classList.remove('blink');void hole.offsetWidth;hole.classList.add('blink');}
+export const editPlace=()=>/^(menu|mix|kit)/.test(sheet)?'menu':page,showsNow=()=>page;
+// A tap beside a small window closes it and does nothing else. Only the column on the left works all the time.
+let beside=false;
+export function closeBeside(e){
+ beside=false;if(blocked(e)){beside=true;e.stopPropagation();e.preventDefault();if(sheet)closeSheet();else lightUp();return;}
+ if(!sheet)return;
+ // On the window itself the second finger may well mean the window. If the first one moves as well, it was a spread. See slide.
+ if(kept&&kept.id!==e.pointerId&&e.target.closest('#ideaSheet'))kept.other=e.pointerId;
+ if(e.target.closest('#ideaSheet,#ideaRail,#ideaTip'))return;
+ beside=true;e.stopPropagation();e.preventDefault();
+ // The finger that opened it is still there: then this is the second one of two that belong together.
+ if(kept&&kept.id!==e.pointerId){both=new Set([kept.id,e.pointerId]);takeBack();}else closeSheet();
+}
+// The click that belongs to that tap.
+export function clickBeside(e){if(beside&&e.detail||blocked(e)){beside=false;e.stopImmediatePropagation();e.preventDefault();}}

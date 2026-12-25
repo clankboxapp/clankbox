@@ -83,14 +83,14 @@ async function showCopyLink(){
  const doc=projectDocument(),own=doc.samples.filter(s=>!starter.has(s.id)).length,share=onPhone()&&!!navigator.share,short=shortLinksWork(),back=sendsBack(),SEND=back?'Send it back':'Share',box=modal(back?'Send it back':share?'Share this song':'Copy link'),size=el('p','infoLine','Packing the song…'),closed=new AbortController();
  $('dialog').addEventListener('close',()=>closed.abort(),{once:true});
  size.setAttribute('aria-live','polite');
- box.append(el('p','',short?'The song is stored locked on clankbox.app. Only people with the link can open it.':'The link holds the whole song with all its names. Anyone who has the link can open it.'));
+ const about=el('p'),tell=stored=>{about.textContent=stored?'The song is stored locked on clankbox.app. Only people with the link can open it.':'The link holds the whole song with all its names. Anyone who has the link can open it.';};tell(short);box.append(about);
  if(own)box.append(el('p','warning',(own===1?'One sound of this song is your own. It':own+' sounds of this song are your own. They')+' will be missing, because a link has no audio.'));
  box.append(size);
  // The long link holds the song itself and always works. The short one is asked for after the press, never before.
  let long='',got=null;const warn=()=>long.length>limits.LINK_NOTE?' Some chats cut messages above '+limits.LINK_NOTE.toLocaleString('en')+' characters, and then the link does not open.':'';
  const link=()=>got??=(short?shorten(long,closed.signal):Promise.resolve(long)).then(address=>({address,said:''}),error=>({address:long,said:' '+error.message+warn()})).then(l=>{
   // The next press asks again, unless there is a short one.
-  if(l.said)got=null;if(closed.signal.aborted)throw new DOMException('','AbortError');return l;
+  if(l.said)got=null;tell(short&&!l.said);if(closed.signal.aborted)throw new DOMException('','AbortError');return l;
  });
  const busy=on=>{for(const b of buttons)b.disabled=on;if(on)size.textContent=short?'Storing the song…':'';};
  const copy=btn('Copy link','Copy the link to this song',safe(async()=>{

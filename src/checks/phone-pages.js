@@ -10,12 +10,13 @@ import {library} from '../storage/library.js';
 import {engine} from '../engine/audio-engine.js';
 import {renderAudio} from '../engine/export.js';
 import {$} from '../ui/dom.js';
-import {drawPhone,firstBeat,setPhone} from '../ui/phone.js';
+import {drawPhone,firstBeat,keptAll,saveFirst,setPhone} from '../ui/phone.js';
 import {go,openSheet,closeSheet} from '../ui/phone-pages.js';
 import {projectDocument,showProjects} from '../ui/projects.js';
+import {travelHistory} from '../ui/history.js';
 import {bigSong} from './big-song.js';
 import {audit} from './audit.js';
-import {firstVisitor} from './shipped-page.js';
+import {firstVisitor,ownSongs} from './shipped-page.js';
 
 const nightStocker=JSON.parse(nightText),lockedSong=JSON.parse(lockedText);
 // The shipped page as a phone sees it: a frame of that size that says it is touched with fingers.
@@ -24,12 +25,12 @@ async function phonePage(until,use){
  const says=document.createElement('script');says.textContent="{const real=matchMedia.bind(window);window.matchMedia=q=>q==='(pointer:coarse)'?{matches:true,addEventListener(){}}:real(q);for(const [k,of] of [['width','innerWidth'],['height','innerHeight']])Object.defineProperty(screen,k,{configurable:true,get:()=>window[of]});}";
  const at=id=>frame.contentDocument.getElementById(id),drawn=async()=>{for(let i=0;i<4;i++)await new Promise(ok=>frame.contentWindow.requestAnimationFrame(ok));};
  const size=async(w,h)=>{frame.style.width=w+'px';frame.style.height=h+'px';await drawn();};
- frame.style.cssText='position:fixed;left:0;top:0;z-index:99;border:0;width:390px;height:844px;visibility:visible';const back=await firstVisitor();
+ frame.style.cssText='position:fixed;left:0;top:0;z-index:99;border:0;width:390px;height:844px;visibility:visible';const back=await firstVisitor(),tidy=await ownSongs();
  try{
   frame.srcdoc=(await (await fetch('index.html')).text()).replace('<head>',()=>'<head>'+says.outerHTML);document.body.append(frame);
   await until(()=>at('phonePlayer')&&at('projectName').textContent==='First beat'&&frame.contentWindow.getComputedStyle(at('phone')).visibility==='visible','the phone screen in a frame',20000);await frame.contentDocument.fonts.ready;
   await use({at,size,drawn,doc:()=>frame.contentDocument,view:()=>frame.contentWindow});
- }finally{frame.remove();await back();useTheme(themeNames[0]);if(kept===null)localStorage.removeItem(key);else localStorage.setItem(key,kept);}
+ }finally{frame.remove();await back();await tidy();useTheme(themeNames[0]);if(kept===null)localStorage.removeItem(key);else localStorage.setItem(key,kept);}
 }
 // A small speaker plays hardly anything below 450 Hz. Two filters in a row, and then the loudest 50 ms in dB.
 function onPhone(x,rate){
@@ -149,6 +150,55 @@ export async function phonePageChecks({test,assert,until,loadDocument}){
    const old=new Set(before.map(([k])=>k));for(const [k] of await library.entries('projects'))if(!old.has(k))await library.write(['projects'],s=>s('projects').delete(k));await loadDocument(toDocument(createProject(true),'Afterwards',[]));
   }
  });
+ await test('Clankbox 1.2.1 · live · Tap it in writes only the row and the bars that were tapped in, and one Undo takes it back',async()=>{
+  const p=createProject(true),snare=makeChannel('snare'),keys=makeChannel('closed'),kit=makeChannel('drumPads'),q=p.patterns[0];p.channels=[snare,keys,kit];q.length=32;q.tracks={};q.notes={};
+  for(const c of p.channels){q.tracks[c.id]=Array.from({length:32},()=>({on:false,velocity:.4,pitch:0,chance:1}));q.notes[c.id]=[];}
+  for(const i of [0,3,20])q.tracks[snare.id][i].on=true;q.notes[keys.id]=[pianoNote(55,2,1,.6),pianoNote(55,18,1,.6)];const [one,two]=kit.kit.pads.filter(pad=>pad.layers.length);assert(one&&two,'the kit has no two pads');q.notes[kit.id]=[pianoNote(one.key,1,1,.5),pianoNote(two.key,2,1,.5)];p.playlist.clips=[];p.mode='pat';
+  try{
+   await loadDocument(toDocument(p,'Taps',[]));setPhone(true);go('drums');if(engine.playing)engine.halt();drawPhone();const song=()=>JSON.stringify([Project.channels,Project.patterns,Project.mixer]),before=song(),part=()=>Project.patterns[0],on=c=>part().tracks[c.id].flatMap((s,i)=>s.on?[i+'/'+s.velocity]:[]).join(),notes=c=>part().notes[c.id].map(n=>n.key+'/'+n.start).sort().join();
+   const tap=async(row,bar)=>{[...$('ideaBars').children][bar].click();openSheet('tap');[...document.querySelectorAll('#ideaSheet .many button')][row].click();$('ideaPad').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,button:0,pointerId:1}));closeSheet();await until(()=>engine.playing,'it plays what was tapped');engine.halt();drawPhone();};
+   const past=Project.history.past.length,others=c=>Project.channels.filter(o=>o.id!==c.id).map(o=>on(o)+notes(o)).join('|');
+   const rest=others(snare);await tap(0,1);assert(on(snare)==='0/0.4,3/0.4,16/0.85','the steps are '+on(snare));assert(others(snare)===rest,'another sound changed');assert(Project.history.past.length===past+1,'more than one step for Undo');
+   travelHistory(false);assert(song()===before,'Undo leaves something behind');
+   // A sound that is written as notes stays notes, at its own height. A pad leaves the other pads alone.
+   await tap(1,1);assert(on(keys)===''&&notes(keys)==='55/16,55/2','the notes are '+notes(keys));travelHistory(false);assert(song()===before,'Undo after notes');
+   const names=[...document.querySelectorAll('.padName')].map(n=>n.textContent);await tap(2,0);assert(notes(kit)===[one.key+'/0',two.key+'/2'].sort().join(),names+': the pads are '+notes(kit));travelHistory(false);assert(song()===before,'Undo after pads');
+   // The last hit of a pad goes, and its row stays, so that one can put it back.
+   const lane=document.querySelectorAll('.padLane')[2],r=lane.children[1].getBoundingClientRect(),at={bubbles:true,cancelable:true,button:0,pointerId:1,clientX:r.left+r.width/2,clientY:r.top+r.height/2};for(const type of ['pointerdown','pointerup'])lane.dispatchEvent(new PointerEvent(type,at));drawPhone();assert(notes(kit)===two.key+'/2'&&[...document.querySelectorAll('.padName')].map(n=>n.textContent).join()===names.join(),'the row of an empty pad is gone');
+  }finally{engine.halt();closeSheet();setPhone(false);await loadDocument(toDocument(createProject(true),'Afterwards',[]));}
+ });
+ // Every step of the part has one hit. So the steps that sound, in the order of time, say what was left out or came twice.
+ await test('Clankbox 1.2.1 · live · the changed bar comes next, on time, and no step is lost or comes twice',async()=>{
+  const heard=[],wrong=[];
+  try{
+   for(const swing of [0,.5]){
+    const p=createProject(true),c=makeChannel('closed'),q=p.patterns[0];p.channels=[c];q.length=64;q.tracks={[c.id]:Array.from({length:64},()=>({on:true,velocity:.8,pitch:0,chance:1}))};q.notes={[c.id]:[]};p.playlist.clips=[];p.mode='pat';p.tempo=150;p.swing=swing;
+    await loadDocument(toDocument(p,'Bars',[]));setPhone(true);go('drums');drawPhone();
+    engine.play();const name=swing?'with swing':'straight';await until(()=>engine.playing&&engine.instruments.get(c.id),'it plays');heard.length=0;
+    const one=engine.instruments.get(c.id),real=one.trigger;one.trigger=(...a)=>{const voice=real.apply(one,a);heard.push({voice,at:a[2]});return voice;};
+    const bars=()=>[...$('ideaBars').children],press=()=>{const lane=document.querySelector('.padLane'),r=lane.children[5].getBoundingClientRect(),at={bubbles:true,cancelable:true,button:0,isPrimary:true,pointerId:1,clientX:r.left+r.width/2,clientY:r.top+r.height/2};for(const type of ['pointerdown','pointerup'])lane.dispatchEvent(new PointerEvent(type,at));};
+    // While the second bar plays, a box of the first one is changed. The third would come next.
+    await until(()=>bars()[1].classList.contains('now'),'the second bar',9000);assert(!bars()[0].classList.contains('now'));bars()[0].click();press();assert(!Project.patterns[0].tracks[c.id][5].on,'the box was not changed');
+    await until(()=>bars()[0].classList.contains('now'),name+': the first bar',2500);await until(()=>bars()[1].classList.contains('now'),name+': the second bar again',4000);await until(()=>!bars()[1].classList.contains('now'),name+': the bar after it',4000);engine.halt();
+    const steps=heard.filter(h=>!h.voice.cancelled).map(h=>({step:h.voice.event?.step,at:h.at})).sort((a,b)=>a.at-b.at),from=steps.findIndex(s=>s.step===24),list=steps.slice(from,from+8+15+16);
+    const want=[...Array(8).keys()].map(i=>i+24).concat([...Array(16).keys()].filter(i=>i!==5),[...Array(16).keys()].map(i=>i+16));
+    if(list.map(s=>s.step).join()!==want.join())wrong.push(name+': the steps are '+list.map(s=>s.step).join());
+    const beat=60/150/4;for(let i=1;i<list.length;i++){const n=(list[i].step-list[i-1].step+64)%64,gap=list[i].at-list[i-1].at,far=list[i].step===0?1:n,off=Math.abs(gap-far*beat);if(off>(swing?.5*beat:.002))wrong.push(name+': '+list[i-1].step+' to '+list[i].step+' takes '+(gap*1000).toFixed(1)+' ms');}
+   }
+   assert(!wrong.length,wrong.join('; '));
+  }finally{engine.halt();setPhone(false);await loadDocument(toDocument(createProject(true),'Afterwards',[]));}
+ });
+ await test('Clankbox 1.2.1 · live · a rhythm that was saved and is then moved is saved again',async()=>{
+  const before=new Set((await library.entries('projects')).map(([k])=>k)),fresh=async()=>(await library.entries('projects')).filter(([k])=>!before.has(k)).map(([,r])=>r.doc),press=text=>[...$('ideaSheet').querySelectorAll('button')].find(b=>b.textContent===text).click();
+  try{
+   await loadDocument(firstBeat());setPhone(true);drawPhone();go('drums');openSheet('tap');$('ideaPad').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,button:0,pointerId:1}));
+   await until(()=>![...$('ideaSheet').querySelectorAll('button')].some(b=>b.disabled),'the tap in its box',6000);await saveFirst();assert(keptAll(),'the rhythm was not saved');
+   for(const what of ['Later →','Later →','← Earlier','Start over']){
+    press(what);assert(!keptAll(),what+' looks as if it were saved already');await saveFirst();const [doc,more]=await fresh();
+    assert(doc&&!more&&keptAll()&&JSON.stringify([doc.project.patterns[0].tracks,doc.project.patterns[0].notes])===JSON.stringify([Project.patterns[0].tracks,Project.patterns[0].notes]),'the saved song is not the one on the screen after '+what);
+   }
+  }finally{engine.halt();closeSheet();setPhone(false);for(const [k] of await library.entries('projects'))if(!before.has(k))await library.write(['projects'],s=>s('projects').delete(k));await loadDocument(toDocument(createProject(true),'Afterwards',[]));}
+ });
  await test('Clankbox 1.2 · the phone reads well in all themes and sizes, upright, sideways and turned',()=>phonePage(until,async({at,size,drawn,doc,view})=>{
   const wrong=[],q=s=>doc().querySelector(s),all=s=>[...doc().querySelectorAll(s)],box=n=>n.getBoundingClientRect(),mode=()=>doc().documentElement.dataset.phone,seen=n=>n.getClientRects().length>0;
   const look=(where,root)=>{// The buttons of the pages have a word and no outline. So the word has to be readable, and that is the rule for text.
@@ -171,6 +221,8 @@ export async function phonePageChecks({test,assert,until,loadDocument}){
     const page=async name=>{at('ideaTab-'+name).click();at('toast').hidden=true;await drawn();look(where+name,at('phone'));};
     await page('drums');large(where+'drums',all('#ideaTop button,#ideaRail button').filter(b=>!b.closest('#ideaWhat')),39,39);if(all('.padRow').filter(r=>box(r).bottom<=box(at('idea-drums')).bottom+1).length<4)wrong.push(where+' · too few rows');
     at('ideaNew').click();await drawn();look(where+'a new part',at('ideaSheet'));at('ideaNew').click();
+    at('ideaTap').click();await drawn();look(where+'Tap it in',at('ideaSheet'));large(where+'Tap it in',all('#ideaSheet button'),39,39);{const r=box(at('ideaPad'));if(r.width<300||r.height<80)wrong.push(where+' · the button for taps is '+Math.round(r.width)+' × '+Math.round(r.height));if(at('ideaSheet').scrollHeight>at('ideaSheet').clientHeight+1)wrong.push(where+' · Tap it in does not fit');}
+    at('ideaPad').dispatchEvent(new (view().PointerEvent)('pointerdown',{bubbles:true,cancelable:true,button:0}));await until(()=>!at('ideaSheet').querySelector('button:disabled'),'the tap in its box');await drawn();look(where+'after a tap',at('ideaSheet'));press(at('ideaSheet'),'Start over');press(at('ideaSheet'),'Done');if(at('phonePlay').textContent.trim()==='Stop')at('phonePlay').click();
     at('ideaMenu').click();await drawn();look(where+'menu',at('ideaSheet'));press(at('ideaSheet'),'Mix');await drawn();look(where+'mix',at('ideaSheet'));press(at('ideaSheet'),'Done');
     q('.padName').click();await drawn();look(where+'a drum sound',at('ideaSheet'));press(at('ideaSheet'),'Done');
     await page('melody');at('ideaSound').click();await drawn();look(where+'a melody sound',at('ideaSheet'));press(at('ideaSheet'),'Done');at('ideaParts').click();await drawn();look(where+'the parts',at('ideaSheet'));at('ideaParts').click();

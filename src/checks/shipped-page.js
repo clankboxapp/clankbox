@@ -1,3 +1,4 @@
+import {LEGACY_DB_NAME} from '../environment.js';
 import {library} from '../storage/library.js';
 
 // A frame shares the storage of this page, and offers to go on with the last song it finds there. So what other
@@ -8,6 +9,18 @@ export async function firstVisitor(){
  const stores=['projects','sessions'],kept=await Promise.all(stores.map(s=>library.entries(s)));
  await library.write(stores,s=>{for(const name of stores)s(name).clear();});
  return ()=>library.write(stores,s=>stores.forEach((name,i)=>{s(name).clear();for(const [key,record] of kept[i])s(name).put(record,key);}));
+}
+// A frame saves its songs where the shipped page does, not in the storage of this page. The answer takes away only what came
+// since, because on somebody's own computer their songs are in there too.
+export async function ownSongs(){
+ const open=async()=>{
+  if(!(await indexedDB.databases()).some(db=>db.name===LEGACY_DB_NAME))return null;
+  const db=await new Promise((ok,no)=>{const r=indexedDB.open(LEGACY_DB_NAME);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
+  if(db.objectStoreNames.contains('projects'))return db;db.close();return null;
+ };
+ const each=async use=>{const db=await open();if(!db)return;try{await new Promise((ok,no)=>{const tx=db.transaction('projects','readwrite'),store=tx.objectStore('projects'),r=store.getAllKeys();r.onsuccess=()=>use(r.result,store);tx.oncomplete=ok;tx.onerror=tx.onabort=()=>no(tx.error);});}finally{db.close();}};
+ const before=new Set();await each(keys=>keys.forEach(k=>before.add(k)));
+ return async()=>{await new Promise(ok=>setTimeout(ok,300));await each((keys,store)=>{for(const k of keys)if(!before.has(k))store.delete(k);});};
 }
 // The start screen is ready once the studio stands behind it. From then on the small button starts with the example,
 // whatever a frame that has just gone may still have written.

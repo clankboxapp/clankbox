@@ -23,7 +23,7 @@ async function phone(browser,how,{at=site,before=null,history=false,rate=1,full=
  // A page that cannot turn itself: then ours is turned.
  await p.addInitScript(full=>{if(window.AudioContext)window.AudioContext=class extends AudioContext{constructor(o){super(o);window.theContext=this;}};Object.defineProperty(document,'fullscreenEnabled',{configurable:true,get:()=>full});},full);
  if(before)await p.addInitScript(before);
- const cdp=browser.browserType()===chromium?await context.newCDPSession(p):null,wait=ms=>p.waitForTimeout(ms),touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
+ const cdp=browser.browserType()===chromium?await context.newCDPSession(p):null,wait=ms=>p.waitForTimeout(ms),touch=(type,x,y,at)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}],...(at?{timestamp:at/1000}:{})});
  if(rate>1)await cdp.send('Emulation.setCPUThrottlingRate',{rate});if(history)await p.goto(site+'before');
  await p.goto(at);if(!any)await p.waitForFunction(()=>document.getElementById('phonePlayer')&&getComputedStyle(document.getElementById('phone')).visibility==='visible',null,{timeout:60000});
  // Where a part of a thing is on the screen, given along and down the page as the person sees it.
@@ -82,7 +82,7 @@ const tests={
  },
  async 'parts become a song, and one Undo takes each step back'(open){
   const h=await open();await h.start();const {p}=h,blocks=()=>p.evaluate(()=>[...document.querySelectorAll('.ideaBlock b')].map(n=>n.textContent).join(''));
-  await h.tap('#ideaNew');await h.shot('a new part');await h.say('Copy Part A and change it');assert.equal(await p.evaluate(()=>document.querySelector('#ideaWhat .on').textContent),'Part B');await h.tap(...lane(1,6));
+  await h.tap('#ideaNew');await h.shot('a new part');await h.say('Copy Part A into this song');assert.equal(await p.evaluate(()=>document.querySelector('#ideaWhat .on').textContent),'Part B');await h.tap(...lane(1,6));
   await h.tap('#ideaTab-song');await h.wait(300);assert.equal(await blocks(),'AB');assert.equal(await p.evaluate(()=>document.getElementById('ideaWhat').textContent+document.getElementById('ideaTools').textContent),'Your song, from left to right');await h.tap('#ideaAdd');await h.shot('what comes next');await h.say('Part A again');assert.equal(await blocks(),'ABA');
   await h.tap(['.ideaBlock',1]);await h.shot('song');
   // The window of a phone changes its size by itself now and then. A finger that is down then still presses what it began on.
@@ -95,7 +95,7 @@ const tests={
  },
  async 'Show me how: every step done by hand'(open){
   const h=await open();await h.start();const {p}=h,step=n=>p.waitForFunction(n=>document.querySelector('#ideaTip span')?.textContent===n+' of 8',n,{timeout:6000}).then(()=>h.shot('show me '+n));
-  await h.say('Show me how');await step(1);await h.tap('#phonePlay');await step(2);await h.tap(...lane(1,3));await step(3);await h.hold(...lane(3,6));await h.tap('#ideaMenu');await h.tap('#ideaMenu');await step(4);await h.tap(['.padName',0]);
+  await h.say('Show me how');await step(1);await h.tap('#phonePlay');await step(2);await h.tap(...lane(1,3));await step(3);await h.hold(...lane(3,6));await h.say('Done');await step(4);await h.tap(['.padName',0]);
   await h.move(await h.spot('#ideaField',.4,.5),await h.spot('#ideaField',.8,.4));await h.say('Done');await step(5);await h.tap('#ideaTab-melody');await step(6);const rows=await toneRows(p);await h.tap(['.toneLane',rows[2]],.4);await step(7);await h.tap('#ideaTab-song');await step(8);await h.tap('#ideaAdd');await h.say('Part A again');
   await p.waitForFunction(()=>!document.getElementById('ideaTip')&&document.getElementById('toast').textContent.startsWith('That’s all'),null,{timeout:5000});
  },
@@ -116,6 +116,57 @@ const tests={
   assert.equal(await p.evaluate(()=>document.querySelectorAll('.padLane i.on').length),0);await h.tap(...lane(0,0));await h.wait(2300);const all=await h.saved(2);assert.deepEqual(all.map(r=>r.doc.name).sort(),['First beat','My beat 1']);
   await p.reload();await p.waitForFunction(()=>document.getElementById('goOn')&&!document.getElementById('goOn').hidden,null,{timeout:20000});await h.start('#goOn');await h.shows(0,'x...............');
  },
+ async 'Tap it in: a loose rhythm comes into the boxes, tidied up'(open){
+  const h=await open();await h.start();const {p}=h,strip=()=>p.evaluate(()=>[...document.querySelectorAll('#ideaTapBoxes i')].map(n=>n.classList.contains('on')?'x':'.').join('')),named=()=>p.evaluate(()=>document.querySelector('#ideaPad b').textContent);
+  const landed=()=>p.waitForFunction(()=>!document.querySelector('#ideaTapBoxes b')&&[...document.querySelectorAll('#ideaSheet.tap .ideaPick:last-child button')].every(b=>!b.disabled),null,{timeout:6000});
+  // Taps at the given moments, in ms from `zero`, with two thumbs that take turns.
+  const drum=async(zero,moments)=>{const s=await h.spot('#ideaPad'),r=await h.spot('#ideaPad',.3);let k=0;for(const m of moments){const q=k++%2?r:s;await h.wait(Math.max(0,zero+m-Date.now()));await h.touch('touchStart',q.x,q.y,zero+m);await h.wait(40);await h.touch('touchEnd');}};
+  const step=60000/118/4,round=()=>p.evaluate(()=>new Promise(ok=>{let was=null;const look=()=>{const now=[...document.querySelectorAll('#ideaTapBoxes i')].findIndex(n=>n.classList.contains('now'));if(now===0&&was>0)ok(Date.now());else{was=now;requestAnimationFrame(look);}};look();}));
+  await h.tap('#ideaTap');assert.equal(await named(),'Snare','the first sound that has nothing yet');await h.shot('tap it in');const count=()=>p.evaluate(()=>Number(document.getElementById('historyCount').textContent)),steps=await count();
+  // Along with the beat, each tap up to 25 ms off, and all of them late.
+  const loose=[20,-15,25,-20,10];await drum(await round(),[3,6,10,13,14].map((b,i)=>b*step+45+loose[i]));await h.shot('taps wait');await landed();assert.equal(await strip(),'...x..x...x..xx.','along with the beat');await h.shot('taps landed');assert.equal(await count(),steps+1,'one Undo for all of it');await h.newest();
+  await h.say('Later →');assert.equal(await strip(),'....x..x...x..xx');await h.say('← Earlier');await h.say('Looser');assert.equal(await strip(),'...x..x...x..xx.','looser stands in the same boxes');let doc=await h.newest();for(let k=0;k<20&&!doc.project.patterns[0].notes[doc.project.channels[1].id].length;k++){await h.wait(200);doc=(await h.saved())[0].doc;}validateDocument(doc);const snare=doc.project.channels[1].id,of=d=>[d.project.patterns[0].tracks[snare].filter(s=>s.on).length,d.project.patterns[0].notes[snare].filter(n=>n.start%1).length];assert(of(doc)[1]>0,'nothing is loose');
+  await h.say('Straighter');assert(!/x/.test([...await strip()].filter((c,i)=>i%2).join('')),'straighter '+await strip());await h.say('Tidy');assert.equal(await strip(),'...x..x...x..xx.');assert.equal(await count(),steps+1,'still one Undo');
+  await h.say('Start over');assert.equal(await strip(),'.'.repeat(16));assert.equal(await count(),steps);
+  // Over a row that is full: the old hits go, and Undo brings them back.
+  await h.say('Kick');assert.equal(await strip(),'x...x...x...x...');await drum(await round(),[0,6,8].map(b=>b*step+30));await landed();assert.equal(await strip(),'x.....x.x.......');await h.say('Done');await h.shows(0,'x.....x.x.......');await p.click('#ideaTop [data-history=Undo]');await h.wait(200);await h.shows(0,'x...x...x...x...');
+  // Closed in the middle of a rhythm.
+  await h.tap('#ideaTap');await drum(await round(),[4*step+30,12*step+30]);await h.say('Done');await h.shows(1,'....x.......x...');doc=await h.newest();assert.deepEqual(of(doc),[2,0]);assert.equal(doc.project.patterns[0].tracks[snare][4].velocity,.85);
+ },
+ async 'Tap it in without a beat: the rhythm counts, and then it plays'(open){
+  const h=await open();await h.start();const {p}=h,playing=()=>p.evaluate(()=>document.getElementById('phonePlay').textContent.trim()==='Stop');await h.tap('#ideaMenu');await h.say('New beat');await p.waitForFunction(()=>!document.querySelector('.padLane i.on'),null,{timeout:5000});await h.wait(400);assert(!await playing());
+  for(const slow of [1,1.2]){
+   await h.tap('#ideaTap');const s=await h.spot('#ideaPad'),zero=Date.now()+100,loose=[0,18,-15,12];for(const [i,b] of [0,4,8,12].entries()){const at=zero+b*127*slow+loose[i];await h.wait(Math.max(0,at-Date.now()));await h.touch('touchStart',s.x,s.y,at);await h.wait(40);await h.touch('touchEnd');}
+   await p.waitForFunction(()=>document.getElementById('phonePlay').textContent.trim()==='Stop',null,{timeout:6000});await h.say('Done');await h.shows(slow===1?0:1,'x...x...x...x...','at a speed of '+slow);await h.tap('#phonePlay');assert(!await playing());
+  }
+ },
+ async '1.2.1: a song is there once, also when its first recovery copy comes in the middle of its first save'(open){
+  const h=await open();const {p}=h,fresh=()=>p.waitForFunction(()=>document.getElementById('projectName').textContent==='Untitled',null,{timeout:5000});
+  // The song saves itself within 0.1 s after the first change. The first recovery copy is then written right behind it.
+  await p.evaluate(()=>{const put=IDBObjectStore.prototype.put,later=window.setTimeout.bind(window),held=[];window.crossed=0;window.setTimeout=(f,ms,...a)=>ms===100&&!window.crossed?held.push(f):later(f,ms,...a);IDBObjectStore.prototype.put=function(...a){const out=put.apply(this,a);if(this.name==='projects'&&!window.crossed++)queueMicrotask(()=>{const t=Date.now();while(Date.now()-t<5);held.forEach(f=>f());});return out;};});
+  await h.start();await h.tap(...lane(1,5));await h.wait(2300);assert.equal(await p.evaluate(()=>window.crossed),1,'one save');
+  await h.tap('#ideaMenu');await h.say('New beat');await fresh();await h.wait(300);
+  await p.reload();await p.waitForFunction(()=>document.getElementById('goOn')&&!document.getElementById('goOn').hidden,null,{timeout:20000});await h.start('#goOn');await h.shows(1,'.....x..........');
+  await h.tap('#ideaMenu');await h.say('New beat');await fresh();await h.wait(300);assert.deepEqual((await h.saved()).map(r=>r.doc.name),['First beat']);
+ },
+ async '1.2.1: a change in the middle of the first save is not lost'(open){
+  const h=await open();const {p}=h,last=()=>p.evaluate(async()=>{for(const {name} of await indexedDB.databases()){const db=await new Promise(ok=>{const r=indexedDB.open(name);r.onsuccess=()=>ok(r.result);});if(!db.objectStoreNames.contains('sessions')){db.close();continue;}const r=await new Promise(ok=>{const q=db.transaction('sessions').objectStore('sessions').get('last');q.onsuccess=()=>ok(q.result);});db.close();if(r)return r;}});
+  // The first save takes 0.6 s, and the recovery copies of that time come behind it.
+  await p.evaluate(()=>{const put=IDBObjectStore.prototype.put,later=window.setTimeout.bind(window),held=[];window.saves=0;window.setTimeout=(f,ms,...a)=>ms===100&&!window.over?held.push(f):later(f,ms,...a);IDBObjectStore.prototype.put=function(...a){const out=put.apply(this,a);if(this.name==='projects'&&!window.saves++){const store=this,t=performance.now(),stay=()=>{if(performance.now()-t<600)store.get('none').onsuccess=stay;else{window.over=true;held.forEach(f=>f());}};window.busy=true;stay();}return out;};});
+  await h.start();await h.tap(...lane(1,5));await p.waitForFunction(()=>window.busy,null,{timeout:4000,polling:20});await h.tap(...lane(2,9));
+  // Right after the save the copy knows its song and holds both changes. Then the second save is through as well.
+  await p.waitForFunction(()=>window.over,null,{timeout:4000,polling:10});await h.wait(150);const r=await last(),on=r.doc.project.channels.slice(1,3).map((c,k)=>r.doc.project.patterns[0].tracks[c.id][[5,9][k]].on),[song]=await h.saved();
+  assert.deepEqual(on,[true,true],'the copy lost a change');assert.equal(r.key,song.key,'the copy does not know its song');
+  await h.wait(2300);const all=await h.saved();assert.equal(all.length,1);assert(all[0].doc.project.patterns[0].tracks[all[0].doc.project.channels[2].id][9].on);
+ },
+ async 'a new beat that nobody touches is kept nowhere'(open){
+  const h=await open();await h.start();const {p}=h,name=()=>p.evaluate(()=>document.getElementById('projectName').textContent);await h.tap(...lane(1,5));await h.wait(2000);
+  for(let k=0;k<2;k++){await h.tap('#ideaMenu');await h.say('New beat');await p.waitForFunction(()=>document.getElementById('projectName').textContent==='Untitled'&&!document.querySelector('.padLane i.on'),null,{timeout:5000});await h.wait(2500);}
+  assert.deepEqual((await h.saved()).map(r=>r.doc.name),['First beat']);assert.equal(await name(),'Untitled');
+  await p.reload();await p.waitForFunction(()=>document.getElementById('goOn')&&!document.getElementById('goOn').hidden,null,{timeout:20000});await h.start('#goOn');assert.equal(await name(),'First beat','it goes on with the last real song');await h.shows(1,'.....x..........');
+  // From the first change on it is a song like every other.
+  await h.tap('#ideaMenu');await h.say('New beat');await p.waitForFunction(()=>document.getElementById('projectName').textContent==='Untitled',null,{timeout:5000});await h.wait(300);await h.tap(...lane(2,3));await h.wait(2300);assert.deepEqual((await h.saved(2)).map(r=>r.doc.name).sort(),['First beat','My beat 1']);
+ },
  async 'a quick tap stays a tap when the phone is busy, and a finger that rests is a hold'(open){
   const h=await open();await h.start();const {p}=h,s=await h.spot(...lane(1,6)),closed=()=>p.evaluate(()=>document.getElementById('ideaSheet').hidden);
   for(const [want,k] of [['x',1],['.',2],['x',3]]){
@@ -124,6 +175,95 @@ const tests={
    await Promise.all([h.touch('touchStart',s.x,s.y),h.wait(90).then(()=>h.touch('touchEnd'))]);await h.wait(900);assert(await closed(),'tap '+k+' opened a window');assert.equal((await h.boxes(1))[6],want,'tap '+k);
   }
   await h.hold(...lane(1,6));assert(!await closed(),'a finger that stays opens the window');
+ },
+ // From here to the next remark: what a first-time tester found in 1.2, on a real list of 14 steps.
+ async '1.2.1: a second tap on Again hits nothing else, and the buttons stay where they are'(open){
+  const h=await open();await h.start();const {p}=h,acts=()=>p.evaluate(()=>[...document.querySelectorAll('#ideaActs button')].map(b=>{const r=b.getBoundingClientRect();return [b.textContent,Math.round(r.x),Math.round(r.y)].join();}).join('|')),count=()=>p.evaluate(()=>document.querySelectorAll('.ideaBlock').length);
+  await h.tap('#ideaTab-song');await h.wait(300);await h.tap(['.ideaBlock',0]);await h.wait(150);const at=await h.spot(['#ideaActs button',await p.evaluate(()=>[...document.querySelectorAll('#ideaActs button')].findIndex(b=>b.textContent==='Again'))]),before=await acts();
+  await p.touchscreen.tap(at.x,at.y);await h.wait(60);await p.touchscreen.tap(at.x,at.y);await h.wait(700);assert.equal(await p.evaluate(()=>document.getElementById('idea-song').hidden),false,'the second tap left the page');assert.equal(await count(),2,'a double tap is one tap');assert.equal(await acts(),before,'the buttons moved');
+  for(let k=0;k<2;k++){await p.touchscreen.tap(at.x,at.y);await h.wait(650);}assert.equal(await count(),4,'four times as long, always on the same place');assert.equal(await acts(),before);await h.shot('song buttons');
+  // Opening a part with a double tap puts nothing into it.
+  const marks=()=>p.evaluate(()=>document.getElementById('historyCount').textContent),was=await marks();const b=await h.spot('#ideaActs button');await p.touchscreen.tap(b.x,b.y);await h.wait(60);await p.touchscreen.tap(b.x,b.y);await h.wait(600);assert.equal(await p.evaluate(()=>document.getElementById('idea-drums').hidden),false);assert.equal(await marks(),was,'the second tap set a box');
+ },
+ async '1.2.1: Drums and Melody open the part that was worked on, whatever the song plays'(open){
+  const h=await open();await h.start();const {p}=h,part=()=>p.evaluate(()=>(document.querySelector('#ideaWhat .ideaPart.on')??document.getElementById('ideaParts')).textContent),plays=letter=>p.waitForFunction(letter=>document.querySelector('.ideaBlock.now b')?.textContent===letter,letter,{timeout:15000,polling:30});
+  await h.tap('#ideaNew');await p.evaluate(()=>[...document.querySelectorAll('#ideaSheet button')].find(b=>/^Copy Part A/.test(b.textContent)).click());await h.wait(200);await h.tap(...lane(1,6));assert.equal(await part(),'Part B');
+  if(!await p.evaluate(()=>document.getElementById('phonePlay').textContent.trim()==='Stop'))await h.tap('#phonePlay');
+  for(const page of ['drums','melody']){await h.tap('#ideaTab-song');await plays('A');await h.wait(150);await h.tap('#ideaTab-'+page);await h.wait(200);assert.equal(await p.evaluate(()=>document.querySelector(document.getElementById('idea-drums').hidden?'#ideaParts':'#ideaWhat .on').textContent),'Part B',page+' shows another part');}
+ },
+ async '1.2.1: the bar that plays has a light, and a bar that was changed comes next'(open){
+  const long=structuredClone(night),h=await open(site+'#'+(await makeLink(long)).split('#')[1]);await h.start('#openLink');const {p}=h,bars=()=>p.evaluate(()=>[...document.querySelectorAll('#ideaBars button')].map(b=>b.classList.contains('now')?'n':'.').join(''));
+  const n=(await bars()).length;assert(n>=3,'bars '+n);const bar=k=>p.waitForFunction(k=>document.querySelectorAll('#ideaBars button')[k].classList.contains('now'),k,{timeout:20000,polling:'raf'});
+  await h.tap(['#ideaBars button',0]);await bar(1);const seen=await p.evaluate(()=>{const s=getComputedStyle(document.querySelector('#ideaBars button.now'),':before');return [s.content!=='none',parseFloat(s.width)];});assert(seen[0]&&seen[1]>=7,'no light '+seen);await h.shot('bar light');
+  await h.tap(...lane(0,1));
+  // The boxes of the light, one after the other: no box is left out and none comes twice when it goes to the changed bar.
+  const run=await p.evaluate(()=>new Promise(ok=>{const list=[];let was='';const t=performance.now(),look=()=>{const b=[...document.querySelectorAll('#ideaBars button')].findIndex(b=>b.classList.contains('now'));if(String(b)!==was){was=String(b);list.push([b,performance.now()]);}if(list.length>=3||performance.now()-t>9000)ok(list);else requestAnimationFrame(look);};look();}));
+  assert.deepEqual(run.map(r=>r[0]),[1,0,1],'it goes '+run.map(r=>r[0]+1).join(' → '));const long1=run[2][1]-run[1][1],want=60000/144*4;assert(Math.abs(long1-want)<120,'the changed bar lasts '+long1.toFixed(0)+' ms instead of '+want.toFixed(0));
+ },
+ async '1.2.1: a tap beside a window only closes it, and every window has Done'(open){
+  const h=await open();await h.start();const {p}=h,closed=()=>p.evaluate(()=>document.getElementById('ideaSheet').hidden),marks=()=>p.evaluate(()=>document.getElementById('historyCount').textContent+[...document.querySelectorAll('.padLane i')].map(n=>n.classList.contains('on')?'x':'.').join('')),done=()=>p.evaluate(()=>{const b=[...document.querySelectorAll('#ideaSheet button')].find(b=>b.textContent==='Done');if(!b)return false;const r=b.getBoundingClientRect(),q=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return b===q||b.contains(q);});
+  const hold=()=>h.hold(...lane(0,0)),ways=[['a hit',hold,()=>h.spot(...lane(1,3))],['the menu',()=>h.tap('#ideaMenu'),()=>h.spot(...lane(1,14))],['a new part',()=>h.tap('#ideaNew'),()=>h.spot(...lane(3,15))],['a hit, on Undo',hold,()=>h.spot('#ideaTop [data-history=Undo]')]];
+  await h.tap(...lane(4,0));const was=await marks();
+  for(const [name,open_,beside] of ways){await open_();assert(!await closed(),name+' did not open');assert(await done(),name+' has no Done that can be seen');const s=await beside();assert(await p.evaluate(({x,y})=>!document.elementFromPoint(x,y).closest('#ideaSheet'),s),name+': the place is not beside it');await p.touchscreen.tap(s.x,s.y);await h.wait(250);assert(await closed(),name+' stays open');assert.equal(await marks(),was,name+': the tap beside it changed the beat');}
+  await hold();await h.say('Done');assert(await closed());assert.equal(await marks(),was);await h.tap(...lane(1,13));assert.notEqual(await marks(),was,'the next tap works again');
+  await h.tap('#ideaTab-melody');await h.tap('#ideaParts');assert(await done(),'Which part? has no Done');await h.say('Done');await h.hold(['.toneLane',(await toneRows(p))[2]],.3);assert(await done(),'a note has no Done');await h.say('Done');await h.tap('#ideaTab-song');await h.tap('#ideaAdd');assert(await done(),'What comes next? has no Done');
+ },
+ async '1.2.1: two fingers, one lands early: nothing is set'(open){
+  const h=await open();await h.start();const {p,cdp}=h,state=()=>p.evaluate(()=>document.getElementById('historyCount').textContent+[...document.querySelectorAll('.padLane i')].map(n=>n.classList.contains('on')?'x':'.').join('')),was=await state(),send=(type,list)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:list.map(([id,s])=>({id,x:s.x,y:s.y}))});
+  const a=await h.spot(...lane(1,6)),b=await h.spot(...lane(1,9)),go=(s,q,part)=>({x:s.x+(q.x-s.x)*part,y:s.y+(q.y-s.y)*part}),far=await h.spot(...lane(1,1)),wide=await h.spot(...lane(1,14));
+  // The first rests, the first already swipes, the first has rested so long that a window opened.
+  for(const [name,early] of [['it rests',async()=>{await h.wait(200);return a;}],['it swipes',async()=>{for(let k=1;k<=4;k++){await send('touchMove',[[1,go(a,far,k/8)]]);await h.wait(16);}return go(a,far,.5);}],['it has rested long',async()=>{await h.wait(600);return a;}]]){
+   await send('touchStart',[[1,a]]);const at=await early();await send('touchStart',[[1,at],[2,b]]);for(let k=1;k<=6;k++){await send('touchMove',[[1,go(at,far,k/6)],[2,go(b,wide,k/6)]]);await h.wait(16);}
+   await send('touchEnd',[[2,wide]]);await h.wait(30);await send('touchEnd',[]);await h.wait(300);assert.equal(await state(),was,name+': two fingers changed the beat');assert(await p.evaluate(()=>document.getElementById('ideaSheet').hidden),name+': a window stays');
+  }
+  // Two thumbs that take turns still count, also when one is down a little longer.
+  const c=await h.spot(...lane(1,2)),d=await h.spot(...lane(4,8));await send('touchStart',[[1,c]]);await h.wait(110);await send('touchStart',[[1,c],[2,d]]);await h.wait(40);await send('touchEnd',[[2,d]]);await h.wait(60);await send('touchEnd',[]);await h.wait(200);assert.equal((await h.boxes(1))[2]+(await h.boxes(4))[8],'xx','two thumbs');
+  await h.tap(...lane(1,5));assert.equal((await h.boxes(1))[5],'x','one finger works as before');
+ },
+ async '1.2.1: a new name is there although one leaves at once'(open){
+  const h=await open();await h.start();const {p}=h;await h.tap(...lane(1,5));await h.newest();
+  for(const [name,pause] of [['Kitchen Beat',0],['Second Name',150]]){
+   await h.tap('#ideaMenu');await h.say('Rename');await p.fill('#dialog input',name);await p.tap('#dialogFoot button');await h.wait(pause);await p.reload();await p.waitForFunction(()=>document.getElementById('goOn')&&!document.getElementById('goOn').hidden,null,{timeout:20000});assert.match(await text(p,'goOn'),new RegExp(name),'after '+pause+' ms');await h.start('#goOn');assert.equal(await text(p,'projectName'),name);
+  }
+  assert.deepEqual((await h.saved()).map(r=>r.doc.name).length,1,'one song, not two');
+ },
+ async '1.2.1: a new beat of my own from the plus, and the song from the link stays in My songs'(open){
+  const h=await open(site+'#'+(await makeLink(night)).split('#')[1]);await h.start('#openLink');const {p}=h;await h.tap('#ideaNew');await h.shot('a new beat or part');assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#ideaSheet button')].map(b=>b.textContent).filter(t=>t!=='Done')),['A new beat of my own','Copy '+await p.evaluate(()=>document.querySelector('#ideaWhat .on').textContent)+' into this song','An empty part in this song']);
+  await h.say('A new beat of my own');await p.waitForFunction(()=>document.getElementById('projectName').textContent==='Untitled'&&!document.querySelector('.padLane i.on'),null,{timeout:6000});assert.deepEqual((await h.saved()).map(r=>r.doc.name),['Night Stocker']);await h.tap(...lane(0,0));await h.wait(2300);assert.deepEqual((await h.saved(2)).map(r=>r.doc.name).sort(),['My beat 1','Night Stocker']);
+  // The beat of the first visit as well, although nobody changed it. An empty one is not promised.
+  const g=await open();await g.start();await g.tap('#ideaNew');await g.say('A new beat of my own');await g.p.waitForFunction(()=>document.getElementById('projectName').textContent==='Untitled',null,{timeout:6000});assert.deepEqual((await g.saved()).map(r=>r.doc.name),['First beat']);
+  await g.wait(300);await g.tap('#ideaNew');assert(!/stays in My songs/.test(await text(g.p,'ideaSheet')));await g.say('A new beat of my own');await g.wait(600);assert.equal((await g.saved()).length,1);
+ },
+ async '1.2.1: a message covers no name of a part'(open){
+  const h=await open();await h.start();const {p}=h,over=()=>p.evaluate(()=>{const t=document.getElementById('toast');if(t.hidden)return 'no message';const r=t.getBoundingClientRect();return [...document.querySelectorAll('#ideaTop button,#ideaBars button,#ideaActs button')].filter(b=>b.getClientRects().length).filter(b=>{const q=b.getBoundingClientRect();return q.left<r.right&&q.right>r.left&&q.top<r.bottom&&q.bottom>r.top;}).map(b=>b.textContent).join();});
+  await h.tap('#ideaNew');await p.evaluate(()=>[...document.querySelectorAll('#ideaSheet button')].filter(b=>b.textContent!=='Done').at(-1).click());await h.wait(200);await h.shot('message on Drums');assert.equal(await over(),'');
+  await h.tap('#ideaTab-song');await h.tap(['.ideaBlock',0]);await p.evaluate(()=>{const t=document.getElementById('toast');t.textContent='A recording runs across here. Use a computer.';t.hidden=false;});await h.shot('message on Song');assert.equal(await over(),'');
+  await h.say('Show me how');await h.wait(300);assert(await p.evaluate(()=>document.getElementById('toast').hidden),'an old message lies over the first step');
+ },
+ async '1.2.1: during Show me how only the lit place works, and its own buttons'(open){
+  const h=await open();await h.start();const {p}=h,TOUR_=async()=>{await h.say('Show me how');if(await p.evaluate(()=>!document.getElementById('ideaTip')&&!document.getElementById('ideaSheet').hidden))await h.say('Everything, step by step');await p.waitForFunction(()=>document.getElementById('ideaTip'),null,{timeout:4000});},state=()=>p.evaluate(()=>[document.getElementById('historyCount').textContent,document.getElementById('idea-drums').hidden,document.getElementById('ideaSheet').hidden,document.querySelectorAll('.padLane i.on').length].join()),title=()=>p.evaluate(()=>document.querySelector('#ideaTip b')?.textContent);
+  await h.tap(...lane(1,7));if(await p.evaluate(()=>document.getElementById('phonePlay').textContent.trim()==='Stop'))await h.tap('#phonePlay');await TOUR_();const was=await state(),first=await title();assert.equal(first,'Press Play');
+  // The tip lies over some of them. What cannot be tapped there needs no test.
+  for(const query of ['#ideaTop [data-history=Undo]','#ideaTab-drums','#ideaTab-melody','#ideaTab-song','#ideaMenu','#ideaNew','#phoneShare',['.padName',0],lane(0,2)[0]]){const s=await h.spot(query);if(await p.evaluate(({x,y})=>!!document.elementFromPoint(x,y)?.closest('#ideaTip'),s))continue;await p.touchscreen.tap(s.x,s.y);await h.wait(200);assert.equal(await state(),was,'a tap on '+query+' did something');assert.equal(await title(),first);}
+  await h.tap('#ideaTab-song');assert(await p.evaluate(()=>document.getElementById('ideaHole').classList.contains('blink')),'the lit place does not answer');await h.shot('only the lit place');
+  await h.tap('#phonePlay');await p.waitForFunction(()=>document.querySelector('#ideaTip b')?.textContent==='Tap a box',null,{timeout:4000});await h.say('Stop');assert(!await p.evaluate(()=>document.getElementById('ideaTip')));await h.tap('#ideaTab-song');assert.equal(await p.evaluate(()=>document.getElementById('idea-song').hidden),false,'after Stop everything works again');
+ },
+ async '1.2.1: Undo works on the page where the last change was, and says so elsewhere'(open){
+  const h=await open();await h.start();const {p}=h,count=async()=>Number(await text(p,'historyCount')),undo='#ideaTop [data-history=Undo]',grey=()=>p.evaluate(()=>document.querySelector('#ideaTop [data-history=Undo]').classList.contains('elsewhere')),said=()=>text(p,'toast'),shown=()=>p.evaluate(()=>!document.getElementById('toast').hidden);
+  await h.tap(...lane(1,7));await h.tap('#ideaTab-song');await h.wait(200);const n=await count();assert(await grey());await h.shot('Undo elsewhere');await h.tap(undo);assert.equal(await count(),n);assert(await shown());assert.equal(await said(),'Your last change was on Drums.');
+  await h.tap(['.ideaBlock',0]);await h.say('Again');assert(!await grey());await h.tap(undo);await h.wait(150);assert.equal(await count(),n);assert(await grey(),'the step before belongs to Drums');await h.tap('#ideaTab-drums');await h.wait(150);assert(!await grey());await h.tap(undo);await h.wait(150);assert.equal(await count(),n-1);await h.shows(1,'.'.repeat(16));
+  // The tempo belongs to no page.
+  await h.tap('#ideaMenu');await h.say('Faster');await h.wait(300);await h.say('Done');const m=await count();assert(m>=n,'the tempo is a step');assert(await grey());await h.tap(undo);assert.equal(await count(),m);assert.match(await said(),/in the menu/);await h.tap('#ideaMenu');assert(!await shown(),'the message lies over the menu');const words=await p.evaluate(()=>[...document.querySelectorAll('#ideaSheet button')].find(b=>/^Undo/.test(b.textContent)).textContent);assert.match(words,/^Undo: \S.*tempo/i);await h.shot('Undo in the menu');await h.say(words);await h.wait(200);assert.equal(await count(),m-1);
+  // And where it was.
+  await h.tap('#ideaTab-drums');await h.tap(...lane(1,2));await h.tap('#ideaMenu');await h.say('Undo: Add hit on Drums');await h.shows(1,'.'.repeat(16));
+ },
+ async '1.2.1: full screen comes back with the next tap after saving a file'(open){
+  if(open.how==='turned')return;// A page that Clankbox turns itself has no full screen.
+  const h=await open(undefined,()=>{let now=null;Object.defineProperty(document,'fullscreenEnabled',{configurable:true,get:()=>true});window.asked=0;Object.defineProperty(document,'fullscreenElement',{configurable:true,get:()=>now});Element.prototype.requestFullscreen=async function(){window.asked++;now=document.documentElement;document.dispatchEvent(new Event('fullscreenchange'));};document.exitFullscreen=async()=>{now=null;document.dispatchEvent(new Event('fullscreenchange'));};window.showSaveFilePicker=async()=>{now=null;document.dispatchEvent(new Event('fullscreenchange'));throw new DOMException('','AbortError');};});
+  const {p}=h;await h.start();await h.wait(200);if(!await p.evaluate(()=>!!document.fullscreenElement)){await h.tap('#ideaMenu');await h.say('Full screen');}await h.wait(200);const was=await p.evaluate(()=>asked);assert(await p.evaluate(()=>!!document.fullscreenElement));
+  await p.evaluate(()=>document.getElementById('saveFile').click());await h.wait(400);assert(!await p.evaluate(()=>!!document.fullscreenElement));await h.tap(...lane(1,3));await h.wait(200);assert.equal(await p.evaluate(()=>asked),was+1,'full screen does not come back');
+  // Whoever leaves it on purpose is not asked again.
+  await p.evaluate(()=>document.exitFullscreen());await h.tap(...lane(1,4));await h.wait(200);assert.equal(await p.evaluate(()=>asked),was+1);
  },
  async 'Share, My songs, the volume and the tempo'(open){
   const h=await open();await h.start();const {p}=h;await h.tap(...lane(1,5));await h.tap('#ideaMenu');const loud=await h.p.evaluate(()=>Number(document.querySelector('#ideaSheet [role=slider]').getAttribute('aria-valuenow')));
@@ -174,7 +314,7 @@ const tests={
   await h.tap(...lane(1,9));await h.shows(1,'.........x......','the boxes are dead');await h.tap('#ideaTab-melody');const rows=await toneRows(h.p);await h.tap(['.toneLane',rows[2]],.4);assert.equal(melody(await h.newest())[0][1].length,1);
  },
  async 'rows of parts scroll with a finger'(open){
-  const h=await open();await h.start();const {p}=h;for(let k=0;k<7;k++){await h.tap('#ideaNew');await h.say('Start empty');}
+  const h=await open();await h.start();const {p}=h;for(let k=0;k<7;k++){await h.tap('#ideaNew');await h.say('An empty part in this song');}
   for(const [page,id,item] of [['drums','ideaWhat','.ideaPart'],['song','ideaLine','.ideaBlock']]){
    await h.tap('#ideaTab-'+page);await h.wait(300);await p.evaluate(id=>{document.getElementById(id).scrollLeft=0;},id);const at=()=>p.evaluate(id=>{const n=document.getElementById(id);return [n.scrollLeft,n.scrollWidth-n.clientWidth];},id);assert((await at())[1]>40,id+' has no more to show');
    await h.move(await h.spot('#'+id,.8),await h.spot('#'+id,.2),220);await h.wait(500);assert((await at())[0]>20,id+' stands still');if(page==='song')await h.shot('a long song');

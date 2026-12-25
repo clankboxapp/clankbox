@@ -75,6 +75,18 @@ export function descriptor(id,def,colors){
  }
  return wrong;
 }
+// The limit is time on the processor. On a busy computer a script mostly waits its turn, and that is no endless loop. So one
+// that has hardly worked yet gets another try with more time.
+export function runFor(ms,code,scope,filename){
+ for(let most=ms;;most*=2){
+  const from=process.cpuUsage();
+  try{return runInContext(code,scope,{filename,timeout:most});}
+  catch(error){
+   const {user,system}=process.cpuUsage(from);
+   if(error.code!=='ERR_SCRIPT_EXECUTION_TIMEOUT'||(user+system)/1000>ms/2||most>=ms*16)throw error;
+  }
+ }
+}
 // Runs the audio code of an effect for a moment, since a browser never says in which line it stopped.
 export function tryAudio(id,def,base){
  const file=folder+id+'/audio.worklet.js';
@@ -91,8 +103,8 @@ export function tryAudio(id,def,base){
   return bad;}})()`;
  try{
   runInContext(base,scope,{filename:'clankbox'});
-  runInContext('{'+constants+read(file)+'\n}',scope,{filename:file,timeout:2000});
-  if(runInContext(driver,scope,{filename:'driver',timeout:4000}))return [at(file,lineOf(file,/process\s*\(/),'The effect sends out something that is not a number. Look for a division by 0, or a name after "p." that is not a knob.')];
+  runFor(2000,'{'+constants+read(file)+'\n}',scope,file);
+  if(runFor(4000,driver,scope,'driver'))return [at(file,lineOf(file,/process\s*\(/),'The effect sends out something that is not a number. Look for a division by 0, or a name after "p." that is not a knob.')];
  }catch(error){
   if(error.code==='ERR_SCRIPT_EXECUTION_TIMEOUT')return [at(file,lineOf(file,/process\s*\(/),'This never finishes. Look for a loop that never ends.')];
   return [{...fromError({message:error.message,stack:error.stack}),file,...(placeOf(error.stack).line?{}:{line:undefined})}];

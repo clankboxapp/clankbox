@@ -2,6 +2,27 @@
 
 What changed in each version, newest first. [docs/MANUAL.md](docs/MANUAL.md) says how to use and build Clankbox.
 
+## 1.2.1
+
+- **Tap it in, on phones.** Choose a drum and tap a rhythm on one large button, as loosely as you like. When you stop, it stands in the boxes, tidied up. **Straighter**, **Tidy** and **Looser** say how much, and all of it can move one box earlier or later. It works along with the beat and also without one.
+- **New beat leaves nothing empty behind.** A new beat on a phone is kept from your first change on. Before, one that you only looked at stayed in My songs as “My beat 1”.
+- **A drum pad keeps its row on a phone** when you take out its last hit. The row was gone before, and only Undo brought it back.
+- **A song stands in My songs only once.** Very rarely, **Continue** brought a new song back as a second one, such as “First beat 2”. That happened when it was first saved within a tenth of a second after its first change.
+- **`npm run check`** no longer says that a good plugin never finishes when the computer is very busy.
+- The guide has its part about missing sounds back. It got lost in 1.2.
+- **What a first-time tester found on a phone:**
+  - **+** asks what you want: **A new beat of my own**, a copy of the part in this song, or an empty part. Before, it always added a part to the song that was open.
+  - The buttons below **Song** keep their places, whatever is selected. A second tap within half a second does nothing. Before, tapping **Again** twice could open the part and set a sound in it.
+  - **Drums** and **Melody** open the part you worked on last, not the one the song is playing.
+  - A small light shows which bar plays. When you change a bar that does not play, it comes next.
+  - A tap beside a window only closes it. Before, it set a sound as well. Every window has **Done**.
+  - Two fingers set nothing, also when one of them lands early.
+  - A new name is saved at once.
+  - During **Show me how** only the place it points at works, besides **Stop** and **Skip**.
+  - The arrow takes back what was done on the page you are on. Elsewhere it is grey and says where your last change was. **Undo** in the menu works for everything and says what it takes back.
+  - After **Save to file**, full screen comes back with the next tap, and the message about saving has **Not now**.
+  - Messages stand at the bottom, away from the names of the parts. After **Copy link** the window no longer says that the song is stored when it could not be.
+
 ## 1.2
 
 - **A new Clankbox on phones.** Three pages, **Drums**, **Melody** and **Song**, with words on every button. A tap puts a sound there, another takes it away, a swipe fills, and holding offers more. A coloured field shapes each sound. Whoever is new starts with a small beat, and **Show me how** lets them do each step themselves. Songs save themselves, and Undo is always in sight. **Echo** for a single sound, **Mix** with a fader for each, and **Surprise me** for a new idea are there too, and whoever opens a friend’s link can change one thing and send it back. **My songs** opens and deletes what is saved there. Upright, Clankbox plays your song and asks you to turn the phone. All of this takes the place of the phone screen of 1.1. A song that is only looked at on a phone stays exactly as it was. Songs, files and everything on a computer are the same as before.

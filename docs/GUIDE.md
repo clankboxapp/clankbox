@@ -287,13 +287,20 @@ The phone is for the idea, and the computer is for finishing it. Hold the phone 
 - **Melody** shows only notes that go together. Put as many on top of each other as you like, or tap **Chord** for three at once. Hold a note to choose how long it is.
 - Tap the name of a drum, or **Change the sound**. On a small phone that button only says **Sound**. Slide a finger over the coloured field: right is brighter, up is dirtier. **Echo** repeats the sound, **Hear it** plays it once, and **As it was** takes everything back.
 - **Surprise me** changes two or three boxes of your beat. Tap again for another idea. Undo brings the one before back.
-- What you see is what plays. On Drums and Melody the part repeats, and on **Song** you hear the whole song. A dot beside the number of a bar says that something is in it.
+- **Tap it in** turns a rhythm that you tap with your finger into boxes. Choose a drum and tap on the large button, as loosely as you like. When you stop, the rhythm stands in the boxes, tidied up. **Straighter** and **Looser** say how much, and **← Earlier** and **Later →** move all of it by one box. Tap more to add something, or **Start over**. It takes the place of what that drum had in the bar, and one Undo brings that back.
+- The arrow at the top takes back your last change on the page you are on. When it is grey, your last change was somewhere else. The menu has an Undo for everything, and it says what it takes back.
+- What you see is what plays. On Drums and Melody the part repeats, and on **Song** you hear the whole song. A dot beside the number of a bar says that something is in it, and a small green light says that it is playing. Change a bar that is not playing, and it comes next.
 - **Song** has your parts from left to right. **+ Add a part** puts one at the end. Tap a part to play it **Again**, move it or **Remove** it. A change in a part is heard everywhere it plays.
+- **+** starts **A new beat of my own**, or adds a part to this song: a copy of the one you see, or an empty one. Your song stays in **My songs**.
 - **Menu** has the volume of everything, the tempo, **Mix**, **New beat** and **My songs**. Tap it again to close it. **Mix** has a fader, **Mute** and **Solo** for each sound.
 - When you open a friend’s song from a link, it is your turn: change one thing and tap **Send it back**. Your own songs stay as they are. If both of you changed it, you have two songs, and the second one gets a 2 behind its name.
 - Songs save themselves in that browser. The browser inside another app may keep them apart from your usual one, so **Share** a song you want to keep.
 
 What the phone does not show stays in the song, and opens on a computer as before. If a call or another app takes the sound away, tap once to bring it back.
+
+### Sounds that are missing
+
+A sound that cannot be found by its content is muted, never swapped for another file with the same name. Choose **Replace…** in the message, or later click the name of your song and then **Check sounds**. Deleting a library sound first lists the projects, recovery copies and kits that use it.
 
 ## Presets and plugins
 

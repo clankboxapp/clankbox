@@ -10,6 +10,7 @@ import {library} from '../storage/library.js';
 import {engine} from '../engine/audio-engine.js';
 import {$} from '../ui/dom.js';
 import {setTempo} from '../ui/transport.js';
+import {setPhone} from '../ui/phone.js';
 import {markClean,needsPrompt,projectDocument,projectKey,saveProject,sessionName} from '../ui/projects.js';
 import {offerLink} from '../ui/song-link.js';
 import {themeNames} from '../theme.js';
@@ -43,6 +44,9 @@ export async function shareChecks({test,assert,until,nap,loadDocument}){
    assert(plain(await readLink(copied))===plain(projectDocument()),'another song in the long link');assert($('toast').textContent.startsWith('Link copied. It is a long one, because clankbox.app could not store the song just now.')&&!/Some chats/.test($('toast').textContent),'it says '+$('toast').textContent);
    const many=doc('Long');for(const c of many.project.channels)many.project.patterns[0].tracks[c.id].forEach((s,i)=>Object.assign(s,{on:true,velocity:(i*37+c.id*53)%997/997}));
    await loadDocument(many);$('copyLink').click();await ready();button().click();await until(()=>!$('dialog').open,'copying the long one');assert(copied.length>LINK_NOTE,'the long song has '+copied.length);assert(/Some chats cut messages above 2,000 characters/.test($('toast').textContent),'no note about the length');$('copyLink').click();await ready();
+   // On a phone the reason stays in the window. Then it does not also say that the song is stored.
+   setPhone(true);const says=()=>$('content').textContent,stored=/stored locked/;try{assert(stored.test(says()),'before the press it says '+says());button().click();await until(()=>/could not store the song/.test(says()),'the reason in the window');assert(!stored.test(says())&&/The link holds the whole song/.test(says()),'it says both: '+says());answers=true;button().click();await until(()=>!$('dialog').open,'the short link after all');}finally{setPhone(false);answers=false;}
+   $('copyLink').click();await ready();
    // Where the browser refuses, the link stands there marked.
    fails=true;button().click();await until(()=>$('content').querySelector('textarea'),'the marked link');const field=$('content').querySelector('textarea');
    assert(field.value===copied&&field.selectionStart===0&&field.selectionEnd===copied.length&&$('dialog').open,'the link by hand');$('dialog').close();fails=false;

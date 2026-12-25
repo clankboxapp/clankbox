@@ -51,7 +51,7 @@ export function advanceHistory(history,redo,previous){
  const {past,future}=history,source=redo?future:past,dest=redo?past:future;
  const entry=source.pop();
  if(!entry)return previous;
- dest.push({label:entry.label,data:previous});limitHistory(dest,history);
+ dest.push({label:entry.label,data:previous,...('place' in entry?{place:entry.place}:{})});limitHistory(dest,history);
  return entry.data;
 }
 export {historyUses,historyLimit,historyByteLimit,historyBytes,limitHistory,musicalSnapshot,reconcile};

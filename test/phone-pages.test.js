@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createProject,feeds,makeFx,toDocument} from '../src/core/project.js';
 import {canEcho,dropEcho,echoAmount,echoOf,setEcho} from '../src/core/echo.js';
 import {partOf,surprise} from '../src/core/surprise.js';
+import {alongBeat,onItsOwn,toBoxes} from '../src/core/tap-rhythm.js';
 import {freeName} from '../src/core/free-name.js';
 import {validateDocument} from '../src/core/validation.js';
 
@@ -38,4 +39,22 @@ test('Clankbox phone · Surprise me changes two or three boxes and never the fir
 test('Clankbox phone · two songs never get the same name',()=>{
  assert.equal(freeName('Rain',new Set(['Snow'])),'Rain');assert.equal(freeName('Rain',new Set(['Rain'])),'Rain 2');assert.equal(freeName('Rain 2',new Set(['Rain','Rain 2','Rain 3'])),'Rain 4');assert.equal(freeName('My beat 1',new Set(['My beat 1'])),'My beat 2');
  const long='x'.repeat(90);assert.equal(freeName(long,new Set([long])).length,90);
+});
+test('Clankbox 1.2.1 · loose taps along with the beat find their boxes, late as a whole and off one by one',()=>{
+ let seed=5;const random=()=>(seed=seed*16807%2147483647)/2147483647,off=()=>(random()+random()+random()-1.5)*.04,step=60/118/4,where={size:16,length:16,beat:4};
+ for(const rhythm of [[0,4,8,12],[4,12],[2,6,10,14],[0,3,6,10,12],[0,7,10],[0]])for(const late of [0,.04,.07]){
+  let right=0;for(let k=0;k<100;k++)right+=toBoxes(alongBeat(rhythm.map(b=>b+32+(late+off())/step),4),where).map(h=>h.box).join()===rhythm.join();
+  assert(right>=(late>.05?80:90),rhythm+' with '+late+' s: '+right+' of 100');
+ }
+});
+test('Clankbox 1.2.1 · without a beat the rhythm counts, not the speed',()=>{
+ const step=60/118/4,where={size:16,length:16,beat:4},boxes=(rhythm,slow)=>toBoxes(onItsOwn(rhythm.map(b=>7+b*step*slow),step,4,16),where).map(h=>h.box);
+ for(const slow of [.85,1,1.2])for(const rhythm of [[0,4,8,12],[0,8],[0,2,4,6,8,10,12,14]])assert.deepEqual(boxes(rhythm,slow),rhythm,rhythm+' at '+slow);
+ assert.deepEqual(boxes([0],1),[0]);assert.deepEqual(onItsOwn([],step,4),[]);assert.deepEqual(toBoxes([],where),[]);
+});
+test('Clankbox 1.2.1 · straighter, looser, earlier and later stay inside the bars that were tapped in',()=>{
+ const where={size:16,length:32,beat:4},boxes=(l,more)=>toBoxes(l,{...where,...more}).map(h=>h.box);
+ assert.deepEqual(boxes([16,19.1,31]),[16,19,31]);assert.deepEqual(boxes([16,19.1,31],{by:1}),[16,17,20]);assert.deepEqual(boxes([16],{by:-1}),[31]);assert.deepEqual(boxes([31.8]),[0]);assert.deepEqual(boxes([3.1,4.2],{how:0}),[4]);
+ const loose=toBoxes([3.8,8.3,12.49],{...where,how:2});assert.deepEqual(loose.map(h=>h.box),[4,8,12]);assert(loose[0].start===4&&Math.abs(loose[1].start-8.3)<1e-9&&loose[2].start<=12.45+1e-9);
+ assert.deepEqual(toBoxes([2.9,3.2],{size:9,length:9,beat:3,how:0}).map(h=>h.box),[3],'a beat of three has no half');
 });

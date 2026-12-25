@@ -1,4 +1,4 @@
-# Clankbox 1.2
+# Clankbox 1.2.1
 
 Open `Clankbox.html` to make music. A build writes the same page as `index.html`. **Help** or **?** shows the basics, and [GUIDE.md](GUIDE.md) is the long guide. To take a song with your own sounds to another computer, use **Save to file → Song with sounds**.
 

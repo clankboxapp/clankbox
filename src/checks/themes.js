@@ -282,7 +282,7 @@ export async function themeChecks({test,assert,nap,until,log,loadDocument}){
    let early=null;const loaded=new Promise(ok=>frame.addEventListener('load',ok,{once:true}));view().location.reload();
    for(const end=performance.now()+15000;performance.now()<end&&early===null;await new Promise(ok=>setTimeout(ok)))try{if(doc()?.body&&doc().readyState==='loading')early=back();}catch{}
    await loaded;await ready();assert(html().dataset.theme===themeNames[3]&&back()===tone(themeNames[3])&&(early===null||early===tone(themeNames[3])),'after a reload '+html().dataset.theme+', first drawn '+early);
-   localStorage.setItem(key,'Root Beer');view().location.reload();await nap(50);await ready();assert(back()===tone(first)&&q('meta[name=theme-color]').content===themes[first].night,'an unknown name gives '+back());
+   localStorage.setItem(key,'Root Beer');const again=new Promise(ok=>frame.addEventListener('load',ok,{once:true}));view().location.reload();await again;await ready();assert(back()===tone(first)&&q('meta[name=theme-color]').content===themes[first].night,'an unknown name gives '+back());
    assert(!errors.length,'errors '+errors);
   }finally{await close();}
  });

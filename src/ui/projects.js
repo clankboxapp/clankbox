@@ -35,7 +35,7 @@ import {starter} from '../core/starter.js';
 import {act,journal,saveFailed,saved} from '../core/journal.js';
 import {linksWork} from '../core/song-link.js';
 import {NO_LINKS,offerLink} from './song-link.js';
-import {asItCame,keptAll,onPhone,saveFirst} from './phone.js';
+import {asItCame,fileComes,keptAll,nothingYet,onPhone,saveFirst} from './phone.js';
 import {keepNote,savingRisk} from '../core/keep-note.js';
 import {openMidi,showMidi} from './midi-import.js';
 import {isMidi} from '../core/midi-file.js';
@@ -46,7 +46,7 @@ function savedHere(name,quiet=false){
  const risk=savingRisk(navigator.userAgent),link=linksWork()&&projectDocument().samples.every(s=>starter.has(s.id)),said='Saved '+name+' in this browser';let told=!risk;
  if(risk)try{told=localStorage.getItem(noteKey)==='yes';localStorage.setItem(noteKey,'yes');}catch{}
  if(told){if(!quiet)toast(said);return;}
- toast(said+'. '+keepNote(risk,link),[...(link?[['Copy link',()=>$('copyLink').click()]]:[]),['Save to file',()=>$('saveFile').click()]],20000);
+ toast(said+'. '+keepNote(risk,link),[...(link?[['Copy link',()=>$('copyLink').click()]]:[]),['Save to file',()=>$('saveFile').click()],...(onPhone()?[['Not now',()=>{}]]:[])],20000);
 }
 let sessionName='Night Shift',projectKey=null,sessionMark='',projectBusy=false,rendering=false;
 // When the stored copy of this song was last the one open here.
@@ -112,12 +112,12 @@ const writeSong=(name,sounds)=>reviewBefore(projectSamples(Project),safe(()=>wri
  $('dialogFoot').append(btn('Song only','Save the song without your own sounds',()=>{$('dialog').close();writeSong(name,false);},'primary'));
 })));
 const saveToFile=safe(async name=>{
- applyTyping();
+ applyTyping();fileComes();
  const write=sounds=>writeSong(name,sounds);
  if(!ownSounds(Project))return write(false);
  const {here,missing,size}=await songSounds(projectDocument(name));
  if(!here.length)return write(false);
- const box=modal('Save to file'),n=here.length;
+ const box=modal('Save to file'),n=here.length;if(onPhone())$('dialogFoot').append(btn('Not now','Go on without saving a file',()=>$('dialog').close()));
  const choice=(title,description,sounds)=>{
   const button=btn('',title,()=>{$('dialog').close();write(sounds);},'projectChoice');
   button.append(el('strong','',title),el('small','',description));box.append(button);return button;
@@ -142,13 +142,14 @@ async function saveProject(name=sessionName,asCopy=false,quiet=false){
  if(storageState.blocked)throw await savingBlocked();
  while(quietSave)await quietSave;
  if(savingProject||projectBusy||rendering)throw new Error('Wait for the current operation to finish.');
- savingProject=true;let over;if(quiet)quietSave=new Promise(ok=>{over=ok;});
+ savingProject=true;crossed=null;let over;if(quiet)quietSave=new Promise(ok=>{over=ok;});
  try{
   await applyTyping();await libraryReady;requireDB();
   const doc=projectDocument(name),mark=stateMark(),key=asCopy||!projectKey?itemId():projectKey;
   validateDocument(doc);
   const size=new Blob([JSON.stringify(doc)]).size;
   await library.write(['projects','sessions'],s=>{s('projects').put({key,updated:Date.now(),size,doc},key);settleRecovery(s,doc,key);});
+  while(crossed){const {state}=crossed;crossed=null;await library.write(['sessions'],s=>settleCrossed(s,doc,key,state===mark));}
   work.from=[];matchedAt=Date.now();projectKey=key;sessionName=name;showProjectName();markClean(mark);syncDirty();savedHere(name,quiet);saved('browser');
   return key;
  }catch(error){saveFailed('browser',error);throw error;}finally{savingProject=false;if(quiet){quietSave=null;over();}}
@@ -220,7 +221,7 @@ function syncDirty(){
 // moves to a key of its own first, and stays until a confirmed save of that work
 // or an explicit discard. `work` names the session being edited and the recovery
 // records it was opened from. A record's state is unsaved, saved or discarded.
-let work={id:itemId(),from:[]},ownsLast=null,firstCopy=0;
+let work={id:itemId(),from:[]},ownsLast=null,firstCopy=0,crossed=null;
 const recoveryId=record=>record.id??'earlier-'+record.updated;
 const sorted=v=>Array.isArray(v)?v.map(sorted):v&&typeof v==='object'?
  Object.fromEntries(Object.keys(v).sort().map(key=>[key,sorted(v[key])])):v;
@@ -272,6 +273,12 @@ function settleRecovery(s,doc,key){
    sessions.put({updated:Date.now(),doc,key,id,from:[],state:'saved'},'last');
  };
 }
+// A recovery copy that was written while a new song was being saved does not know yet where the song is. Without its place
+// Continue would bring it back as another song, and it would stand in My songs twice. What it holds stays.
+function settleCrossed(s,doc,key,same){
+ const sessions=s('sessions'),read=sessions.get('last'),{id}=work;
+ read.onsuccess=()=>{const old=read.result;if(old?.id===id&&old.state==='unsaved')sessions.put({...old,doc:{...old.doc,name:doc.name},key,state:same?'saved':'unsaved'},'last');};
+}
 async function discardWork(id){
  if(!library.db||storageState.blocked)return;
  try{
@@ -285,12 +292,13 @@ async function discardWork(id){
 const openRecovery=record=>openRequested(record.doc,record.key??null,record);
 // `again` writes even a state that a record should already hold.
 async function autosave(force=false,again=false){
- if(!library.db||storageState.blocked||projectBusy||!$('overlay').hidden||waitingForSamples||
+ if(nothingYet()||!library.db||storageState.blocked||projectBusy||!$('overlay').hidden||waitingForSamples||
    (!force&&(rendering||importing||activeDrags||wheelBurst)))return;
  try{
   const owner=engine,doc=projectDocument(),mark=JSON.stringify([projectKey,doc]),state=stateMark();
   if(mark===sessionMark&&!again)return;
-  const written=await writeCheckpoint({updated:Date.now(),doc,key:projectKey,id:work.id,from:work.from,state:state===savedState?'saved':'unsaved'});
+  if(savingProject)crossed={state};
+  const written=await writeCheckpoint({updated:Date.now(),doc,key:projectKey,id:work.id,from:work.from,state:state===savedState&&(!onPhone()||keptAll())?'saved':'unsaved'});
   if(written)journal.saved={what:'recovery copy',at:Date.now()};
   if(owner===engine){sessionMark=mark;if(written)storedState=state;}
   if(storageState.error.startsWith('Autosave')){storageState.error='';updateStorageNotice();}
@@ -301,7 +309,7 @@ function checkpoint(){
  // On a phone the song may be saving itself at this moment. Then the browser drops what comes after it when the page goes. So
  // there is a second copy, made at once, until the first one is written.
  let copy='';
- if(onPhone()&&!storageState.blocked&&needsPrompt())try{copy=JSON.stringify({updated:Date.now(),doc:projectDocument(),key:projectKey,id:work.id,from:work.from,state:'unsaved'});localStorage.setItem(leftKey,copy);}catch{copy='';}
+ if(onPhone()&&!storageState.blocked&&(needsPrompt()||!keptAll()))try{copy=JSON.stringify({updated:Date.now(),doc:projectDocument(),key:projectKey,id:work.id,from:work.from,state:'unsaved'});localStorage.setItem(leftKey,copy);}catch{copy='';}
  const written=autosave(true);
  if(copy)written.then(()=>{if(storedState===stateMark()&&localStorage.getItem(leftKey)===copy)localStorage.removeItem(leftKey);}).catch(()=>{});
  return written;

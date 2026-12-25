@@ -35,6 +35,9 @@ function historyButtons(){
  $('historyCount').textContent=past.length;
  $('historyCount').title=past.length+' undo · '+future.length+' redo · '+(historyBytes()/limits.MiB).toFixed(1)+' / '+limits.HISTORY_BYTES/limits.MiB+' MiB · Up to '+limits.HISTORY_COUNT+' edits';
 }
+// Where on a phone a change was made. Undo there only takes back what one can see.
+let placeNow=null;
+export const markPlaces=fn=>{placeNow=fn;},lastPlace=()=>Project.history.past.at(-1)?.place;
 // `take` gathers the edits of one recording into one undo step.
 function commitEdit(label,take=null){
  if(restoring||!label||wheelWriting)return;
@@ -43,8 +46,9 @@ function commitEdit(label,take=null){
  if(lastMusic===data)return;
  const {past,future}=Project.history;
  if(!take?.entry||past.at(-1)!==take.entry||future.length){
-  recordEdit(Project.history,label,lastMusic);if(take)take.entry=past.at(-1);
- }
+  recordEdit(Project.history,label,lastMusic);const place=placeNow?.();if(place)past.at(-1).place=place;if(take)take.entry=past.at(-1);
+  // The phone sees by the last entry whether there is something to save. So a change that joins it makes it a new one.
+ }else past[past.length-1]=take.entry={...take.entry};
  act('Changed',label);
  lastMusic=data;historyButtons();syncDirty();syncMasterDisplay();
  // Step edits, tempo, swing and gate length all change what the roll shows. The clips of an open Timeline show notes too.

@@ -1027,7 +1027,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
 #phone #ideaTop button,#phone #ideaActs button,#phone #ideaSheet button,#phone #ideaTip button{flex:none;min-height:var(--phone-touch);padding:0 12px;border:0;border-radius:var(--corner-menu);background:var(--button);color:var(--text);font-size:var(--text-strong);font-weight:700}
 #phone #ideaDesk .icon,#phone #ideaTop .icon{width:44px;padding:0}
 #phone #ideaTop #ideaNew{min-width:44px}
-#phone #ideaTop .icon:disabled{opacity:.35}
+#phone #ideaTop .icon:is(:disabled,.elsewhere){opacity:.35}
 #phone :is(#ideaTop,#ideaActs,#ideaSheet,#ideaTip) button.primary{background:var(--main);color:var(--black)}
 #phone :is(#ideaTop,#ideaSheet) button.ideaPart.on{background:var(--c);color:var(--on-c)}
 #phone :is(#ideaTop,#ideaSheet) button.on:not(.ideaPart){background:var(--text);color:var(--black)}
@@ -1039,20 +1039,24 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
 #phone #ideaBars button{flex:1 0 30px;min-height:30px;padding:0;border:0;border-radius:var(--corner-control);background:var(--button);font-weight:700}
 #phone #ideaBars button.on{background:var(--text);color:var(--black)}
 #phone #ideaBars button.full:after{content:'';display:inline-block;width:6px;height:6px;margin-left:6px;border-radius:var(--corner-round);background:currentColor;vertical-align:middle}
+#phone #ideaBars button{position:relative}
 #phone #ideaBars button.now{box-shadow:inset 0 -4px var(--on)}
+#phone #ideaBars button.now:before{content:'';position:absolute;top:50%;left:7px;width:10px;height:10px;border:1px solid var(--black);border-radius:var(--corner-round);background:var(--on);box-shadow:0 0 9px var(--on);transform:translateY(-50%)}
+#phone #ideaSheet .ideaMenu .ideaStep{flex-basis:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#phone :is(#ideaActs,#ideaSheet .ideaMenu) button:disabled{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--quiet)}
 #ideaSide .phoneView{scrollbar-width:none}
 #ideaSide>.phoneView[hidden],#idea-song[hidden]{display:none!important}
 .padRow{display:grid;grid-template-columns:84px minmax(0,1fr);gap:4px;height:var(--row-height);margin-bottom:4px}
 #phone .padName{display:flex;justify-content:flex-start;gap:6px;min-width:0;min-height:0;padding:0 6px;border:0;border-radius:var(--corner-control);background:var(--section);color:var(--c);font-size:var(--text-strong);font-weight:700;line-height:1.1;text-align:left;overflow:hidden}
 .padName svg{flex:none;width:17px;height:17px}.padName span{min-width:0;white-space:normal}
 .padLane{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);touch-action:pan-y;cursor:pointer}
-.padLane i{position:relative;margin:0 2px;border-radius:var(--corner-control);background:var(--step-fill)}
-.padLane i.odd{background:var(--step-odd)}
-.padLane i.none{visibility:hidden}
-.padLane i.on{background:linear-gradient(color-mix(in srgb,var(--text) 42%,transparent),transparent 40%),linear-gradient(to top,var(--c) calc(var(--level)*100%),color-mix(in srgb,var(--c) 30%,var(--night)) 0);box-shadow:0 0 10px color-mix(in srgb,var(--c) 50%,transparent)}
-.padLane i.now{outline:2px solid var(--text);outline-offset:-1px}
-.padLane i.on.now{animation:padHit .16s ease-out}
-.padLane i.fresh{animation:padFresh 1.4s ease-out}
+:is(.padLane,#ideaTapBoxes) i{position:relative;margin:0 2px;border-radius:var(--corner-control);background:var(--step-fill)}
+:is(.padLane,#ideaTapBoxes) i.odd{background:var(--step-odd)}
+:is(.padLane,#ideaTapBoxes) i.none{visibility:hidden}
+:is(.padLane,#ideaTapBoxes) i.on{background:linear-gradient(color-mix(in srgb,var(--text) 42%,transparent),transparent 40%),linear-gradient(to top,var(--c) calc(var(--level)*100%),color-mix(in srgb,var(--c) 30%,var(--night)) 0);box-shadow:0 0 10px color-mix(in srgb,var(--c) 50%,transparent)}
+:is(.padLane,#ideaTapBoxes) i.now{outline:2px solid var(--text);outline-offset:-1px}
+:is(.padLane,#ideaTapBoxes) i.on.now{animation:padHit .16s ease-out}
+:is(.padLane,#ideaTapBoxes) i.fresh{animation:padFresh 1.4s ease-out}
 @keyframes padFresh{0%,60%{box-shadow:0 0 0 3px var(--text),0 0 16px var(--text)}100%{box-shadow:0 0 0 3px transparent}}
 #phone #phoneShare.ready{box-shadow:0 0 0 3px var(--text),0 0 16px var(--main)}
 @keyframes padHit{0%{transform:scale(1.26)}100%{transform:none}}
@@ -1085,6 +1089,18 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
 #ideaSheet h2{overflow:hidden;font:400 var(--text-dialog)/1.15 var(--font-title);text-overflow:ellipsis;white-space:nowrap}
 #ideaSheet p{color:var(--quiet);font-size:var(--text-strong)}
 #ideaSheet.mix{grid-template-rows:auto minmax(0,1fr);top:0;right:0;width:auto}
+/* Tap it in: the boxes, and below them one button for the whole hand. */
+#ideaSheet.tap{grid-template-rows:auto minmax(34px,.32fr) minmax(0,1fr) auto;top:0;right:0;width:auto;overflow:hidden}
+#ideaSheet.tap .ideaFoot .many{flex:1;min-width:0}
+#ideaTapBoxes{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);min-height:0}
+#ideaTapBoxes b{position:absolute;top:50%;width:14px;height:14px;margin:-7px;border-radius:var(--corner-round);background:var(--text);box-shadow:0 0 0 2px var(--night);pointer-events:none}
+#phone #ideaSheet #ideaPad{display:grid;place-content:center;gap:4px;min-height:0;border-radius:var(--corner-dialog);background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 82%,var(--text)),var(--c) 70%) var(--c);color:var(--on-c);touch-action:none}
+#ideaPad b{font:400 var(--title-big)/1.1 var(--font-title)}
+#ideaPad span{font-size:var(--text-strong)}
+#ideaPad.hit{animation:padTap .14s ease-out}
+@keyframes padTap{0%{transform:scale(.975)}100%{transform:none}}
+/* Nothing to tidy yet. The room stays, so that nothing moves under a finger. */
+#phone #ideaSheet.tap .ideaPick button:disabled{visibility:hidden}
 #ideaMix{display:flex;gap:6px;min-height:0;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x}
 .ideaFader{display:grid;flex:1 0 74px;grid-template-rows:auto minmax(0,1fr) auto auto;gap:5px;min-width:0;max-width:110px;min-height:0;text-align:center}
 .ideaFader b{overflow:hidden;color:var(--c);font-size:var(--text-strong);text-overflow:ellipsis;white-space:nowrap}
@@ -1109,14 +1125,17 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
 #ideaField .fieldLeft{top:58%;left:8px}#ideaField .fieldRight{top:58%;right:8px}#ideaField .fieldTop{top:8px;left:50%;transform:translateX(-50%)}
 #ideaHole{position:absolute;z-index:8;border-radius:var(--corner-panel);box-shadow:0 0 0 3px var(--text),0 0 0 4000px var(--shade);pointer-events:none}
 #phoneDesk:has(#ideaHole){overflow:hidden}
+#ideaHole.blink{animation:holeBlink .5s ease-out}
+@keyframes holeBlink{30%{box-shadow:0 0 0 9px var(--main),0 0 0 4000px var(--shade)}}
 #ideaTip{position:absolute;z-index:9;display:grid;gap:7px;width:min(300px,52%);padding:12px 14px;border-radius:var(--corner-dialog);background:var(--text);color:var(--black);font-size:var(--text-strong)}
 #ideaTip.wide{width:min(540px,84%)}
 #ideaTip b{font:400 var(--text-large)/1.15 var(--font-title)}#ideaTip p{color:inherit}
 .ideaFoot{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#ideaSheet .ideaHead{position:sticky;z-index:1;top:-12px;margin:-12px -12px 0;padding:8px 12px 4px;background:var(--panel)}
 /* A message stands over the line on the left, never over Undo. */
-:root[data-phone=wide] body>#toast{top:calc(6px + env(safe-area-inset-top));bottom:auto;left:calc(102px + env(safe-area-inset-left));max-width:calc(100vw - 340px);transform:none}
-:root[data-turned] body>#toast{top:calc(102px + env(safe-area-inset-top));bottom:auto;left:calc(100vw - 6px - env(safe-area-inset-right));max-width:calc(100dvh - 340px);transform:rotate(90deg)}
+:root[data-phone=wide] body>#toast{top:auto;bottom:calc(var(--toast-low,6px) + env(safe-area-inset-bottom));left:calc(50% + 45px);max-width:calc(100vw - 120px);transform:translateX(-50%)}
+:root[data-turned] body>#toast{top:calc(50% + 45px);bottom:auto;left:calc(var(--toast-low,6px) + env(safe-area-inset-left));max-width:calc(100dvh - 120px);transform:rotate(90deg) translate(-50%,-100%)}
 :root[data-turned] :is(.padLane,.toneLane){touch-action:pan-x}
 :root[data-turned] :is(#ideaWhat,#ideaBars,#ideaLine,#phone .ideaBlock,#ideaActs,#ideaMix,.ideaRise,.ideaPick.many){touch-action:pan-y}
 :root[data-turned] :is(#ideaSheet){touch-action:pan-x}
-@media (prefers-reduced-motion:reduce){.padLane i.on.now,.padLane i.fresh{animation:none}}
+@media (prefers-reduced-motion:reduce){.padLane i.on.now,.padLane i.fresh,#ideaTapBoxes i,#ideaPad.hit,#ideaHole.blink{animation:none!important}}

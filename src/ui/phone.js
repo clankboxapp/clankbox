@@ -13,14 +13,14 @@ import {$,btn,canvas2d,el,toast,toggle} from './dom.js';
 import {askName,confirmAction} from './controls.js';
 import {activeColumn,activePattern,displayed,setHeld} from './dock.js';
 import {renderRack} from './rack.js';
-import {commitEdit} from './history.js';
+import {commitEdit,lastPlace,markPlaces,travelHistory} from './history.js';
 import {releaseInputs} from './live.js';
 import {setTempo,startAudio} from './transport.js';
 import {needsPrompt,loadDocument,projectDocument,projectKey,saveProject,sessionName,setSessionName,showProjectName} from './projects.js';
 import {storageState} from './storage.js';
 import {songSeek} from './playlist.js';
 import {linkWaiting,showOnStart} from './song-link.js';
-import {buildPages,closeBeside,closeSheet,drawPages,go,newSong,openSheet,playWhat,pressing,refreshTour,settingsOf,slider,songPage,startAt,startTour,told,touring} from './phone-pages.js';
+import {backToWork,buildPages,clickBeside,closeBeside,closeSheet,drawPages,editPlace,go,keepWork,newSong,openSheet,playWhat,pressing,refreshTour,settingsOf,showsNow,slider,songPage,startAt,startTour,told,touring} from './phone-pages.js';
 import {safe} from './browser.js';
 
 const TURN='Turn your phone to make beats',LIGHTS=12,GLOW=1400,KEEP=1500;
@@ -48,7 +48,7 @@ function leaveView(){
  if(!came||songOf!==Project.history)return;
  const back=itself();if(back.mode==='song')playWhat(true);if(back.mode==='song'||!engine.playing)Object.assign(Project,back);songOf=null;
 }
-let songOf=null,kept=null,keeping=null,opened=null,failed=false;
+let songOf=null,kept=null,keeping=null,opened=null,failed=false,blank=null;
 const newest=()=>Project.history.past.at(-1)??null;
 // A song that came with a link: change one thing and send it back. Until it is sent.
 let turnOf=null;
@@ -59,19 +59,26 @@ export const sendsBack=()=>on&&myTurn();
 export const turnWords=()=>!myTurn()?'':Project.history.past.length?'Now it is yours too. Send it back when you like it.':'Your turn. Change one thing, then send it back.';
 // Leaving the page asks nothing when everything is saved. What plays and which part is open is no change.
 export const keptAll=()=>on&&songOf===Project.history&&newest()===kept;
+// A new beat that nobody has touched is kept nowhere, neither as a song nor as a recovery copy.
+export const nothingYet=()=>blank===Project.history&&projectKey===null&&keptAll();
 function keepSong(){
  if(!on||keeping||pressing()||fingers||songOf!==Project.history||newest()===kept||!$('overlay').hidden||!library.db||storageState.blocked)return;
  return keeping=keepNow().finally(()=>{keeping=null;});
 }
 export async function saveFirst(){await keeping;await keepSong();}
 async function keepNow(){
- const history=Project.history,now=newest();
+ const history=Project.history,now=newest(),was=kept;
  try{
   let name=sessionName;
   // A new song never gets the name of another one. So a song that comes back from a friend stands beside your own.
   if(projectKey===null)name=freeName(name==='Untitled'?'My beat 1':name,new Set((await library.read('projects')).map(r=>r.doc?.name)));
-  if(history===Project.history){await saveProject(name,false,true);if(history===Project.history)kept=now;}
+  if(history===Project.history){await saveProject(name,false,true);if(history===Project.history&&kept===was)kept=now;}
  }catch(error){console.warn('The song could not be saved by itself',error);if(!failed){failed=true;toast('This phone could not save the song. Share it to keep it.');}}
+}
+// A name is no step for Undo, so it says itself that there is something to save. One that is just being saved goes first.
+async function rename(to){
+ const song=Project.history;await keeping;if(song!==Project.history)return;
+ setSessionName(to);showProjectName();kept={};await keepSong();
 }
 function sameSong(){
  if(songOf===Project.history)return;
@@ -116,13 +123,15 @@ function layout(){
  document.documentElement.toggleAttribute('data-turned',on&&turned);
  if(next===wide)return;
  fillNext=on&&flat&&!stayOut;
- wide=next;$('phoneDesk').hidden=!wide;$('phonePlayer').hidden=wide;closeSheet();releaseInputs();dirty=true;if(on&&songOf){playWhat(!wide||songPage());setTimeout(refreshTour,80);offerTour();}
+ wide=next;$('phoneDesk').hidden=!wide;$('phonePlayer').hidden=wide;closeSheet();releaseInputs();dirty=true;if(on&&songOf){if(!songPage()){if(wide)backToWork();else keepWork();}playWhat(!wide||songPage());setTimeout(refreshTour,80);offerTour();}
 }
 function turn(to){turned=to;$('menu').hidden=true;layout();}
 const canFill=()=>Boolean(document.fullscreenEnabled&&document.documentElement.requestFullscreen);
 const fill=()=>document.documentElement.requestFullscreen({navigationUI:'hide'});
 // The first tap after a turn hides the bars of the browser. Whoever has left full screen is not asked again.
-let fillNext=false,stayOut=false,filled=false;
+let fillNext=false,stayOut=false,filled=false,forFile=false;
+// Saving a file can end full screen. Nobody asked for that, so the next tap brings it back.
+export const fileComes=()=>{forFile=on&&!!document.fullscreenElement;};
 function fillSoon(){if(fillNext&&on&&wide&&!turned&&canFill()&&!document.fullscreenElement){fillNext=false;fill().catch(()=>{});}}
 // In full screen some phones hold a page on its side by themselves. Then their own lists stand the right way round too.
 // Everywhere else, and where that is refused, the picture is turned.
@@ -200,20 +209,26 @@ function shine(){
 }
 
 /* Always there */
+// The song before it stays in My songs, also one that nobody has changed yet. Only an empty beat is kept nowhere.
+export const newBeat=safe(async()=>{if(projectKey===null&&!nothingYet())kept={};await saveFirst();await loadDocument(emptyBeat(),null,null,true);sameSong();blank=Project.history;kept=newest();go('drums');toast('Empty. Your other songs are in My songs.');});
 export function phoneMenu(box){
  const tempo=el('div','ideaTempo'),said=el('output','',Project.tempo+' beats a minute'),by=n=>()=>{setTempo(Project.tempo+n);said.textContent=Project.tempo+' beats a minute';};
  const name=el('h2','',$('projectName').textContent);tempo.append(btn('Slower','Slower',by(-4)),said,btn('Faster','Faster',by(4)));
  const all=el('div','ideaMenu'),item=(label,help,action)=>all.append(btn(label,help,()=>{closeSheet();action();}));
- item('New beat','Start an empty beat with the same sounds',safe(async()=>{await saveFirst();await loadDocument(emptyBeat(),null,null,true);go('drums');toast('Empty. Your other songs are in My songs.');}));
+ item('New beat','Start an empty beat with the same sounds',newBeat);
  item('My songs','Open a song you made here',()=>$('openProject').click());
  item('Mix','A fader for each sound',()=>openSheet('mix'));
- item('Rename','Give this song a name',()=>askName('Rename song',sessionName,to=>{setSessionName(to);showProjectName();kept={};}));
+ item('Rename','Give this song a name',()=>askName('Rename song',sessionName,safe(rename)));
  item('As it was','Back to how the song was when you opened it',asOpened);
  if(canFill())item(document.fullscreenElement?'Leave full screen':'Full screen','Hide the bars of the phone',safe(async()=>{stayOut=!!document.fullscreenElement;if(stayOut)await document.exitFullscreen();else await fill();}));
  if(turned)item('Turn it back','Upright again',()=>turn(false));
+ const undone=btn(stepWords('Undo',Project.history.past.at(-1)),'Take back your last change, wherever it was',()=>{closeSheet();travelHistory(false);},'ideaStep');undone.disabled=!Project.history.past.length;all.append(undone);
  item('Help','Every step once, on this song',startTour);
  box.append(name,slider('Volume of everything',()=>Project.master.volume,v=>{Project.master.volume=Math.round(v*200)/200;engine.sync();},()=>commitEdit('Adjust Master volume'),limits.CHANNEL_GAIN),tempo,all,el('p','','Songs save themselves in this browser. Share one to keep it somewhere else too.'));
 }
+const PAGES={drums:'Drums',melody:'Melody',song:'Song'},stepWords=(word,entry)=>entry?word+': '+entry.label+(PAGES[entry.place]?' on '+PAGES[entry.place]:''):word;
+// The order of the steps stays as it is. So Undo works where the last one was made, and in the menu for all of them.
+const undoHere=()=>!Project.history.past.length||lastPlace()===showsNow();
 export function drawPhone(){
  if(!on)return;
  sameSong();const p=pattern();if(!p)return;
@@ -227,8 +242,10 @@ export function drawPhone(){
   playButton($('phonePlay'),engine.playing);const send=$('phoneShare'),mine=myTurn();
   if(send){send.textContent=mine?'Send it back':shareWord;send.classList.toggle('ready',mine&&Project.history.past.length>0);}
  }drawPages(fresh);
+ const undo=$('ideaTop').querySelector('[data-history=Undo]'),far=!undo.disabled&&!undoHere();if(undo.classList.contains('elsewhere')!==far){undo.classList.toggle('elsewhere',far);undo.setAttribute('aria-disabled',String(far));}
 }
 let shownPattern=null;
+export function playHere(){const from=startAt();playWhat();if(from!==null)songSeek(from);setHeld(keepsView());startAudio(true);}
 const shareWord=navigator.share?'Share':'Copy link',share=()=>$('copyLink').click();
 const TAB={drums:'drumPads',melody:'melody',song:'parts'};
 export function installPhone(){
@@ -236,16 +253,19 @@ export function installPhone(){
  desk.id='phoneDesk';desk.hidden=true;player.id='phonePlayer';rail.id='ideaRail';rail.setAttribute('aria-label','Pages');side.id='ideaSide';top.id='ideaTop';
  const notice=el('div');notice.id='phoneNotice';
  const play=btn('Play','Play or stop',()=>{
-  if(engine.playing)engine.halt();else{const from=startAt();playWhat();if(from!==null)songSeek(from);setHeld(keepsView());startAudio(true);told('play');}dirty=true;
+  if(engine.playing)engine.halt();else{playHere();told('play');}dirty=true;
  });play.id='phonePlay';rail.append(play);
  for(const [key,label] of [['drums','Drums'],['melody','Melody'],['song','Song']]){const b=btn(label,'Show '+label,()=>go(key),'ideaTab',TAB[key]);b.id='ideaTab-'+key;b.dataset.page=key;rail.append(b);}
  const menu=btn('Menu','Tempo, volume and your songs',()=>openSheet('menu'));menu.id='ideaMenu';menu.setAttribute('aria-expanded','false');rail.append(menu);
- const what=el('div'),tools=el('div'),undo=btn('','Undo',null,'icon','undo');what.id='ideaWhat';tools.id='ideaTools';undo.dataset.history='Undo';undo.addEventListener('click',()=>{closeSheet();dirty=true;});
+ const what=el('div'),tools=el('div'),undo=btn('','Undo',null,'icon','undo');what.id='ideaWhat';tools.id='ideaTools';undo.dataset.history='Undo';undo.addEventListener('click',e=>{
+  if(!undoHere()){e.stopImmediatePropagation();const name=PAGES[lastPlace()];toast(name?'Your last change was on '+name+'.':'Your last change was in the menu. You can undo it there.');return;}
+  closeSheet();dirty=true;
+ },true);
  const send=btn(shareWord,shareWord==='Share'?'Send this song to somebody':'Copy a link to this song',share,'primary');send.id='phoneShare';
  top.append(what,tools,undo,btn('Show me how','Every step once, on this song',startTour),...(linksWork()?[send]:[]));
  const sheet=el('div');sheet.id='ideaSheet';sheet.hidden=true;side.append(top);buildPages(side);desk.append(rail,side,sheet);
- desk.addEventListener('pointerdown',closeBeside,true);desk.addEventListener('click',fillSoon,true);desk.addEventListener('pointerup',fillSoon);
- document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement){filled=true;fillNext=false;}else if(filled){filled=false;if(on&&wide)stayOut=true;}dirty=true;});desk.addEventListener('contextmenu',e=>e.preventDefault());installStay();
+ desk.addEventListener('pointerdown',closeBeside,true);desk.addEventListener('click',clickBeside,true);desk.addEventListener('pointerdown',()=>{if(document.fullscreenElement)forFile=false;},true);markPlaces(()=>on&&wide?editPlace():undefined);desk.addEventListener('click',fillSoon,true);desk.addEventListener('pointerup',fillSoon);
+ document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement){filled=true;fillNext=false;}else if(filled){filled=false;if(on&&wide&&!stayOut){if(forFile)fillNext=true;else stayOut=true;}forFile=false;}dirty=true;});desk.addEventListener('contextmenu',e=>e.preventDefault());installStay();
 
  const lamps=el('canvas'),name=el('h2'),start=btn('Play','Play or stop',()=>{if(engine.playing)engine.halt();else{playWhat(true);setHeld(false);startAudio(true);}dirty=true;},'primary');lamps.id='playerLights';lamps.setAttribute('aria-hidden','true');name.id='playerName';start.id='playerPlay';
  const hint=el('div');hint.id='playerTurn';let glow=null;lamps.onclick=()=>{clearTimeout(glow);hint.classList.add('lit');glow=setTimeout(()=>hint.classList.remove('lit'),GLOW);};

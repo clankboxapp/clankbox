@@ -34,6 +34,7 @@ try{
  await spoil(engine,'LEVEL=.3','LEVEL=0','my-synth',/no sound that one could hear/);
  await spoil(engine,'volume.gain.linearRampToValueAtTime(0,voice.end);\n   for(const source of sources)source.stop(voice.end);','','my-synth',/still sounds 12 seconds|goes on after the key/);
  await spoil(audio,'out[side][i]=x*','out[side][i]=.1+x*','wobble',/noise although nothing comes in/);
+ await spoil(audio,'process([input],[out],p){','process([input],[out],p){for(;;);','wobble',/This never finishes/);
 
  // The page: a build, a mistake that names its line and keeps the page, the mended build.
  dev=spawn(process.execPath,['tools/dev.mjs','--no-open','--port=0'],{cwd:dir});let said='';dev.stdout.on('data',x=>said+=x);dev.stderr.on('data',x=>said+=x);
