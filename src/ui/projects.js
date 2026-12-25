@@ -36,6 +36,8 @@ import {act,journal,saveFailed,saved} from '../core/journal.js';
 import {linksWork} from '../core/song-link.js';
 import {NO_LINKS,offerLink} from './song-link.js';
 import {keepNote,savingRisk} from '../core/keep-note.js';
+import {openMidi,showMidi} from './midi-import.js';
+import {isMidi} from '../core/midi-file.js';
 
 // Said once in a browser that may lose the song, after the first save there.
 const noteKey='clankbox.keepNote'+(testMode?'.test':'');
@@ -445,18 +447,20 @@ const newerPlugin=()=>'This song was saved by Clankbox '+Project.file.savedBy+' 
 async function openFile(file){
  requireProjectIdle();act('Song file chosen');
  const dialog=$('dialog'),was=dialog.open,origin=$('content').firstChild;
- let song;
+ let song,midi;
  setReadingImports(readingImports+1);
  try{
   await libraryReady;
-  if(await isSongFile(file)){toast('Checking the song and its sounds…');song=await readSong(file);}
+  // By its first bytes too: some systems leave the end of the name away.
+  if(/\.midi?$/i.test(file.name)||isMidi(new Uint8Array(await file.slice(0,4).arrayBuffer()))){midi=null;midi=await openMidi(file);}
+  else if(await isSongFile(file)){toast('Checking the song and its sounds…');song=await readSong(file);}
   else if(/\.clankbox$/i.test(file.name))throw new Error('This file is damaged, or it is not a Clankbox song with sounds.');
   else if(file.size>limits.MANIFEST_BYTES)throw new Error('It is too large for a song.');
   else song={doc:readDocument(await file.text()),sounds:[]};
- }catch(error){throw new Error('Could not open this project. '+error.message);}
+ }catch(error){throw midi===null?error:new Error('Could not open this project. '+error.message);}
  finally{setReadingImports(readingImports-1);}
  // The window it was asked from is gone: another choice was made meanwhile.
- if(dialog.open===was&&(!was||origin===$('content').firstChild))return openRequested(song.doc,null,null,song.sounds);
+ if(dialog.open===was&&(!was||origin===$('content').firstChild))return midi?showMidi(midi,file):openRequested(song.doc,null,null,song.sounds);
 }
 // Resolve the destination first. No transport, IDs, history or recovery state
 // change while the chooser is open. A failed save must never run the switch.
@@ -544,9 +548,9 @@ async function showProjects(openOnly=false){
    btn('Save as new','Save a separate copy',safe(async()=>{await saveProject(value(),true);$('dialog').close();})),
    btn('Save to file','Save the song as a file',()=>saveToFile(value()),'','download'));
  }
- actions.append(btn('Open file','Open a song file · .clankbox or .json',safe(()=>{requireProjectIdle();$('loadProjectFile').value='';$('loadProjectFile').click();}),openOnly?'primary':'','folder'));
+ actions.append(btn('Open file','Open a song file · .clankbox, .json or a MIDI file',safe(()=>{requireProjectIdle();$('loadProjectFile').value='';$('loadProjectFile').click();}),openOnly?'primary':'','folder'));
  if(!openOnly&&soundsNeedCheck())actions.append(btn('Check sounds','Review missing sounds and sounds linked by name',checkSounds));
- box.append(actions,...(linksWork()?[]:[el('p','infoLine',NO_LINKS)]),el('p','infoLine','You can also drop a song file on this window. Save to file can put your own sounds into the file.'),
+ box.append(actions,...(linksWork()?[]:[el('p','infoLine',NO_LINKS)]),el('p','infoLine','You can also drop a song file or a MIDI file on this window. Save to file can put your own sounds into the file.'),
   el('div','caps sheetLabel','Saved in this browser'));
  const list=el('div');box.append(list);
  // Last, so that no row moves under the pointer when the saved songs have been read.
@@ -620,7 +624,7 @@ function installProjects(){
  });
  // Before the browser panel, which would take a song file for a sound.
  window.addEventListener('drop',safe(async e=>{
-  const files=[...e.dataTransfer?.files??[]],song=files.find(f=>/\.(clankbox|json)$/i.test(f.name));
+  const files=[...e.dataTransfer?.files??[]],song=files.find(f=>/\.(clankbox|json|midi?)$/i.test(f.name));
   if(!song)return;
   e.preventDefault();e.stopImmediatePropagation();clearDrop();
   if(!$('overlay').hidden)throw new Error('Start audio first, then drop your song.');
@@ -649,4 +653,4 @@ function setRendering(value){rendering=value;}
 function setSessionName(value){sessionName=value;}
 export {markUnsaved,savingProject,openFile,newerPlugin,autosave,catchUp,saveToFile,checkDirty,needsPrompt,showNewProject,fileName,installProjects,loadDocument,markClean,openRequested,projectBusy,
  writeProjectFile,writeSong,projectDocument,projectKey,rendering,requireDB,saveProject,savedState,sessionMark,sessionName,
- setRendering,setSessionName,showProjectName,showProjects,switchingProject,syncDirty};
+ requireProjectIdle,setRendering,setSessionName,showProjectName,showProjects,switchingProject,syncDirty};

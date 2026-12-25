@@ -49,3 +49,9 @@ export const FAULT_WAIT=50;
 // How often a second tab looks whether the first is gone.
 export const TAB_CHECK_MS=1000;
 export const AUTOSAVE_MS=30000, FIRST_COPY_MS=100, TICK_MS=25, LOOKAHEAD_MIN=.1, LOOKAHEAD_PHONE=.2, LOOKAHEAD_MAX=.25;
+// A MIDI file: its size, the notes and parts that are read, the steps of the Timeline it may fill,
+// and the characters its song may take when saved, so that Undo keeps at least two steps. So many
+// notes may ring on one key before the oldest ends.
+export const MIDI_FILE=4*MiB, MIDI_READ=200000, MIDI_PARTS=128, MIDI_STEPS=32768, MIDI_SONG=8000000, MIDI_RINGING=8;
+// How finely an exported song counts a quarter note.
+export const MIDI_TICKS=960;

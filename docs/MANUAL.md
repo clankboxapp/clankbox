@@ -294,7 +294,7 @@ Splitting links the right piece to its predecessor's end. Tempo changes recomput
 
 **New Project** opens a choice of two templates. **Blank Project** starts at bar one in Pattern mode at 120 BPM, 4/4. Its nine channels have the demo routing with every send at 0, one empty 16-step pattern, no notes and an empty 16-track Timeline. Add a step or note for Pattern playback. Place a pattern or audio clip for Song playback. **Starter Demo** loads Night Shift with three patterns and eight arranged bars at 122 BPM.
 
-**Open Project** shows browser saves newest first with name, local date and time, size and BPM. That size excludes audio files. **Open file** reads a song file, `.clankbox` or `.json`, and so does dropping one on the window. **Example songs** lists Night Stocker and Night Shift. Click the current project name to manage browser saves, use **Save as new**, or **Save to file**.
+**Open Project** shows browser saves newest first with name, local date and time, size and BPM. That size excludes audio files. **Open file** reads a song file, `.clankbox` or `.json`, and so does dropping one on the window. It also reads MIDI files, see below. **Example songs** lists Night Stocker and Night Shift. Click the current project name to manage browser saves, use **Save as new**, or **Save to file**.
 
 **Save in browser** (Ctrl/Cmd+S) writes to the `projects` store in IndexedDB for this browser profile and page origin. Reopen from the same browser and address. Changing the host or port, switching from a file URL to localhost, or clearing site data can separate you from those saves. A value that is still being typed is applied first. The first save of a song called Untitled asks for a name, and so does **Save** in the question about unsaved changes. Enter or a second Ctrl+S saves. While another window is open, the song is saved at once under the name it has. The recovery copy never asks.
 
@@ -307,6 +307,8 @@ Switching stops playback, rebuilds the audio graph on the same device, clears un
 A project file is JSON. [FORMAT.md](FORMAT.md) describes every field, its limits, what happens to files of older versions, and the message for each file that is refused. The song stays as it is when a file is refused.
 
 A plugin that this build does not have is named when the song opens. An instrument is then silent and an effect lets the sound through, even on the Master, so check levels if the limiter is missing. Saving keeps its settings. Removing the placeholder drops them.
+
+**Opening a MIDI file.** `.mid` files of type 0 and 1 open in a window with their tempo, length and tracks. **Open as a new song** and **Add to this song** make ordinary channels, patterns and clips, and the saved song does not say where they came from. One channel for each track, and for each MIDI channel in it. The program number, or else the name of the track, chooses the sound. Channel 10 becomes the drum synths, hits on the grid as steps and others as notes. Start and length are fractions of a step as in the file, strength is the MIDI value divided by 127. The tempo is rounded to a whole number from 40 to 300. A note can be 256 steps long. Limits: 4 MB, 200,000 notes, 128 tracks with notes, 32,768 steps, and about 8 MB for the finished song, so that Undo still holds steps of it. What does not fit is named in the window. Pedal, pitch bend, controllers, pressure and lyrics are left out and named. A damaged file, type 2 and film time codes end with a sentence.
 
 **A song and its sounds.** A song of built-in sounds is saved as JSON and is complete. When a song uses imported or recorded sounds, **Save to file** asks: **Song with sounds** writes a `.clankbox` file that also holds the original sound files, **Song only** writes the JSON without them. Opening a `.clankbox` file checks all of it first, then adds the sounds that are not in the library yet, in the folder Projects, and opens the song. If the file is damaged, larger than 512 MB, or does not fit in the browser's storage, nothing changes and the message says why. Builds before 28.3 refuse the file.
 
@@ -357,7 +359,9 @@ Before rendering, the panel estimates audio buffer memory for the selected range
 
 **An [OfflineAudioContext](https://developer.mozilla.org/en-US/docs/Web/API/OfflineAudioContext) cannot be aborted.** Clankbox stops scheduling and encoding work, releases its graph, ignores the result and prevents the download. The browser may still finish native work. With offline suspension, roughly four-second windows share one continuous mixer. The tested Firefox path schedules in batches and renders continuously, with an AudioWorklet transferring PCM blocks when available. An incomplete stream falls back to encoding the rendered buffer. These paths still allocate the full stereo render.
 
-**Pattern MIDI** downloads a format-0 file at 480 ticks per quarter note with tempo, time signature, swing-adjusted timing, steps and notes. It includes muted parts, expands layers and maps kit percussion to MIDI channel 10. Pitched parts share the other 15 channels cyclically. Steps with positive chance are included without random draws. MIDI cannot carry this mix, the sample audio or the instrument patches.
+**Export MIDI** follows the range. **Full song** and **Loop region** download a type 1 file at 960 ticks per quarter note: a first track with the name of the song, tempo and time signature, then one track for each channel that sounds. The notes are the events of playback, so swing, clip edges, muted tracks and channels, solo and the draws of steps with a chance are as in the WAV. Kit percussion goes to MIDI channel 10 with its General MIDI key, toms to the one of six keys that is nearest to their pitch. The other channels share the remaining 15 cyclically, each in its own track. A layer is one track that holds what its targets play. Pads keep the key that picks the pad. A pitch between two keys goes to the nearest, two equal notes at one time become one, and the window counts both.
+
+A pattern downloads as a type 0 file at 480 ticks per quarter note with all its steps and notes. It includes muted parts, and steps with positive chance are included without random draws. MIDI cannot carry the mix, the sample audio or the instrument patches.
 
 <a id="s12"></a>
 ## 12. Controls
@@ -453,7 +457,7 @@ Edit the HTML in `src/index.html`, the styles in `src/style.css` and colours, si
 | Playback | `AudioEngine`, `startTicker`, `refreshFrames`, `cacheScore`, `verifyScore`, `schedule`, `dispatch` |
 | Editing | `musicalSnapshot`, `commitEdit`, `restoreMusic`, `travelHistory`, `parameter` |
 | Project switching and durability | `showNewProject`, `showProjects`, `openRequested`, `loadDocument`, `saveProject`, `autosave`, `acquireStorage`, `storagePanel`, `projectMigrations`, `validateDocument` |
-| Rendering | `exportMemory`, `renderAudio`, `writePCM`, `encodeWav`, `patternMidi` |
+| Rendering | `exportMemory`, `renderAudio`, `writePCM`, `encodeWav`, `patternMidi`, `songMidi` |
 | User reference and tests | `shortcuts`, `legacyFixtures`, `runChecks`, `runTestMode` |
 
 ### Rules for changes

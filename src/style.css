@@ -600,6 +600,13 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
 #dialog #tip{position:fixed}
 #cancelStrip{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 12px;border-radius:var(--corner-segment);background:var(--warn);color:var(--ink);font-weight:600}
 #content .projectChoice{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;margin-top:10px;padding:13px 14px;text-align:left;white-space:normal}
+.midiName{margin:0 0 4px;font-size:var(--text-strong);font-weight:700;overflow-wrap:anywhere}
+.midiTracks{max-height:min(38vh,340px);margin:10px 0;overflow:auto;border:1px solid var(--line);border-radius:var(--corner-small)}
+.midiTrack{display:flex;align-items:center;gap:10px;min-height:32px;padding:4px 12px;cursor:pointer}
+.midiTrack span{flex:1;min-width:0;overflow-wrap:anywhere}
+.midiTrack small{flex:none;max-width:55%;color:var(--quiet);font-size:var(--text-size);text-align:right}
+.midiNotes p{margin:4px 0}
+#content .projectChoice:disabled{opacity:.5}
 .projectChoice strong{font-size:var(--text-strong)}
 .projectChoice small{font-size:var(--text-size);font-weight:400}
 .pluginList{width:100%;margin-block:12px;border-collapse:collapse;overflow-wrap:anywhere}

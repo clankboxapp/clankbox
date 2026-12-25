@@ -1,7 +1,7 @@
 import * as limits from '../core/limits.js';
 import {Project,sampleRefs,selectedPattern} from '../core/project.js';
 import {library,projectSamples} from '../storage/library.js';
-import {checkExport,encodeWav,patternMidi,renderAudio,renderSeconds,untilSilent} from '../engine/export.js';
+import {checkExport,encodeWav,patternMidi,renderAudio,renderSeconds,songMidi,untilSilent} from '../engine/export.js';
 import {engine} from '../engine/audio-engine.js';
 import {$,btn,el,options} from './dom.js';
 import {historyButtons,waitingForSamples} from './history.js';
@@ -13,6 +13,7 @@ import {reviewBefore} from './storage.js';
 import {applyTyping} from './typing.js';
 
 let activeExport=null;
+const count=(n,one)=>n.toLocaleString('en')+' '+one+(n===1?'':'s');
 // Budget the stereo float render, encoded PCM and a second PCM copy for Blob
 // assembly. Sample buffers, browser internals and DSP nodes can add more.
 const exportWarning=limits.EXPORT_WARNING_MIB*limits.MiB,inMB=(bytes,digits=0)=>(bytes/limits.MiB).toFixed(digits)+' MB';
@@ -31,7 +32,7 @@ function exportPanel(){
  // A song ends with its last echo. A loop or a single pattern needs its exact length. What someone chose stays.
  let chosen=false;const suggest=()=>{if(!chosen)tail.value=scope.value==='song'?'auto':'0';},auto=()=>tail.value==='auto';
  const note=el('p','infoLine');note.id='exportTail';note.setAttribute('aria-live','polite');
- const details=el('p','infoLine'),status=el('p','infoLine'),bar=el('progress');
+ const details=el('p','infoLine'),about=el('p','infoLine'),status=el('p','infoLine'),told=el('p','infoLine'),bar=el('progress');
  bar.style.width='100%';bar.max=1;bar.value=0;bar.hidden=true;bar.setAttribute('aria-label','WAV export progress');
  const memory=el('p','infoLine');
  memory.id='exportMemory';memory.setAttribute('aria-live','polite');
@@ -47,13 +48,15 @@ function exportPanel(){
    (continuous?' This browser renders continuously and schedules the entire selection in memory.':'')+
    (warn?' High memory use (≥ '+inMB(exportWarning)+'). The tab may run out of memory. Export shorter loop regions.':'');
   details.textContent=engine.ctx.sampleRate+' Hz · '+(auto()?'at most ':'')+inMB(duration*engine.ctx.sampleRate*Number(depth.value)/4,1);
+  about.textContent='WAV includes the mixer, sends and master effects. MIDI holds the notes of '+(scope.value==='pattern'?'the pattern, including muted parts':'the Timeline as you hear them, without muted parts')+
+   '. It can’t hold sounds, effects, volumes, automation or audio clips.';
  }
  tail.onchange=()=>{chosen=true;info();};scope.onchange=()=>{suggest();info();};depth.onchange=info;
  suggest();info();box.append(note,details,memory);
  const missing=[...sampleRefs(Project)].filter(id=>!library.cache.get(id)?.normal);
  if(missing.length)box.append(el('p','warning','Missing audio will be silent • '+missing.map(id=>Project.samples.find(s=>s.id===id)?.name||id).join(', ')));
  const faults=playbackIssues();if(faults)box.append(faults);
- box.append(el('p','infoLine','WAV includes the mixer, sends and master effects. MIDI contains the selected pattern’s steps and notes, including muted parts. It leaves out audio and effects.'),bar,status);
+ box.append(about,bar,status,told);told.setAttribute('role','status');
  const clock=el('p','infoLine');
  clock.hidden=true;box.append(clock);
  const strip=el('div');strip.id='cancelStrip';strip.hidden=true;strip.setAttribute('role','alert');
@@ -62,12 +65,19 @@ function exportPanel(){
  strip.append(el('span','grow','Discard unfinished audio?'),keep,discard);box.append(strip);
  const cancel=btn('Cancel','Cancel this export and discard its audio',()=>activeExport?.abort(),'danger');
  cancel.id='cancelExport';cancel.hidden=true;cancel.disabled=true;
- const midi=btn('Pattern MIDI','Download '+selectedPattern().name+' as MIDI',safe(()=>{
-  download(patternMidi(),fileName(sessionName+' - '+selectedPattern().name)+'.mid');
+ const midi=btn('Export MIDI','Download the notes of this range',safe(()=>{
+  if(scope.value==='pattern'){download(patternMidi(),fileName(sessionName+' - '+selectedPattern().name)+'.mid');told.textContent='MIDI ready';return;}
+  const made=songMidi(sessionName,scope.value);
+  if(!made.notes){told.textContent='The Timeline plays no notes here, so there is no MIDI file to make.';return;}
+  download(made.blob,fileName(sessionName+' - '+scope.value)+'.mid');
+  told.textContent=['MIDI ready · '+count(made.tracks,'track')+' · '+count(made.notes,'note')+'.',
+   ...(made.moved?[count(made.moved,'note')+(made.moved===1?' lies':' lie')+' between two keys and '+(made.moved===1?'is':'are')+' on the nearest one.']:[]),
+   ...(made.tuned.length?['A drum has one key in a MIDI file, so the pitch of '+made.tuned.join(', ')+' is not in it.']:[]),
+   ...(made.merged?[count(made.merged,'note')+' lay on top of another of the same sound and '+(made.merged===1?'is':'are')+' one with it.']:[])].join(' ');
  }));
  const wav=btn('Export WAV','Render and download the mix',safe(async()=>{
   if(rendering||projectBusy||waitingForSamples||importing||micSession)throw new Error('Finish the current operation before exporting.');
-  const controls=[midi,wav,scope,depth,tail];
+  told.textContent='';const controls=[midi,wav,scope,depth,tail];
   const controller=new AbortController(),job={signal:controller.signal,bits:Number(depth.value),parts:[]};
   const start=performance.now();
   const stamp=seconds=>Math.floor(seconds/60)+'m '+String(Math.floor(seconds%60)).padStart(2,'0')+'s';

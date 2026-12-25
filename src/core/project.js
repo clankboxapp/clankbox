@@ -154,6 +154,6 @@ export function toDocument(source,name,samples){
  return structuredClone({format:FORMAT,version:projectVersion,madeBy:file.madeBy,savedBy:build,needs:needsOf(source),name,...file.fields,
   project:{...music,...file.project},samples:samples??refs});
 }
-export {idCounter,newId,pianoNote,defaultPerformance,performanceSettings,makeChannel,newStep,makePattern,makeFx,makeStrip,
+export {trackColors,idCounter,newId,pianoNote,defaultPerformance,performanceSettings,makeChannel,newStep,makePattern,makeFx,makeStrip,
  mixTracks,stripById,dBToGain,canRoute,createProject,byId,patternById,selectedPattern,beatSize,barSize,patternClip,
  feeds,soundSlots,starterPlaylist,relinkSounds,sampleRefs,startupChannel,opensIn,Project,samplerDefaults,sampleRateFor,setBoundary,stateMark};

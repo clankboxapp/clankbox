@@ -227,11 +227,26 @@ Right-click a channel level or pan, the filter of **Triple Osc**, **Advanced Syn
 
 - **New Project** offers **Blank Project** (120 BPM, 4/4) or **Starter Demo** (Night Shift). A blank song has no reverb sends. Click a step in its **Beat Grid** to add your first sound.
 - **Open Project** lists recent saves and the example songs Night Stocker and Night Shift. **Open file** opens a song file, and you can also drop one on the window. Your library stays either way.
+- **Open file** opens MIDI files too. See [Open a MIDI file](#open-a-midi-file).
 - When you switch, **Save** keeps your changes in this browser first, **Discard** continues without saving and **Cancel** stays in the open song.
 - **Recover last session** says which song it brings back, from when, and whether that work was saved.
 - Recovered work counts as unsaved until you save it. The window behind the name of your song lists earlier unsaved work under **Unsaved work kept for recovery**, until you save or discard it.
 - Finish imports and exports and turn recording off before switching.
 - A saved song that is damaged stays in the list with its name and can be saved to a file. It never hides the others.
+
+## Open a MIDI file
+
+Drop a `.mid` file on the window, or choose it with **Open Project** and **Open file**. A window shows its tempo, its length and every track with its number of notes. Take the tick away from tracks you don’t want. Nothing changes until you press one of the two buttons.
+
+- **Open as a new song** makes a song with the tempo and time signature of the file. If you have unsaved work, it asks first.
+- **Add to this song** puts the tracks into the song that is open, as new channels and patterns. Your tempo stays, and one Undo takes everything out again. The clips start at bar 1 on free tracks of the **Timeline**. If there is no room, they go behind your song.
+
+Every track becomes a channel with a built-in sound of its kind: bass, keys, pad, lead and so on. A MIDI file holds notes and no sound, so it will not sound the way it did elsewhere. Double-click a channel to change its sound. Drums get a channel each, and the window names those that play on the nearest sound.
+
+- Notes keep their start, length and strength exactly. Four bars make a pattern, and bars that repeat share one. A note that is held longer rings on under the next pattern, whose clip then lies one track lower.
+- A song has one tempo, as a whole number, and one time signature. The window says when the file has more.
+- The sustain pedal, pitch bend and volume changes are not taken over. The window names what your file has.
+- Files of type 0 and 1 open, up to 4 MB. If a very long file does not fit, the window says how many bars do.
 
 ## Saving
 
@@ -298,6 +313,15 @@ A sound that cannot be found by its content is muted, never swapped for another 
 - **Export** shows the estimated memory for the WAV. At 512 MB or more, consider shorter loop regions. Firefox may schedule the entire selection before it starts to render.
 - Layers play at note starts. A region that begins midway through a layer note skips that note.
 - Trimming the left half of split audio moves the right half to its new end. Moving either half alone or deleting the left releases the link.
+
+### The notes as a MIDI file
+
+**Export MIDI** writes the notes of the range you choose, for another music program.
+
+- **Full song** and **Loop region** hold what the Timeline plays as you hear it, swing included. Muted channels and tracks are left out. Every channel becomes a track with its name, and drums lie on channel 10 with their usual keys. Drum pads keep their own keys.
+- A pattern holds all of its notes, also those of muted channels, in one track.
+- A MIDI file holds notes, names, the tempo and the time signature. It can’t hold sounds, effects, volumes, automation or audio clips. If a note has to differ, for example a tuned kick, the window says so.
+- Clankbox opens its own MIDI files too, with the same notes and new sounds. To keep a song, use **Save to file**.
 
 ## Knobs, faders and typed values
 

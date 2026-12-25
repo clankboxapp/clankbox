@@ -1,12 +1,14 @@
 import * as limits from '../core/limits.js';
 import {testMode} from '../environment.js';
-import {clamp} from '../core/math.js';
+import {clamp,range,stepDraw,warp,warpEnd} from '../core/math.js';
+import {drumKey} from '../core/midi-song.js';
+import {midiBytes,midiNote,songTime,trackName} from '../core/midi-write.js';
 import {loadCrusher,writePCM} from './worklets.js';
 import {Project,byId,selectedPattern} from '../core/project.js';
 import {AudioEngine,disposeGraph,engine} from './audio-engine.js';
 import {capabilities,effectFor} from '../core/registry.js';
 import {stoppedParts} from './status.js';
-import {channelEvents} from '../core/steps-or-notes.js';
+import {channelEvents,notesOnly} from '../core/steps-or-notes.js';
 import {stepLength} from '../core/step-notes.js';
 import {scoreEvents,songLength,songScore,timeline} from '../core/clips.js';
 
@@ -193,14 +195,22 @@ async function encodeWav(buffer,bits,progress=()=>{},job=null){
  progress(.99,'Finishing WAV');await yieldUI();checkExport(job);
  return new Blob(parts,{type:'audio/wav'});
 }
-// Standard MIDI file, format 0. Quarter notes use 480 ticks. The drum kit
-// maps to General MIDI percussion on channel 10, with separate pitched parts.
+// The key a MIDI file gets for what a channel plays. Drums have one key each, toms one for each height. The
+// key of a pad only picks the pad. `exact` is false where the file has no such pitch.
+function midiKey(c,pitch){
+ const {midiDrum}=capabilities(c),tuned=pitch+c.pitch+Project.master.pitch;
+ if(midiDrum!==null){const height=tuned-limits.STEP_KEY,{key,exact}=drumKey(c.type,midiDrum,height);return {drum:true,key,exact};}
+ const wanted=notesOnly(c)?pitch:tuned,key=clamp(Math.round(wanted),0,limits.MIDI_MAX);
+ return {drum:false,key,exact:key===wanted};
+}
+const strength=velocity=>clamp(Math.round(velocity*limits.MIDI_MAX),1,limits.MIDI_MAX);
+const DRUMS=9,PITCHED=range(16).filter(n=>n!==DRUMS);
+// The selected pattern in one track, with 480 ticks to a quarter note. Muted parts are in it.
 function patternMidi(){
  const pattern=selectedPattern(),frames=timeline('pattern');
  const clock=new AudioEngine();clock.frames=frames;
  const tick=x=>Math.round(clock.warp(x)*120),end=tick(pattern.length);
- const parts=new Map(),events=[],track=[];
- const channels=[0,1,2,3,4,5,6,7,8,10,11,12,13,14,15];
+ const parts=new Map(),events=songTime(Project);
  // `step` marks a rack step. A held instrument plays it for a time of its own.
  function emit(c,pitch,start,span,velocity,step=false){
   if(!velocity)return;
@@ -212,10 +222,10 @@ function patternMidi(){
   if(!pitched&&midiDrum===null)return;
   if(step&&sustains===true)span=stepLength(start,pitch,pattern,{hold:key=>engine.instruments.get(c.id)?.stepHold(key)??null,
    stepSeconds:engine.stepSeconds,swing:Project.swing});
-  if(midiDrum===null&&!parts.has(c))parts.set(c,channels[parts.size%channels.length]);
-  const part=midiDrum!==null?9:parts.get(c),note=midiDrum??clamp(Math.round(pitch+c.pitch+Project.master.pitch),0,limits.MIDI_MAX);
+  const {drum,key}=midiKey(c,pitch);
+  if(!drum&&!parts.has(c))parts.set(c,PITCHED[parts.size%PITCHED.length]);
   const a=Math.min(end-1,tick(start)),b=clamp(tick(Math.min(pattern.length,start+span)),a+1,end);
-  events.push([a,0x90|part,note,clamp(Math.round(velocity*limits.MIDI_MAX),1,limits.MIDI_MAX)],[b,0x80|part,note,0]);
+  events.push(...midiNote(drum?DRUMS:parts.get(c),key,a,b,strength(velocity)));
  }
  for(const c of Project.channels){
   const gate=capabilities(c).stepGate;
@@ -224,20 +234,49 @@ function patternMidi(){
    else if(n.step.chance>0)emit(c,n.pitch,n.start,gate?c[gate]:1,n.velocity,true);
   }
  }
- const tempo=Math.round(60000000/Project.tempo);
- track.push(0,255,81,3,tempo>>16,tempo>>8,tempo,0,255,88,4,Project.numerator,Math.log2(Project.denominator),24,8);
- let previous=0;
- function delta(at){
-  let n=at-previous;previous=at;
-  const bytes=[n&127];while((n>>>=7)>0)bytes.unshift(128|(n&127));
-  track.push(...bytes);
+ return new Blob([midiBytes([events],{type:0,division:480,end})],{type:'audio/midi'});
+}
+// What the Timeline plays, one track for each channel: the same events as playback, the same draws for steps with
+// a chance, and nothing that is muted. `moved`, `tuned` and `merged` tell where the file has to differ.
+function songMidi(name,scope='song'){
+ const frames=timeline(scope),{swing}=Project,origin=frames.origin,length=frames.length,TICKS=limits.MIDI_TICKS/4;
+ const time=pos=>warp(pos,length,swing,origin),tick=x=>Math.max(0,Math.round(x*TICKS));
+ const tracks=new Map(Project.channels.filter(c=>engine.buses.get(c.id)?.audible).map(c=>[c,new Map()]));
+ const tuned=new Set();let moved=0,merged=0;
+ // `stop` is where a note ends, in straight steps. A Beat Grid step has none: `stop` is null.
+ function emit(owner,c,pitch,velocity,pos,stop){
+  const {targets,stepGate}=capabilities(c),start=time(pos);
+  if(targets){
+   for(const t of c.targets.map(byId))if(t&&capabilities(t).layerable&&!t.mute)emit(owner,t,pitch+c.pitch,velocity,pos,stop);
+   return;
+  }
+  if(stop===null){
+   const hold=engine.instruments.get(c.id)?.stepHold(pitch)??null;
+   stop=hold===null?warpEnd(pos+(stepGate?c[stepGate]:1),length,swing,origin):start+hold/engine.stepSeconds;
+  }
+  const {drum,key,exact}=midiKey(c,pitch),at=tick(start),end=Math.max(at+1,tick(stop)),notes=tracks.get(owner),place=[drum,key,at].join('/'),there=notes.get(place);
+  if(!exact){if(drum)tuned.add(c.name);else moved++;}
+  if(there){merged++;there.end=Math.max(there.end,end);there.velocity=Math.max(there.velocity,strength(velocity));}
+  else notes.set(place,{drum,key,at,end,velocity:strength(velocity)});
  }
- events.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
- for(const [at,status,note,velocity] of events){delta(at);track.push(status,note,velocity);}
- delta(end);track.push(255,47,0);
- const n=track.length;
- const header=[77,84,104,100,0,0,0,6,0,0,0,1,1,224,77,84,114,107,n>>>24,n>>>16,n>>>8,n];
- return new Blob([new Uint8Array(header),new Uint8Array(track)],{type:'audio/midi'});
+ for(const {pos,pattern,i,channel,note,clip,span} of songScore(frames)){
+  if(!pattern)continue;
+  if(note){
+   if(note.velocity>0&&tracks.has(channel))emit(channel,channel,note.key,note.velocity,pos,warpEnd(pos+span,length,swing,origin));
+   continue;
+  }
+  for(const c of tracks.keys()){
+   const step=pattern.tracks[c.id][i];
+   if(step.on&&step.velocity&&!(step.chance<1&&stepDraw(origin+pos,pattern,clip,c,i)>=step.chance))emit(c,c,limits.STEP_KEY+step.pitch,step.velocity,pos,null);
+  }
+ }
+ const played=[...tracks].filter(([,notes])=>notes.size);let pitched=0;
+ const written=played.map(([c,notes])=>{
+  const all=[...notes.values()],channel=all.some(n=>!n.drum)?PITCHED[pitched++%PITCHED.length]:DRUMS;
+  return [[0,trackName(c.name)],...all.flatMap(n=>midiNote(n.drum?DRUMS:channel,n.key,n.at,n.end,n.velocity))];
+ });
+ const file=midiBytes([[[0,trackName(name)],...songTime(Project)],...written],{type:1,division:limits.MIDI_TICKS,end:tick(length)});
+ return {blob:new Blob([file],{type:'audio/midi'}),tracks:played.length,notes:played.reduce((n,[,notes])=>n+notes.size,0),moved,merged,tuned:[...tuned]};
 }
 
-export {checkExport,encodeWav,patternMidi,renderAudio,renderSeconds,untilSilent,yieldUI};
+export {checkExport,encodeWav,patternMidi,renderAudio,renderSeconds,songMidi,untilSilent,yieldUI};

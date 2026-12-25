@@ -1,7 +1,7 @@
 import * as limits from '../core/limits.js';
 import {count} from '../startup.js';
 import {smooth,transitions} from './effects.js';
-import {clamp,drawFor,frameAt,hashOf,unwarp,warp,warpEnd} from '../core/math.js';
+import {clamp,frameAt,hashOf,stepDraw,unwarp,warp,warpEnd} from '../core/math.js';
 import {Project,barSize,beatSize,byId,makeChannel,performanceSettings} from '../core/project.js';
 import {AudioRoute,MixerEngine} from './mixer.js';
 import {busPaths,hasMacros} from './shared.js';
@@ -457,7 +457,7 @@ class AudioEngine{
   for(const c of this.orderedChannels()){
    const step=pattern.tracks[c.id][i];
    if(!this.buses.get(c.id).audible||!step.on||!step.velocity)continue;
-   if(step.chance<1&&drawFor(place,pattern.id,clip?.id||0,c.id,i)>=step.chance)continue;
+   if(step.chance<1&&stepDraw(origin+start,pattern,clip,c,i)>=step.chance)continue;
    locate(c.id,0,i);
    // From the channel's own ID, so nothing on another channel can change it.
    this.eventSeed=hashOf(...this.eventPlace);

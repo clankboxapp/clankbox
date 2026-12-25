@@ -47,6 +47,8 @@ export function hashOf(...parts){
 }
 // The same as an even number from 0 to 1.
 export const drawFor=(...parts)=>hashOf(...parts)/4294967296;
+// A step with a chance sounds when this is below it. `at` counts steps from the start of the song.
+export const stepDraw=(at,pattern,clip,channel,i)=>drawFor(Math.round(at*4096),pattern.id,clip?.id||0,channel.id,i);
 // Neighbouring seeds, such as two hits of one key, start far apart in a stream.
 export function mixSeed(seed){
  let x=Math.imul(seed^(seed>>>16),0x7feb352d);

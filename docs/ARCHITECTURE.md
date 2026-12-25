@@ -19,6 +19,8 @@ modules and embeds worklet source as text. No modules need fetching at runtime.
 | `storage/library.js` | IndexedDB transactions, hash identity, sample resolution, decoded cache and banks. |
 | `core/song-link.js` | A song in an address: pack, check, unpack within a limit. No page code, so `test/link.mjs` uses it too. `core/link-parts.js` leaves out what a blank song has, against the frozen `core/link-base.js`. `ui/song-link.js` has Copy link and the song that came with the address. |
 | `ui/phone.js` | The screens on a phone, built once and shown instead of `#studio` when the first pointer is a finger and one side of the screen is under 600 px: `#phonePlayer` upright, `#phoneDesk` sideways or turned by CSS. `core/copy-bar.js` copies a bar to the next. `core/keep-note.js` knows the browsers that may lose a saved song. Same engine, same Project, same edits through `commitEdit`. `core/scale.js` guesses the scale for its keys. |
+| `core/midi-file.js`, `core/midi-song.js` | A MIDI file: read it strictly, then plan the song and make its channels, patterns and clips. Neither knows the page. `ui/midi-import.js` is the window. |
+| `core/midi-write.js`, `songMidi` in `engine/export.js` | Writes a MIDI file. `songMidi` goes through the events of `songScore` like `dispatch` in the engine does, and steps with a chance ask the same `stepDraw`. |
 | `storage/song-file.js` | A song with its own sounds in one file: build, check, add. Laid out like a library backup, `pack` in `library.js` writes both. |
 | `core/journal.js`, `ui/report.js`, `ui/problems.js` | Report a problem. The journal keeps errors, actions and faults in memory, at a fixed length. `report.js` makes the text: each part on its own, and a text only comes in when it stands in our own code (`known`). `problems.js` is the window and the error message. |
 | `ui/help.js` | The basics, at most 600 words. Longer texts go into docs/GUIDE.md, which the website guide is made from. |
@@ -54,7 +56,7 @@ modules and embeds worklet source as text. No modules need fetching at runtime.
    Instruments trigger voices into channel buses. Inserts feed routed strips,
    sends and Master. `automation-playback.js` schedules parameter changes.
    Offline rendering uses a separate context and the same graph before PCM
-   encoding. MIDI export reads pattern events directly.
+   encoding. A pattern as MIDI reads its events directly, a song reads `songScore`.
 
 ## Where to extend
 
