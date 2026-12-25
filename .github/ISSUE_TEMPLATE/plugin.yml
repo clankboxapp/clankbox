@@ -1,0 +1,39 @@
+name: I made a plugin
+description: Send a synth, a drum or an effect that you made for Clankbox.
+title: "Plugin: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Nice! Run `npm run check -- its-name` first. It tells you whether anything is still missing.
+        Somebody reads every line and listens to it before it goes in, so an answer can take a while.
+  - type: input
+    id: name
+    attributes:
+      label: What is it called?
+      placeholder: My Synth
+    validations:
+      required: true
+  - type: input
+    id: sentence
+    attributes:
+      label: What does it do? One sentence is enough.
+      placeholder: A soft bell that gets darker the lower you play.
+    validations:
+      required: true
+  - type: textarea
+    id: folder
+    attributes:
+      label: The folder of your plugin
+      description: Zip your folder from `src/plugins/` and drop the zip file into this field. Only that one folder, please.
+    validations:
+      required: true
+  - type: checkboxes
+    id: yes
+    attributes:
+      label: Two things we need from you
+      options:
+        - label: It is my own work, without samples.
+          required: true
+        - label: It may be published under the MIT licence.
+          required: true

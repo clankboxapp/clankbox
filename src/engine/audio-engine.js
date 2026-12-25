@@ -323,7 +323,8 @@ class AudioEngine{
  }
  // Rebuild only the unsounded lookahead. Keeping an absolute clock across
  // ordinary ticks avoids accumulating callback jitter over a long session.
- change(edit,restart=false,immediate=false){
+ // `to` turns the place that plays into the one to go on from. The beat goes on without a gap.
+ change(edit,restart=false,immediate=false,to=null){
   // Apply the gesture now, then reschedule once for the whole animation frame.
   // Transport changes need the previous clock and are always handled inline.
   if(this.playing&&!restart&&!immediate){
@@ -341,14 +342,15 @@ class AudioEngine{
    finishRecordings(time);this.monitored=new WeakMap();
    for(const v of this.voices)if(v.scheduled)v.stop(this.ctx.currentTime);
   }
-  const phase=this.at(time),wait=playing?this.waitLeft(this.phaseAt(time)):0;
+  const phase=this.at(time),goal=to?.(phase),wait=playing?this.waitLeft(this.phaseAt(time)):0;
   const ending=playing&&!Project.loop&&phase>=this.frames.length;
   let pendingStart=playing?Math.max(time,this.anchor+this.startPhase*this.stepSeconds):time;
   const countBeats=(pendingStart-time)/(beatSize()*this.stepSeconds);
   if(playing){
    this.mixer.releaseDucks(time);
    for(const v of this.voices){
-    if(v.scheduled&&v.start>=time)v.stop(time);
+    // A sound clip belongs to the Timeline, which is left here.
+    if(v.scheduled&&v.start>=time||to&&v.clipId!==undefined)v.stop(time);
     else v.undoFutureChoke(time);
    }
   }
@@ -364,7 +366,7 @@ class AudioEngine{
   if(ending&&!restart&&!Project.loop){
    this.halt(false,true);return;
   }
-  this.position=restart?0:playing&&Project.loop?phase:phase%this.frames.length;
+  this.position=restart?0:to?goal:playing&&Project.loop?phase:phase%this.frames.length;
   if(playing)this.begin(this.position,pendingStart,restart?undefined:Math.min(wait,this.waitAt(this.position)));
   else if(this.state==='paused'&&(this.automation.active||this.frames.clips?.some(c=>c.type==='automation'))){
    this.cacheScore();this.automation.chase(this.position,this.ctx.currentTime,true);

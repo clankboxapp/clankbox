@@ -53,7 +53,7 @@ function divide(ratio){
  $('dockDivider').setAttribute('aria-valuenow',Math.round(dock.ratio*100));
 }
 function showDock(settings,save=true){
- Object.assign(dock,settings);
+ const was=roll.visible&&[dock.mode,dock.first,dock.second].join();Object.assign(dock,settings);
  const split=dock.mode!=='single',has=id=>dock.first===id||split&&dock.second===id;
  $('dock').dataset.mode=dock.mode;
  $('dockDivider').hidden=!split;
@@ -69,7 +69,7 @@ function showDock(settings,save=true){
  toggle($('viewMixer'),openMixer);toggle($('layoutSwitch'),split);
  updateViews();
  if(openMixer){renderMixer();selectStrip(mixView.id,true);}
- if(roll.visible)syncEditors();
+ if(roll.visible){if(was!==[dock.mode,dock.first,dock.second].join())roll.open=true;syncEditors();}
  if(arrangement.visible)layoutPlaylist();
  if(save)rememberDock();
 }

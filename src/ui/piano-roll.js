@@ -21,11 +21,12 @@ import {songDraft} from './typing.js';
 import {scales} from '../core/scale.js';
 import {channelState} from '../core/steps-or-notes.js';
 import {boxesBack,convertNotes,convertSteps,gateNotes,timingOf} from './steps-or-notes.js';
+import {PLAYED} from './note-box.js';
 
 // Piano roll coordinates are in sixteenths and MIDI pitches, independent of zoom.
 const intervals={Single:[0],Maj:[0,4,7],Min:[0,3,7],'7th':[0,4,7,10],Maj7:[0,4,7,11],Min7:[0,3,7,10],Sus2:[0,2,7],Sus4:[0,5,7],Dim:[0,3,6],Aug:[0,4,8]};
 const roll={visible:false,tool:'draw',before:'draw',h:19,zoom:1,step:50,gutter:sizes.rollKeys,ruler:sizes.ruler,selection:new Set(),
- lastLength:null,clipboard:[],caret:0,focus:null,center:60,open:true,top:0,box:null,lastCursor:null,manualHeight:false,viewportHeight:0};
+ lastLength:null,clipboard:[],caret:0,focus:null,center:60,open:true,top:0,box:null,lastCursor:null,song:null,manualHeight:false,manualWidth:false,viewportHeight:0,viewportWidth:0};
 const pitchScroll=$('pitchScroll'),timeScroll=$('timeScroll');
 const patternHere=()=>patternById(displayed);
 const notesHere=()=>patternHere().notes[selected];
@@ -45,12 +46,14 @@ const rollSpan=()=>Math.max(limits.MAX_STEPS,16*barSize());
 // lines are at least LINE_SPACING pixels apart: bars, beats, steps, then
 // halves, quarters and eighths of a step.
 const LINE_SPACING=24;
-// Rows may shrink to this many pixels when that shows every note at once.
-const LEAST_ROW=9;
+// The roll opens with the whole pattern in sight, as long as a step keeps this width. So steps have their lines from here on.
+const LEAST_STEP=11;
+// Rows may shrink to this many pixels when that shows every note at once, or the two octaves that are always in sight.
+const LEAST_ROW=7,MOST_ROW=19,OCTAVES=24;
 function lineUnit(){
  const levels=[1,.5,.25,.125];
- if(roll.step<LINE_SPACING)return roll.step*beatSize()>=LINE_SPACING?beatSize():barSize();
- return levels.findLast(unit=>unit*roll.step>=LINE_SPACING);
+ if(roll.step<LEAST_STEP-.01)return roll.step*beatSize()>=LINE_SPACING?beatSize():barSize();
+ return levels.findLast(unit=>unit*roll.step>=LINE_SPACING)??1;
 }
 const snapUnit=()=>$('noteSnap').value==='line'?lineUnit():Number($('noteSnap').value);
 // Recording quantize follows the menu, but Line never goes coarser than a step.
@@ -89,7 +92,7 @@ function rollTool(tool){
  if(tool==='move'&&roll.tool!=='move')roll.before=roll.tool;
  roll.tool=tool;
  for(const type of ['draw','paint','select','erase','move'])toggle($(type+'Notes'),tool===type);
- $('rollTip').textContent=tool==='move'?'Drag anywhere to move the view · No note changes · V goes back to the last tool':(tool==='draw'?'Drag to draw or resize · Ctrl-drag copies · Right-click erases':
+ $('rollTip').textContent=tool==='move'?'Drag anywhere to move the view · No note changes · V goes back to the last tool':(tool==='draw'?'Drag sideways to draw or resize, up or down to move the view · Ctrl-drag copies · Right-click erases':
   tool==='paint'?'Drag to repeat notes along the grid':tool==='select'?'Drag a selection box · Shift-click toggles a note · Ctrl-drag copies':'Drag across notes to erase')+
   (tool==='erase'?'':' · Alt bypasses snap');
 }
@@ -100,6 +103,8 @@ function syncEditors(){
  options($('rollPattern'),Project.patterns.map(p=>[p.id,p.name]),p.id);
  tint($('roll'),c.color);tint($('livePanel'),c.color);
  const identity=p.id+'/'+selected;
+ // A zoom by hand holds for the song it was made in.
+ if(roll.song!==Project.history){roll.song=Project.history;roll.manualHeight=roll.manualWidth=false;roll.open=true;}
  if(roll.focus!==identity){
   roll.selection.clear();roll.caret=0;roll.box=null;roll.focus=identity;
   roll.open=true;timeScroll.scrollLeft=0;
@@ -118,7 +123,8 @@ function closeRoll(){
 export function openAt(keys,room,rowHeights,least){
  if(!keys.length)keys=[60];
  const high=Math.max(...keys),low=Math.min(...keys),rows=high-low+1,top=key=>(limits.MIDI_MAX-key),end=limits.MIDI_KEYS;
- const [normal]=rowHeights,h=Math.min(normal,Math.floor(room/rows));
+ // A row of air above and below, unless that would cost a note.
+ const [normal]=rowHeights,h=Math.min(normal,Math.max(Math.floor(room/(rows+2)),Math.min(least,Math.floor(room/rows))));
  const inside=(top,h)=>clamp(top,0,Math.max(0,end*h-room));
  if(h>=least)return {h,top:inside(Math.round((top(high)+rows/2)*h-room/2),h)};
  const middle=top(high)+rows/2;let best=null;
@@ -130,9 +136,10 @@ export function openAt(keys,room,rowHeights,least){
  }
  return best??{h:normal,top:inside(Math.round(middle*normal-room/2),normal)};
 }
+const usualRow=room=>clamp(Math.floor(room/OCTAVES),LEAST_ROW,MOST_ROW);
 function placeRoll(room){
  const shown=visibleNotes().length?visibleNotes():stepNotes(),far=($('rollSurface').clientWidth-roll.gutter)/roll.step;
- const near=shown.filter(n=>n.start<far),normal=roll.manualHeight?roll.h:clamp(Math.floor(room/13),13,19);
+ const near=shown.filter(n=>n.start<far),normal=roll.manualHeight?roll.h:usualRow(room);
  const at=openAt((near.length?near:shown).map(n=>n.key),room,roll.manualHeight?[normal]:range(normal-LEAST_ROW+1).map(i=>normal-i),roll.manualHeight?normal:LEAST_ROW);
  roll.h=at.h;return at.top;
 }
@@ -148,12 +155,14 @@ function layoutRoll(){
   roll.center=(limits.MIDI_MAX+.5)-(pitchScroll.scrollTop+(roll.viewportHeight-roll.ruler)/2)/roll.h;
  }
  roll.viewportHeight=height;readKeys();
- if(!roll.manualHeight&&!roll.open&&taller)roll.h=clamp(Math.floor((height-roll.ruler)/13),13,19);
+ if(!roll.manualHeight&&!roll.open&&taller)roll.h=usualRow(height-roll.ruler);
  const n=rollSpan();
- const basis=Math.max(14,(width-roll.gutter)/16);
+ const basis=Math.max(14,(width-roll.gutter)/16),len=patternHere().length,offset=timeScroll.scrollLeft/roll.step,refit=!roll.manualWidth&&(roll.open||width!==roll.viewportWidth);
+ if(refit)roll.zoom=len<=16?1:clamp((width-roll.gutter-14)/len,LEAST_STEP,basis)/basis;
+ roll.viewportWidth=width;
  roll.zoom=clamp(roll.zoom,Math.max(.001,(width-roll.gutter-14)/n/basis),10);
  roll.step=basis*roll.zoom;
- timeScroll.firstChild.style.width=Math.ceil(n*roll.step)+'px';
+ timeScroll.firstChild.style.width=Math.ceil(n*roll.step)+'px';if(refit)timeScroll.scrollLeft=offset*roll.step;
  const top=roll.open?placeRoll(height-roll.ruler):null;
  pitchScroll.firstChild.style.height=(limits.MIDI_KEYS*roll.h+roll.ruler)+'px';
  if(roll.open){
@@ -168,8 +177,9 @@ function zoomRoll(factor,vertical=false){
  if(vertical){
   roll.manualHeight=true;
   roll.center=(limits.MIDI_MAX+.5)-(pitchScroll.scrollTop+($('rollSurface').clientHeight-roll.ruler)/2)/roll.h;
-  roll.h=clamp(Math.round(roll.h*factor),11,40);
+  roll.h=clamp(Math.round(roll.h*factor),LEAST_ROW,40);
  }else{
+  roll.manualWidth=true;
   const offset=timeScroll.scrollLeft/roll.step;
   roll.zoom*=factor;layoutRoll();
   timeScroll.scrollLeft=offset*roll.step;
@@ -284,10 +294,15 @@ function drawRoll(){
 function drawRollCursor(){
  if(!roll.visible)return;
  const phase=engine.at(engine.ctx?.currentTime||0),frame=engine.frame(phase);
- const x=engine.state==='stopped'||!frame||frame.pattern.id!==displayed?-1:timeX(frame.i+phase%1);
+ const at=engine.state==='stopped'||!frame||frame.pattern.id!==displayed?null:frame.i+phase%1,x=at===null?-1:timeX(at);
  if(roll.lastCursor===x)return;
  roll.lastCursor=x;
  const canvas=$('rollCursor'),g=canvas2d(canvas);
+ if(at===null)return;
+ // A note that plays keeps its colour and is a little darker.
+ const len=patternHere().length;g.save();g.beginPath();g.rect(roll.gutter,roll.ruler,canvas.clientWidth,canvas.clientHeight);g.clip();g.fillStyle=fade(colors.night,PLAYED);
+ for(const n of visibleNotes())if(n.start<=at&&at<n.start+n.length)g.fillRect(timeX(n.start),keyY(n.key)+1,Math.max(3,Math.min(n.length,len-n.start)*roll.step-1.5),roll.h-3);
+ g.restore();
  if(x<roll.gutter)return;
  g.fillStyle=colors.text;g.fillRect(Math.round(x),0,2,canvas.clientHeight);
  g.beginPath();g.moveTo(x-5,0);g.lineTo(x+5,0);g.lineTo(x,8);g.fill();
@@ -515,7 +530,9 @@ function pianoGesture(e){
   return;
  }
  if(roll.tool==='move'){if(e.button===0)moveView(e,timeScroll,pitchScroll);return;}
- stayOn();const hit=noteAt(origin);
+ const hit=noteAt(origin);
+ if(!hit&&roll.tool==='draw'&&!e.button&&!e.shiftKey){drawOrMove(e,origin);return;}
+ stayOn();
  if(e.button===2||roll.tool==='erase'){
   function erase(point){
    if(!valid())return;
@@ -541,61 +558,7 @@ function pianoGesture(e){
   },()=>{roll.box=null;drawRoll();});
   return;
  }
- if(!hit||roll.tool==='paint'){
-  if(origin.t>=limits.MAX_STEPS){toast('Maximum pattern length is '+limits.MAX_STEPS+' steps');return;}
-  const unit=gestureUnit(e),size=roll.lastLength??1;
-  const start=clamp(unit?Math.floor(origin.t/unit)*unit:origin.t,0,limits.MAX_STEPS-limits.MIN_NOTE);
-  const added=[],paint=roll.tool==='paint',chord=intervals[$('chord').value];
-  roll.selection.clear();roll.caret=start;
-  function stamp(t,key){
-   const root=keyInScale(key);
-   for(const interval of chord){
-    const pitch=root+interval;
-    if(pitch>limits.MIDI_MAX||paint&&notesHere().some(n=>(n.start<p.length||added.includes(n))&&n.key===pitch&&Math.abs(n.start-t)<1e-7))continue;
-    const n=pianoNote(pitch,t,Math.min(size,limits.MAX_STEPS-t),performanceSettings.velocity);
-    notesHere().push(n);added.push(n);roll.selection.add(n.id);
-    engine.hit(current(),n.velocity,pitch-60);
-   }
-  }
-  const said=gateNotes(current(),p,told=>{
-   if(!valid())return;
-   stamp(start,origin.key);finishNotes(p,added);commitEdit('Draw note');toast(told);
-  });
-  if(said===null)return;
-  if(said)toast(said,boxesBack(current(),p));
-  stamp(start,origin.key);
-  const spacing=unit||1;
-  let last=0,lastKey=origin.key;
-  notesChanged();
-  drag(e,ev=>{
-   if(!valid())return;
-   const point=rollPoint(ev);
-   if(paint){
-    const next=clamp(Math.floor((point.t-start)/spacing+1e-8),Math.ceil(-start/spacing),
-     Math.floor((limits.MAX_STEPS-limits.MIN_NOTE-start)/spacing));
-    const count=Math.abs(next-last);
-    if(!count&&point.key===lastKey)return;
-    for(let i=1;i<=Math.max(1,count);i++){
-     const t=start+(last+i*Math.sign(next-last))*spacing;
-     stamp(t,Math.round(lastKey+(point.key-lastKey)*i/Math.max(1,count)));
-    }
-    last=next;lastKey=point.key;
-    const starts=added.map(n=>n.start);
-    for(const n of added)n.length=Math.min(n.length,...starts.filter(t=>t>n.start+1e-7).map(t=>t-n.start));
-   }else{
-    if(Math.abs(point.x-origin.x)<3)return;
-    const grid=gestureUnit(ev),end=grid?Math.ceil(point.t/grid)*grid:point.t;
-    for(const n of added)n.length=clamp(end-start,Math.max(limits.MIN_NOTE,grid),limits.MAX_STEPS-start);
-   }
-   drawRoll();
-  },()=>{
-   if(added.length){
-    if(!paint)roll.lastLength=added[0].length;
-    finishNotes(p,added);
-   }
-  },paint?'Paint notes':chord.length>1?'Stamp chord':'Draw note');
-  return;
- }
+ if(!hit||roll.tool==='paint'){const note=drawNew(e,origin,p);if(note)drag(e,note.move,note.end,note.action);return;}
  engine.hit(current(),hit.velocity,hit.key-60);
  if(e.shiftKey){
   if(roll.selection.has(hit.id))roll.selection.delete(hit.id);else roll.selection.add(hit.id);
@@ -645,6 +608,81 @@ function pianoGesture(e){
   // Copies are new notes, wherever their originals ended.
   finishNotes(p,targets,e.ctrlKey&&!duplicate?0:right);
  },resizing?'Resize note':e.ctrlKey?'Duplicate notes':'Move note');
+}
+// New notes from here on. What the drag does with them comes back, or null where none began.
+function drawNew(e,origin,p){
+ stayOn(p.id);const id=selected,len=p.length,valid=()=>displayed===p.id&&selected===id&&roll.visible;
+ if(origin.t>=limits.MAX_STEPS){toast('Maximum pattern length is '+limits.MAX_STEPS+' steps');return null;}
+ const unit=gestureUnit(e),size=roll.lastLength??1;
+ const start=clamp(unit?Math.floor(origin.t/unit)*unit:origin.t,0,limits.MAX_STEPS-limits.MIN_NOTE);
+ const added=[],paint=roll.tool==='paint',chord=intervals[$('chord').value];
+ roll.selection.clear();roll.caret=start;
+ function stamp(t,key){
+  const root=keyInScale(key);
+  for(const interval of chord){
+   const pitch=root+interval;
+   if(pitch>limits.MIDI_MAX||paint&&notesHere().some(n=>(n.start<p.length||added.includes(n))&&n.key===pitch&&Math.abs(n.start-t)<1e-7))continue;
+   const n=pianoNote(pitch,t,Math.min(size,limits.MAX_STEPS-t),performanceSettings.velocity);
+   notesHere().push(n);added.push(n);roll.selection.add(n.id);
+   engine.hit(current(),n.velocity,pitch-60);
+  }
+ }
+ const said=gateNotes(current(),p,told=>{
+  if(!valid())return;
+  stamp(start,origin.key);finishNotes(p,added);commitEdit('Draw note');toast(told);
+ });
+ if(said===null)return null;
+ if(said)toast(said,boxesBack(current(),p));
+ stamp(start,origin.key);
+ const spacing=unit||1;
+ let last=0,lastKey=origin.key;
+ notesChanged();
+ return {move(ev){
+  if(!valid())return;
+  const point=rollPoint(ev);
+  if(paint){
+   const next=clamp(Math.floor((point.t-start)/spacing+1e-8),Math.ceil(-start/spacing),
+    Math.floor((limits.MAX_STEPS-limits.MIN_NOTE-start)/spacing));
+   const count=Math.abs(next-last);
+   if(!count&&point.key===lastKey)return;
+   for(let i=1;i<=Math.max(1,count);i++){
+    const t=start+(last+i*Math.sign(next-last))*spacing;
+    stamp(t,Math.round(lastKey+(point.key-lastKey)*i/Math.max(1,count)));
+   }
+   last=next;lastKey=point.key;
+   const starts=added.map(n=>n.start);
+   for(const n of added)n.length=Math.min(n.length,...starts.filter(t=>t>n.start+1e-7).map(t=>t-n.start));
+  }else{
+   if(Math.abs(point.x-origin.x)<3)return;
+   const grid=gestureUnit(ev),end=grid?Math.ceil(point.t/grid)*grid:point.t;
+   for(const n of added)n.length=clamp(end-start,Math.max(limits.MIN_NOTE,grid),limits.MAX_STEPS-start);
+  }
+  drawRoll();
+ },end(){
+  if(added.length){
+   if(!paint)roll.lastLength=added[0].length;
+   finishNotes(p,added);
+  }
+ },action:paint?'Paint notes':chord.length>1?'Stamp chord':'Draw note'};
+}
+// Draw on an empty place. Clearly up or down moves the view. Everything else is a note: a click, a drag along the
+// time, and a press that rests for a moment. It is decided once, and stays so until the button is let go.
+const DECIDE=6,REST=150,STEEP=1.7;
+function drawOrMove(e,origin){
+ const p=patternHere(),canvas=e.currentTarget,top=pitchScroll.scrollTop,cursor=canvas.style.cursor;let way='',note=null;
+ const begin=()=>{clearTimeout(rest);way='note';if(roll.visible&&roll.tool==='draw')note=drawNew(e,origin,p);};
+ const rest=setTimeout(()=>{if(!way)begin();},REST);
+ drag(e,ev=>{
+  const x=ev.clientX-e.clientX,y=ev.clientY-e.clientY;
+  if(!way&&Math.hypot(x,y)>=DECIDE){
+   if(Math.abs(y)>STEEP*Math.abs(x)){way='view';clearTimeout(rest);canvas.style.cursor='grabbing';}else begin();
+  }
+  if(way==='view')pitchScroll.scrollTop=top-y;else note?.move(ev);
+ },ev=>{
+  if(!way&&ev.type==='pointerup')begin();
+  clearTimeout(rest);if(way==='view')canvas.style.cursor=cursor;
+  if(note){note.end();commitEdit(note.action);}
+ });
 }
 let rollObserver;
 

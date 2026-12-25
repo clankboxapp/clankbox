@@ -41,7 +41,7 @@ export function showMidi(midi,file){
   const button=btn('',title,safe(run),'projectChoice'),about=el('small');button.append(el('strong','',title),about);box.append(button);return {button,about};
  };
  let plan;
- const fresh=choice('Open as a new song',()=>openRequested(toDocument(midiProject(plan),name,[]),null,null,[],()=>{markUnsaved();act('Song made from a MIDI file');}));
+ const fresh=choice('Open as a new song',()=>openRequested(toDocument(midiProject(plan),name,[]),null,null,[],()=>{markUnsaved(true);act('Song made from a MIDI file');}));
  const more=choice('Add to this song',()=>{
   requireProjectIdle();let made;
   engine.change(()=>{engine.invalidateScore();made=addMidi(plan,Project);engine.sync();},Project.mode==='song');

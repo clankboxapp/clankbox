@@ -1,7 +1,7 @@
 // npm run dev: Clankbox at a local address, built again whenever a file in src/ is saved.
 // Nothing of this gets into index.html. npm run build makes that one, as always.
-import {watch} from 'node:fs';
 import {fileURLToPath} from 'node:url';
+import {changes} from './changes.mjs';
 import {build,openBrowser,paint,ready,serve,tell} from './server.mjs';
 
 ready();
@@ -11,9 +11,9 @@ let server;
 try{server=await serve({port:PORT});}
 catch(error){
  if(error.code!=='EADDRINUSE')throw error;
- console.log('Something already uses http://localhost:'+PORT+'. It is probably an npm run dev in another window. Close that one first.');process.exit(1);
+ console.log('Something already uses http://127.0.0.1:'+PORT+'. It is probably an npm run dev in another window. Close that one first.');process.exit(1);
 }
-let own=null,first=true,running=false,again=false,saved=new Set(),timer;
+let own=null,first=true,running=false,again=false,saved=new Set();
 async function round(){
  if(running){again=true;return;}
  running=true;const from=performance.now(),files=[...saved];saved=new Set();
@@ -33,10 +33,6 @@ async function round(){
  }
  running=false;if(again){again=false;round();}
 }
-// An editor may write a file in several steps, so the build waits for a moment of rest.
-watch(src,{recursive:true},(_,file)=>{
- if(!file||!/\.(js|css|html|json|svg)$/.test(file))return;
- saved.add(file.replaceAll('\\','/').replace(/^plugins\//,''));clearTimeout(timer);timer=setTimeout(round,120);
-});
+changes(src,/\.(js|css|html|json|svg)$/,files=>{for(const file of files)saved.add(file.replace(/^plugins\//,''));round();});
 process.on('SIGINT',()=>{server.close();console.log('\nStopped.');process.exit(0);});
 await round();

@@ -1,4 +1,4 @@
-// Clankbox 1.2: opening a MIDI file. test/midi-import.test.js reads damaged and strange files, this is the window.
+// Clankbox 1.1: opening a MIDI file. test/midi-import.test.js reads damaged and strange files, this is the window.
 import {Project,createProject,selectedPattern,stateMark,toDocument} from '../core/project.js';
 import {readMidi} from '../core/midi-file.js';
 import {validateDocument} from '../core/validation.js';
@@ -22,7 +22,7 @@ export async function midiImportChecks({test,assert,until,nap,loadDocument}){
  const back=()=>load(createProject(true),'Afterwards');
  const asNew=async(bytes,name)=>{await openFile(file(bytes,name+'.mid'));await shown();choice('Open as a new song').click();await until(()=>sessionName===name,'the song');if($('dialog').open)$('dialog').close();};
 
- await test('Clankbox 1.2 · dropping a MIDI file says what is in it and changes nothing',async()=>{
+ await test('Clankbox 1.1 · dropping a MIDI file says what is in it and changes nothing',async()=>{
   try{
    await back();const mark=stateMark(Project);drop(file(smallSong()));await shown();
    assert(/^Night walk120 BPM · 4\/4 · 9 bars · 0:18 · 166 notes/.test(content()),'it says '+content());
@@ -35,7 +35,7 @@ export async function midiImportChecks({test,assert,until,nap,loadDocument}){
    $('dialog').close();assert(stateMark(Project)===mark&&!needsPrompt()&&!history(),'looking changed the song');await until(()=>!$('dialog').classList.contains('files'),'the width of the next window');
   }finally{await back();}
  });
- await test('Clankbox 1.2 · Open as a new song asks about unsaved work first',async()=>{
+ await test('Clankbox 1.1 · Open as a new song asks about unsaved work first',async()=>{
   try{
    await back();Project.channels[0].name='Mine';commitEdit('Rename');assert(needsPrompt(),'no unsaved work');
    await openFile(file(smallSong()));await shown();choice('Open as a new song').click();
@@ -47,7 +47,7 @@ export async function midiImportChecks({test,assert,until,nap,loadDocument}){
    assert(!/midi/i.test(JSON.stringify(projectDocument())),'the song says where it came from');
   }finally{await back();}
  });
- await test('Clankbox 1.2 · Add to this song is one step of Undo and keeps the tempo',async()=>{
+ await test('Clankbox 1.1 · Add to this song is one step of Undo and keeps the tempo',async()=>{
   try{
    await load(createProject(),'Mine');const mark=stateMark(Project),channels=Project.channels.length;
    await openFile(file(smallSong()));await shown();const add=choice('Add to this song');
@@ -58,7 +58,7 @@ export async function midiImportChecks({test,assert,until,nap,loadDocument}){
    travelHistory(false);assert(stateMark(Project)===mark,'Undo');travelHistory(true);assert(stateMark(Project)===after,'Redo');travelHistory(false);assert(stateMark(Project)===mark,'Undo again');
   }finally{await back();}
  });
- await test('Clankbox 1.2 · a pattern exported as MIDI comes back with the same notes',async()=>{
+ await test('Clankbox 1.1 · a pattern exported as MIDI comes back with the same notes',async()=>{
   const bytes=async()=>new Uint8Array(await patternMidi().arrayBuffer());
   const events=b=>JSON.stringify(readMidi(b).parts.flatMap(p=>p.notes.map(n=>[p.channel===9?9:0,n.start,n.key,n.end,n.velocity])).sort((x,y)=>x[0]-y[0]||x[1]-y[1]||x[2]-y[2]));
   try{
@@ -68,7 +68,7 @@ export async function midiImportChecks({test,assert,until,nap,loadDocument}){
    const second=await bytes();assert(events(second)===events(first),'other notes '+events(first).slice(0,300)+' and '+events(second).slice(0,300));
   }finally{await back();}
  });
- await test('Clankbox 1.2 · a bad MIDI file ends with one sentence and leaves the song alone',async()=>{
+ await test('Clankbox 1.1 · a bad MIDI file ends with one sentence and leaves the song alone',async()=>{
   try{
    await back();const mark=stateMark(Project),good=smallSong();
    for(const [bytes,name,says] of [[good.slice(0,300),'Half.mid',/^This MIDI file is cut off, so nothing was opened\./],[new Uint8Array(900),'Zero.mid',/^This is not a MIDI file/],[midi([track([[0,say.tempo(500000)]])]),'Empty.mid',/^There are no notes/],
@@ -79,7 +79,7 @@ export async function midiImportChecks({test,assert,until,nap,loadDocument}){
    await openFile(file(good,'no ending'));await shown();$('dialog').close();
   }finally{await back();}
  });
- await test('Clankbox 1.2 · the MIDI window fits in all themes, with long names and many tracks',async()=>{
+ await test('Clankbox 1.1 · the MIDI window fits in all themes, with long names and many tracks',async()=>{
   const wild=midi([track([[0,say.tempo(497925)],[0,say.control(0,64,99)],[900,say.tempo(400000)]]),
    ...Array.from({length:40},(_,i)=>track([[0,say.name(i%3?'Part '+i:'A very long name without any end WWWWWWWWWWWWWWWWWWWWWWWWWWW '+i)],...note(i%16,36+i,0,96)]))]),was=currentTheme(),wrong=[];
   try{
@@ -93,7 +93,7 @@ export async function midiImportChecks({test,assert,until,nap,loadDocument}){
    assert(!wrong.length,wrong.slice(0,5).join(' · '));
   }finally{setTheme(was);await back();}
  });
- await test('Clankbox 1.2 · the parts of a full MIDI song stay below the red, and its sounds are about equally loud',async()=>{
+ await test('Clankbox 1.1 · the parts of a full MIDI song stay below the red, and its sounds are about equally loud',async()=>{
   const chords=(c,program,keys)=>{const e=[[0,say.program(c,program)]];for(let i=0;i<8;i++)for(const k of keys)e.push(...note(c,k+i%4*2,i*48,44,100));return track(e);};
   const level=async tracks=>{
    const p=midiProject(planMidi(readMidi(midi(tracks))));p.master.slots=p.master.slots.map(()=>null);await load(p,'Loud');
@@ -106,7 +106,7 @@ export async function midiImportChecks({test,assert,until,nap,loadDocument}){
    assert(Math.max(...each)-Math.min(...each)<4,'the sounds are '+each.map(x=>x.toFixed(1)).join(', ')+' dB loud');
   }finally{await back();}
  });
- await test('live · Clankbox 1.2 · a MIDI song plays, and adding one while playing does not stop it',async()=>{
+ await test('live · Clankbox 1.1 · a MIDI song plays, and adding one while playing does not stop it',async()=>{
   try{
    await back();await asNew(smallSong(),'Night walk');$('play').click();await until(()=>engine.playing,'playing');await nap(400);
    await openFile(file(smallSong(),'More.mid'));await shown();choice('Add to this song').click();await shut();await nap(300);

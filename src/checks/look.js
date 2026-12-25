@@ -5,21 +5,22 @@ import {instrumentRegistry} from '../core/registry.js';
 import {channelColors,colors,contrast} from '../theme.js';
 import {$} from '../ui/dom.js';
 import {audit} from './audit.js';
+import {firstPicture,firstVisitor} from './shipped-page.js';
 
 // Window sizes, and the same ones at 125% scaling, where the page has fewer pixels.
 const sizes=[[1366,768],[1366,640],[1600,900],[1920,1080]],scaled=sizes.map(([w,h])=>[Math.floor(w/1.25),Math.floor(h/1.25)]);
 
 export async function lookChecks({test,assert,nap,until,log,loadDocument}){
- let frame=null;
+ let frame=null,back=null;
  const doc=()=>frame.contentDocument,at=id=>doc().getElementById(id),frames=()=>new Promise(ok=>frame.contentWindow.requestAnimationFrame(()=>frame.contentWindow.requestAnimationFrame(ok)));
  async function open(){
-  frame=document.createElement('iframe');frame.style.cssText='position:fixed;left:0;top:0;z-index:99;border:0;width:1366px;height:768px;visibility:visible';
+  back=await firstVisitor();frame=document.createElement('iframe');frame.style.cssText='position:fixed;left:0;top:0;z-index:99;border:0;width:1366px;height:768px;visibility:visible';
   localStorage.removeItem('clankerstudio.dock');frame.src='index.html';document.body.append(frame);
-  await until(()=>doc()?.getElementById('rows')?.children.length===9&&at('start'),'the app in a frame',20000);
+  await until(()=>doc()?.getElementById('rows')?.children.length&&firstPicture(doc()),'the app in a frame',20000);
   // As a user does it: windows of instruments need the audio engine.
   at('start').click();await until(()=>at('overlay').hidden,'audio in the frame');await doc().fonts.ready;
  }
- const close=()=>{frame?.remove();frame=null;localStorage.removeItem('clankerstudio.dock');};
+ const close=async()=>{frame?.remove();frame=null;await back?.();back=null;localStorage.removeItem('clankerstudio.dock');};
  const pane=async id=>{if(!at(id).classList.contains('on'))at(id).click();await frames();};
  async function split(first,second){
   at('layoutSwitch').click();const [mode,a,b]=at('content').querySelectorAll('select');
@@ -55,7 +56,7 @@ export async function lookChecks({test,assert,nap,until,log,loadDocument}){
    // The check itself: a button that sticks out and a dim text are found.
    const probe=doc().createElement('button');probe.textContent='Probe';probe.style.cssText='flex:none;width:2000px;color:'+colors.line;at('newProject').after(probe);
    const seen=audit(at('studio')).join();probe.remove();assert(/row too wide/.test(seen)&&/text \d/.test(seen),'the probe was not found: '+seen);
-  }finally{close();}
+  }finally{await close();}
   assert(!wrong.length,wrong.length+' findings: '+[...new Set(wrong)].slice(0,12).join(' | '));
  });
  await test('Phase 27 · all nine channels of a new song show at 1366 × 768 in split view',async()=>{
@@ -64,7 +65,7 @@ export async function lookChecks({test,assert,nap,until,log,loadDocument}){
    await split('rack','roll');const box=at('rackScroller').getBoundingClientRect(),rows=[...at('rows').children].map(r=>r.getBoundingClientRect());
    assert(rows.length===9&&rows.every(r=>r.top>=box.top&&r.bottom<=box.bottom+.5),'rows end at '+rows.at(-1).bottom+', the box at '+box.bottom);
    assert(at('pianoCanvas').clientHeight>100,'the Piano Roll has '+at('pianoCanvas').clientHeight+' px left');
-  }finally{close();}
+  }finally{await close();}
  });
  await test('Phase 27 · unsaved, faulty, muted, lost and disabled things can still be read and told apart without colour',async()=>{
   await open();
@@ -82,7 +83,7 @@ export async function lookChecks({test,assert,nap,until,log,loadDocument}){
    see('disabled',at('studio'));
    for(const cls of ['danger','primary','warning','infoLine']){const n=doc().createElement(cls==='danger'||cls==='primary'?'button':'p');n.className=cls;n.textContent='Words';n.title='Words';at('rack').append(n);see(cls,at('rack'));n.remove();}
    assert(!found.length,[...new Set(found)].slice(0,8).join(' | '));
-  }finally{close();}
+  }finally{await close();}
  });
  await test('Phase 27 · keyboard focus shows on every kind of control',async()=>{
   await open();
@@ -98,7 +99,7 @@ export async function lookChecks({test,assert,nap,until,log,loadDocument}){
    }
    log('Phase 27 kinds of control with keyboard focus',kinds.size);
    assert(kinds.size>40&&!wrong.length,kinds.size+' kinds, without a ring: '+wrong.join(', '));
-  }finally{close();}
+  }finally{await close();}
  });
  await test('Phase 27 · the glow switch works at once, is remembered in the browser and is not in the song',async()=>{
   const html=()=>doc().documentElement,shadow=()=>frame.contentWindow.getComputedStyle(at('pat')).boxShadow,key='clankerstudio.dock.glow',before=localStorage.getItem(key);
@@ -108,12 +109,12 @@ export async function lookChecks({test,assert,nap,until,log,loadDocument}){
    assert(html().dataset.glow==='on'&&shadow()!=='none','no glow at first '+shadow());
    const song=JSON.stringify(Project);assert(await flip()===false&&html().dataset.glow==='off'&&shadow()==='none','still glowing '+shadow());
    assert(JSON.stringify(Project)===song&&!/glow/i.test(song),'the song changed');
-   close();await open();at('pat').classList.add('on');assert(shadow()==='none','forgotten after a restart');
+   await close();await open();at('pat').classList.add('on');assert(shadow()==='none','forgotten after a restart');
    assert(await flip()===true&&shadow()!=='none','does not come back');
    // Reduced motion: the rule comes after the switch, so it wins.
    const rules=[...doc().styleSheets].flatMap(s=>[...s.cssRules]),less=rules.findIndex(r=>/prefers-reduced-motion/.test(r.conditionText??''));
    assert(less>=0&&/--lit: *none/.test(rules[less].cssText)&&rules.findLastIndex(r=>/data-glow/.test(r.selectorText??''))<less,'reduced motion does not end the glow');
-  }finally{close();if(before===null)localStorage.removeItem(key);else localStorage.setItem(key,before);}
+  }finally{await close();if(before===null)localStorage.removeItem(key);else localStorage.setItem(key,before);}
  });
  await test('Phase 27 · new channels take the new colours and a saved song keeps its own',async()=>{
   const own=new Set(Object.values(channelColors)),blank=createProject(true);

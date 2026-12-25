@@ -25,7 +25,7 @@ import {clearViews,drawView,drawViews,forgetView,laneRows,noteView,stepWidth} fr
 import {USES_NOTES,boxesBack,convertNotes,convertSteps,count,gateSteps,turnedToNotes,usesNotesHere} from './steps-or-notes.js';
 import {practice,recordStep} from './live.js';
 import {syncDirty} from './projects.js';
-import {touchPhone} from './phone.js';
+import {onPhone,touchPhone,workOn} from './phone.js';
 
 // While a song plays, the pattern on the screen follows it. Whoever edits or picks one
 // stays with it until Play, or the next click would land in another pattern.
@@ -33,9 +33,9 @@ export function hold(id){
  if(Project.mode!=='song'||engine.state==='stopped')return;
  if(Project.pattern!==id){Project.pattern=id;syncDirty();}
  if(held)return;
- setHeld(true);toast('“'+patternById(id).name+'” stays open here until you press Play again.');
+ setHeld(true);if(!onPhone())toast('“'+patternById(id).name+'” stays open here until you press Play again.');
 }
-export function stayOn(id=displayed){hold(id);if(held&&displayed!==id)showPattern(id);}
+export function stayOn(id=displayed){if(onPhone())workOn(id);else hold(id);if(held&&displayed!==id)showPattern(id);}
 
 function selectChannel(c){
  if(selected===c.id)return;

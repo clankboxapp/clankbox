@@ -1,4 +1,4 @@
-// Clankbox 1.2: exporting the whole song as MIDI. test/midi-export.test.js looks at the bytes, this compares the
+// Clankbox 1.1: exporting the whole song as MIDI. test/midi-export.test.js looks at the bytes, this compares the
 // file with what the renderer really plays, and tries the window.
 import * as limits from '../core/limits.js';
 import {Project,createProject,makeChannel,makePattern,patternClip,pianoNote,stateMark,toDocument} from '../core/project.js';
@@ -65,7 +65,7 @@ export async function midiExportChecks({test,assert,until,nap,log,loadDocument})
   assert(!left.length,what+': '+left.length+' notes nobody hears, '+JSON.stringify(left[0]));await log(what,made.notes+' notes in '+made.tracks+' tracks, at most '+worst.toFixed(2)+' ticks off');
   return {made,file};
  }
- await test('Clankbox 1.2 · the MIDI file of a song holds exactly what the renderer plays',async()=>{
+ await test('Clankbox 1.1 · the MIDI file of a song holds exactly what the renderer plays',async()=>{
   try{
    for(const {name,song} of examples){await load(song());await same('song',name);}
    await load(toDocument(awkwardSong(),'Awkward',[]));
@@ -75,7 +75,7 @@ export async function midiExportChecks({test,assert,until,nap,log,loadDocument})
    Project.channels.find(c=>c.type==='synth').solo=true;engine.sync();const alone=await same('song','One channel alone');assert(alone.made.tracks===1,'tracks '+alone.made.tracks);
   }finally{await back();}
  });
- await test('Clankbox 1.2 · a song exported as MIDI and opened again plays the same notes',async()=>{
+ await test('Clankbox 1.1 · a song exported as MIDI and opened again plays the same notes',async()=>{
   // Two of the same drum at one moment are one drum after opening, and the window says so. Only the awkward song has them.
   const events=(file,once)=>{
    const all=file.parts.flatMap(q=>q.notes.map(n=>q.channel===9?['drum '+n.key,n.start,...(once?[]:[n.velocity])].join('/'):['key '+n.key,n.start,n.end-n.start,n.velocity].join('/'))).sort();
@@ -92,7 +92,7 @@ export async function midiExportChecks({test,assert,until,nap,log,loadDocument})
    }
   }finally{await back();}
  });
- await test('Clankbox 1.2 · Export MIDI follows the range, says what it made and changes nothing',async()=>{
+ await test('Clankbox 1.1 · Export MIDI follows the range, says what it made and changes nothing',async()=>{
   const saved=[],choose=value=>{const s=$('content').querySelector('select');s.value=value;s.dispatchEvent(new Event('change'));};
   const said=()=>$('content').querySelector('[role=status]').textContent;
   try{

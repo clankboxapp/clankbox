@@ -1,5 +1,6 @@
 // Phase 27.9: the eight differences in the plugin windows and the points of the
 // review after 27.8 that concern the page. Node tests cover the song format.
+import {firstVisitor} from './shipped-page.js';
 import {Project,createProject,toDocument} from '../core/project.js';
 import {databaseName} from '../environment.js';
 import {library} from '../storage/library.js';
@@ -67,7 +68,7 @@ export async function lastDetailChecks({test,assert,nap,until,loadDocument}){
   showPane('rack');showPane('arrange');assert(!(await space()).startsWith('Playing'),'said in Song mode');engine.halt();$('pat').click();showPane('rack');
  });
  await test('Phase 27.9 · U11 the top bar names the four main panels at 1536 pixels, and stays whole while recording',async()=>{
-  const frame=document.createElement('iframe'),wrong=[];frame.style.cssText='position:fixed;left:0;top:0;border:0;height:700px;visibility:visible;width:1536px';frame.src='index.html';document.body.append(frame);
+  const back=await firstVisitor(),frame=document.createElement('iframe'),wrong=[];frame.style.cssText='position:fixed;left:0;top:0;border:0;height:700px;visibility:visible;width:1536px';frame.src='index.html';document.body.append(frame);
   try{
    const at=id=>frame.contentDocument.getElementById(id),main=['viewPlaylist','viewRack','viewRoll','viewMixer'];
    await until(()=>at('rows')?.children.length===9,'the app in a frame',20000);await frame.contentDocument.fonts.ready;at('projectName').textContent='A long name of a song';
@@ -77,7 +78,7 @@ export async function lastDetailChecks({test,assert,nap,until,loadDocument}){
     if(bar.scrollWidth>bar.clientWidth)wrong.push(width+(recording?' recording':'')+' is '+(bar.scrollWidth-bar.clientWidth)+' px too wide');
     if(!recording&&(named.length!==names||names===4&&named.join()!==main.join()))wrong.push(width+' names '+named);
    }
-  }finally{frame.remove();}
+  }finally{frame.remove();await back();}
   assert(!wrong.length,wrong.join(' | '));
  });
  await test('Phase 27.9 · Export shows one length and one unit, and Hexa Synth steps in Undo have full names',async()=>{

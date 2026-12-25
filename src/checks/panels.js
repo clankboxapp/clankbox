@@ -1,5 +1,6 @@
 // Phase 27.7: the panels and the top bar, and the processors that Hexa Synth leaves behind.
 // Sizes are tried on the shipped page in a frame, as in look.js and windows.js.
+import {firstPicture,firstVisitor} from './shipped-page.js';
 import {engine} from '../engine/audio-engine.js';
 import {Project,createProject,pianoNote,toDocument} from '../core/project.js';
 import {instrumentRegistry} from '../plugins.js';
@@ -19,16 +20,16 @@ import {close,songMaker} from './wrong-sound.js';
 export async function panelChecks({test,assert,nap,until,loadDocument}){
  // Runs `use` on the shipped page, which holds Night Stocker or Night Shift, in a frame of any size.
  async function onPage(use){
-  const frame=document.createElement('iframe'),keys=['clankerstudio.dock'],kept=keys.map(k=>localStorage.getItem(k));
+  const back=await firstVisitor(),frame=document.createElement('iframe'),keys=['clankerstudio.dock'],kept=keys.map(k=>localStorage.getItem(k));
   const doc=()=>frame.contentDocument,at=id=>doc().getElementById(id),drawn=async()=>{for(let i=0;i<3;i++)await new Promise(ok=>frame.contentWindow.requestAnimationFrame(ok));};
   const size=async(w,h)=>{frame.style.width=w+'px';frame.style.height=h+'px';await drawn();};
   frame.style.cssText='position:fixed;left:0;top:0;z-index:99;border:0;width:1366px;height:768px;visibility:visible';
   try{
    for(const k of keys)localStorage.removeItem(k);frame.src='index.html';document.body.append(frame);
-   await until(()=>doc()?.getElementById('rows')?.children.length===9&&at('start'),'the app in a frame',20000);
+   await until(()=>doc()?.getElementById('rows')?.children.length&&firstPicture(doc()),'the app in a frame',20000);
    at('start').click();await until(()=>at('overlay').hidden,'audio in the frame');await doc().fonts.ready;
    await use({at,doc,size,drawn,box:n=>n.getBoundingClientRect(),style:n=>frame.contentWindow.getComputedStyle(n)});
-  }finally{frame.remove();keys.forEach((k,i)=>kept[i]===null?localStorage.removeItem(k):localStorage.setItem(k,kept[i]));}
+  }finally{frame.remove();await back();keys.forEach((k,i)=>kept[i]===null?localStorage.removeItem(k):localStorage.setItem(k,kept[i]));}
  }
  const sizes=[[1366,768],[1366,640],[1093,614],[1920,1080],[2560,1200]];
  await test('Phase 27.7 · U11 the panel buttons say their names from 1920 wide, and the timer of a recording leaves Help on the page',()=>onPage(async({at,doc,size,box,style})=>{

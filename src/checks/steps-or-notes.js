@@ -113,16 +113,17 @@ export async function stepsOrNotesChecks({test,assert,nap,log,key,gesture,until,
   assert(view.bottom<=row().getBoundingClientRect().bottom,'the preview leaves the row');
   row().querySelector('.bothTag').click();const list=$('menu').textContent;$('menu').hidden=true;
   assert(/Convert steps to notes.*Convert notes to steps.*Both play/.test(list),'menu '+list);
-  // Playing: the line moves with the grid, and sounding notes turn white.
+  // Playing: the line moves with the grid, and a sounding note is a little darker.
   p().tracks[c.id][3].on=false;p().notes[c.id]=[pianoNote(60,0,16)];piano.notesChanged();Project.loop=true;
   const now=()=>box().querySelector('canvas'),head=()=>box().querySelector('.noteHead');
-  assert(head().hidden&&!lit(now(),true).length,'a line while stopped');
-  engine.play();await until(()=>!head().hidden&&lit(now(),true).length>10,'a white note');
+  const middle=()=>{const c=now();return c.getContext('2d').getImageData(c.width>>1,c.height>>1,1,1).data.slice(0,3).reduce((a,b)=>a+b);},calm=middle();
+  assert(head().hidden&&calm>300,'a line while stopped');
+  engine.play();await until(()=>!head().hidden&&middle()<.9*calm,'a darker note');assert(!lit(now(),true).length,'a white note');
   // Counted in drawn frames, not in time: a busy browser may draw none for 120 ms. The audio clock runs on, so three frames must move the line.
   const first=head().getBoundingClientRect().left,clock=engine.ctx.currentTime;let frames=0;
   const count=()=>{if(++frames<3)requestAnimationFrame(count);};requestAnimationFrame(count);
   await until(()=>frames>=3&&engine.ctx.currentTime-clock>.05,'three frames');assert(head().getBoundingClientRect().left!==first,'the line stands still');
-  engine.halt();await until(()=>head().hidden&&!lit(now(),true).length,'the end of playback');
+  engine.halt();await until(()=>head().hidden&&middle()===calm,'the end of playback');
  });
  await test('Phase 25 · the note box opens the piano roll, and the last note brings the buttons back',async()=>{
   await start('tripleOsc',[],[[60,2,1]],{open:false});const other=Project.channels[0];

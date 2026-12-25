@@ -8,7 +8,7 @@ import {activeColumn,activePattern,displayed,dock,held,setActiveColumn,setActive
 import {drawRollCursor} from './piano-roll.js';
 import {drawSongHead} from './playlist.js';
 import {moveViews} from './note-box.js';
-import {drawPhone,onPhone} from './phone.js';
+import {drawPhone,followsSong,onPhone} from './phone.js';
 import {drawMeters,drawScope,drawSpectrum,lastDraw,setLastDraw} from './master.js';
 
 function playhead(){
@@ -19,7 +19,7 @@ function playhead(){
  const frame=engine.frame(phase);
  if(!frame)return;
  if(Project.mode==='song'){
-  const id=engine.state==='stopped'||held?Project.pattern:frame.pattern.id;
+  const id=engine.state==='stopped'||held&&!followsSong()?Project.pattern:frame.pattern.id;
   if(displayed!==id){
    // A song transition changes step data, not the channel controls.
    // Avoid rebuilding hundreds of controls during a scheduler tick.

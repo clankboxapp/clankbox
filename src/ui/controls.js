@@ -282,8 +282,13 @@ function fieldControl(parent,config){
  }else parent.append(title,k,out);
  return k;
 }
+// The button that opened the menu closes it again. A press beside the menu hides it before the click arrives, so that press
+// notes whose menu it was.
+let openedBy=null,closedBy=null;
 function popup(anchor,items){
- const m=$('menu');m.replaceChildren();
+ const m=$('menu'),again=anchor instanceof Element&&(closedBy===anchor||!m.hidden&&openedBy===anchor);closedBy=null;
+ if(again){m.hidden=true;return;}
+ openedBy=anchor instanceof Element?anchor:null;m.replaceChildren();
  for(const item of items){
   if(typeof item==='string'){m.append(el('div','caps',item));continue;}
   const [name,fn,cls='']=item;
@@ -346,7 +351,8 @@ function installControls(){
  document.addEventListener('keydown',e=>{if(!['Shift','Alt','Meta','Control'].includes(e.key))flushWheel();},true);
  document.addEventListener('change',()=>{if(!wheelWriting)flushWheel();},true);
  window.addEventListener('blur',flushWheel);
- document.addEventListener('pointerdown',e=>{if(!$('menu').contains(e.target))$('menu').hidden=true;},true);
+ document.addEventListener('pointerdown',e=>{const m=$('menu');closedBy=!m.hidden&&!m.contains(e.target)&&openedBy?.contains(e.target)?openedBy:null;if(!m.contains(e.target))m.hidden=true;},true);
+ document.addEventListener('keydown',()=>{closedBy=null;},true);
  document.addEventListener('contextmenu',e=>{if(!e.target.closest('input'))e.preventDefault();});
  $('closeDialog').onclick=closePanel;
 }

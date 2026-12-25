@@ -1,5 +1,6 @@
 // Phase 27.9: all themes, eight since 1.1. One walk through every screen, dialog and plugin
 // window of the shipped page, in a frame, reads each of them in every theme.
+import {firstPicture,firstVisitor} from './shipped-page.js';
 import {Project,createProject,makeChannel,makeFx,patternClip,toDocument} from '../core/project.js';
 import {channelColors,colors,contrast,themeCss,themeNames,themes,useTheme} from '../theme.js';
 import {parameter} from '../ui/controls.js';
@@ -20,19 +21,19 @@ const rgb=color=>[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
 const only=(a,b)=>{const other=new Set([...Object.values(themes[b]),...Object.values(channelColors)].map(c=>c.slice(0,7).toUpperCase()));return [...new Set(Object.values(themes[a]).map(c=>c.slice(0,7).toUpperCase()))].filter(c=>!other.has(c));};
 
 export async function themeChecks({test,assert,nap,until,log,loadDocument}){
- let frame=null,errors=[];
+ let frame=null,back=null,errors=[];
  const doc=()=>frame.contentDocument,view=()=>frame.contentWindow,at=id=>doc().getElementById(id),q=(text,root=doc())=>root.querySelector(text);
  const frames=()=>new Promise(ok=>view().requestAnimationFrame(()=>view().requestAnimationFrame(ok)));
  const wait=(what,label)=>until(what,label+' in the frame',8000).catch(error=>{throw Error(error.message+' · '+at('toast')?.textContent);});
  async function open(size=sizes[0]){
-  frame=document.createElement('iframe');frame.style.cssText='position:fixed;left:0;top:0;z-index:99;border:0;visibility:visible;width:'+size[0]+'px;height:'+size[1]+'px';
+  back??=await firstVisitor();frame=document.createElement('iframe');frame.style.cssText='position:fixed;left:0;top:0;z-index:99;border:0;visibility:visible;width:'+size[0]+'px;height:'+size[1]+'px';
   frame.src='index.html';document.body.append(frame);await ready();
  }
  async function ready(){
-  await wait(()=>doc()?.getElementById('rows')?.children.length===9&&at('start'),'the app');
+  await wait(()=>doc()?.getElementById('rows')?.children.length&&firstPicture(doc()),'the app');
   view().addEventListener('error',e=>errors.push(e.message));at('start').click();await wait(()=>at('overlay').hidden,'audio');await doc().fonts.ready;
  }
- const close=()=>{frame?.remove();frame=null;for(const k of ['clankerstudio.dock',key,'ClankerStudio.padsAdvanced'])localStorage.removeItem(k);};
+ const close=async()=>{frame?.remove();frame=null;await back?.();back=null;for(const k of ['clankerstudio.dock',key,'ClankerStudio.padsAdvanced'])localStorage.removeItem(k);};
  const button=(text,root=at('dialog'))=>{const b=[...root.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith(text)&&!b.hidden);if(!b)throw Error('no button '+text+' in '+root.textContent.slice(0,80));return b;};
  const leave=async()=>{at('menu').hidden=true;for(let i=0;i<3&&at('dialog').open;i++){at('closeDialog').click();await frames();}};
  const right=(node,more={})=>{const r=node.getBoundingClientRect();node.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:r.left+8,clientY:r.top+8,...more}));};
@@ -178,7 +179,7 @@ export async function themeChecks({test,assert,nap,until,log,loadDocument}){
  const walks=new Map(),walk=size=>walks.get(size)??walks.set(size,go(size)).get(size);
  async function go(size){
   const wrong=[],left=[],mine=only(first,last),theirs=only(last,first);let seen=0,drawn=0,equal=0;const sounding={};errors=[];
-  close();
+  await close();
   {
    await open(size);
    try{
@@ -211,7 +212,7 @@ export async function themeChecks({test,assert,nap,until,log,loadDocument}){
      for(const [c,data] of calm)if(c.isConnected){equal++;const now=pixels(c);if(!same(now,data)){let n=0,at=-1;for(let i=0;i<data.length;i++)if(now[i]!==data[i]){n++;if(at<0)at=i&~3;}left.push(name+': '+named(c)+' is another picture than before, '+n+' values, first at '+[at/4%c.width,Math.floor(at/4/c.width)]+' '+data.slice(at,at+4)+' → '+now.slice(at,at+4));}}
      for(const x of worn(theirs))left.push(name+': '+x+' in '+first);
     }
-   }finally{useTheme(currentTheme());close();}
+   }finally{useTheme(currentTheme());await close();}
   }
   return {wrong,left,seen,drawn,equal};
  }
@@ -222,14 +223,14 @@ export async function themeChecks({test,assert,nap,until,log,loadDocument}){
  await test('Phase 27.9 · every screen, dialog and plugin window can be read in all themes at 1366 × 768',()=>readable(sizes[0]));
  await test('Phase 27.9 · every screen, dialog and plugin window can be read in all themes at 1920 × 1080',()=>readable(sizes[1]));
  for(const size of [[1366,640],[1093,614]])await test('Phase 28.3 · Q5 on a small screen of '+size.join(' × ')+' nothing is cut off or covered, and the keyboard gets everywhere',async()=>{
-  const wrong=[];close();await open(size);
+  const wrong=[];await close();await open(size);
   try{
    const still=doc().createElement('style');still.textContent='*,:before,:after{transition:none!important;animation:none!important}';doc().head.append(still);useTheme(first);
    for(const [name,go] of Object.entries(places)){
     let root;try{root=at(await go());await wait(()=>!at('dialog').inert,'the window');await frames();}catch(error){throw Error(name+' at '+size+': '+error.message);}
     for(const x of [...audit(root,{geometry:true}),...mouseOnly(root)])wrong.push(name+': '+x);
    }
-  }finally{close();useTheme(first);}
+  }finally{await close();useTheme(first);}
   assert(!wrong.length,wrong.length+' · '+[...new Set(wrong.map(x=>x.replace(/^.*?: /,'')))].join(' | '));
  });
  await test('Phase 27.9 · after a switch from the last theme to Black Cherry no colour of the theme before is left, on canvases either',async()=>{
@@ -238,7 +239,7 @@ export async function themeChecks({test,assert,nap,until,log,loadDocument}){
  });
  // Every colour of the page and every picture, place by place. `start` is the theme the page opens with.
  async function record(start,theme){
-  const seen=new Map();close();localStorage.setItem(key,start);await open();
+  const seen=new Map();await close();localStorage.setItem(key,start);await open();
   try{
    const pick=await switches();
    for(const [name,go] of Object.entries(places)){
@@ -248,7 +249,7 @@ export async function themeChecks({test,assert,nap,until,log,loadDocument}){
     const page=[...doc().body.querySelectorAll('*')].filter(n=>n.getClientRects().length&&!n.closest('#toast')).map(n=>{const s=view().getComputedStyle(n);return [(n.id||n.className.baseVal||String(n.className)||n.tagName).replace(/\d+/,''),s.color,s.backgroundColor,s.borderTopColor,s.fill,s.getPropertyValue('--accent'),s.getPropertyValue('--c')].join(' ');});
     seen.set(name,{page,drawn:pictures().filter(c=>!c.matches('#scope,#spectrum,#meters')).map(c=>[named(c)||'canvas',c.width+'×'+c.height,pixels(c)])});
    }
-  }finally{close();}
+  }finally{await close();}
   return seen;
  }
  await test('Phase 27.9 · a page that switched to Lime Soda looks exactly like one that started in it',async()=>{
@@ -265,7 +266,7 @@ export async function themeChecks({test,assert,nap,until,log,loadDocument}){
   assert(count>500&&!wrong.length,count+' pictures, '+wrong.length+' differ: '+[...new Set(wrong)].slice(0,20).join(' | '));
  });
  await test('Phase 27.9 · the theme list works by keyboard and at once, survives a reload and never touches the song',async()=>{
-  close();await open();
+  await close();await open();
   const html=()=>doc().documentElement,back=()=>view().getComputedStyle(doc().body).backgroundColor,tone=name=>'rgb('+rgb(themes[name].night).join(', ')+')';
   try{
    assert(html().dataset.theme===first&&back()===tone(first)&&localStorage.getItem(key)===null,'a new user sees '+html().dataset.theme+' '+back());
@@ -283,7 +284,7 @@ export async function themeChecks({test,assert,nap,until,log,loadDocument}){
    await loaded;await ready();assert(html().dataset.theme===themeNames[3]&&back()===tone(themeNames[3])&&(early===null||early===tone(themeNames[3])),'after a reload '+html().dataset.theme+', first drawn '+early);
    localStorage.setItem(key,'Root Beer');view().location.reload();await nap(50);await ready();assert(back()===tone(first)&&q('meta[name=theme-color]').content===themes[first].night,'an unknown name gives '+back());
    assert(!errors.length,'errors '+errors);
-  }finally{close();}
+  }finally{await close();}
  });
  await test('Clankbox 1.1 · the ring of a Studio knob shows its value, from the middle for Pan, and the other themes keep the can',async()=>{
   // The knobs themselves with the rules of this page, drawn into a picture.

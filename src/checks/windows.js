@@ -1,5 +1,6 @@
 // Phase 27.5: the look of the plugin windows. Sizes are tried on the shipped page
 // in a frame, as in look.js. Everything else runs in this page.
+import {firstPicture,firstVisitor} from './shipped-page.js';
 import {Project,createProject,toDocument} from '../core/project.js';
 import {effectTypes} from '../plugins.js';
 import {tripleMix} from '../core/oscillators.js';
@@ -33,7 +34,7 @@ export async function windowChecks({test,assert,nap,until,log,loadDocument}){
   await nap(20);
  }
  await test('Phase 27.5 · every plugin window fits, can be read and shows the keyboard focus',async()=>{
-  const wrong=[],kinds=new Set(),frame=document.createElement('iframe');let seen=0;
+  const back=await firstVisitor(),wrong=[],kinds=new Set(),frame=document.createElement('iframe');let seen=0;
   const doc=()=>frame.contentDocument,at=id=>doc().getElementById(id);
   const drawn=()=>new Promise(ok=>frame.contentWindow.requestAnimationFrame(()=>frame.contentWindow.requestAnimationFrame(ok)));
   const button=(text,root)=>[...root.querySelectorAll('button')].find(b=>b.textContent===text);
@@ -68,7 +69,7 @@ export async function windowChecks({test,assert,nap,until,log,loadDocument}){
    at('add').click();at('content').querySelector('[data-plugin="'+id+'"]').click();await drawn();
   };
   try{
-   await until(()=>doc()?.getElementById('rows')?.children.length===9&&at('start'),'the app in a frame',20000);
+   await until(()=>doc()?.getElementById('rows')?.children.length&&firstPicture(doc()),'the app in a frame',20000);
    at('start').click();await until(()=>at('overlay').hidden,'audio in the frame');await doc().fonts.ready;
    await add('hexa');for(const tab of ['main','op1','f1','fx']){doc().querySelector('.hexaTab[data-tab='+tab+']').click();await look('Hexa Synth '+tab,at('dialog'),'hexa');}
    await add('tripleOsc');await look('Triple Osc',at('dialog'),'tripleOsc');
@@ -105,7 +106,7 @@ export async function windowChecks({test,assert,nap,until,log,loadDocument}){
     }
     panel.querySelector('[title="Remove '+def.label+'"]').click();await drawn();
    }
-  }finally{frame.remove();localStorage.removeItem('clankerstudio.dock');localStorage.removeItem('ClankerStudio.padsAdvanced');}
+  }finally{frame.remove();await back();localStorage.removeItem('clankerstudio.dock');localStorage.removeItem('ClankerStudio.padsAdvanced');}
   log('Phase 27.5 windows, pages and effects looked at, kinds of control with focus',seen,kinds.size);
   assert(seen===18+Object.keys(effectTypes).length&&kinds.size>20&&!wrong.length,seen+' windows, '+wrong.length+' findings: '+[...new Set(wrong)].slice(0,60).join(' | '));
  });

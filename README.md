@@ -21,6 +21,10 @@ No account. Works offline. Nothing locked.
 - **More instruments:** FM Duo, Advanced Synth, a sampler, 32 drum pads and 13 built-in drum sounds.
 - **Effects:** EQ, compressor, limiter, reverb, delay, chorus, distortion and more.
 - **Recording** from your microphone, and WAV export.
+- **A song in a link.** Send it to a friend, and one tap opens it.
+- **MIDI files** in and out.
+- **Eight looks**, from bright and loud to Studio, the calm one.
+- **Your own plugin in five minutes.** `npm run new` makes an instrument, a drum or an effect that already works, and you change it from there.
 
 <details>
 <summary>More pictures</summary>
@@ -33,8 +37,9 @@ No account. Works offline. Nothing locked.
 ## Good to know
 
 - It's new, and it has bugs. [Tell me about them](../../issues/new/choose).
-- It needs a computer. There's no phone version yet.
-- Use Chrome, Edge or Firefox. Safari hasn't been tested.
+- Links to songs open and play on a phone. Making beats on a phone is an early version. A simpler one is coming.
+- The app works without the internet. Short song links need it, both to make and to open one.
+- Use Chrome, Edge or Firefox. Opening a link, the phone screens and saving were tested in WebKit, the engine inside Safari, but not on a real iPhone or Mac. Nobody has heard it there yet.
 - It can't load VST plugins.
 - Nobody has tested it with a MIDI keyboard yet.
 - Songs are kept in your browser, and clearing your browser data deletes them. Safari can delete songs that are saved in the browser if you don't open Clankbox for a week. Use **Save to file** to keep them.

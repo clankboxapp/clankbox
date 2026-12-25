@@ -40,7 +40,7 @@ function installShortcuts(){
   }
   if(e.altKey)return;
   if(!$('overlay').hidden){
-   if([$('recover'),$('startReport'),$('openLink'),...(onPhone()?[$('start')]:[])].includes(e.target)&&(e.key==='Enter'||e.code==='Space'))return;
+   if([$('recover'),$('startReport'),$('openLink'),...(onPhone()||!$('goOn').hidden?[$('start')]:[])].includes(e.target)&&(e.key==='Enter'||e.code==='Space'))return;
    if(e.code==='Space'||e.key==='Enter'){e.preventDefault();if(!e.repeat)startAudio(e.code==='Space'&&!linkWaiting());}
    return;
   }

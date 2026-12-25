@@ -76,7 +76,7 @@ const screens=[
 ];
 const saving=[
  'Clankbox keeps a copy of unsaved work in this browser every half minute, in case of a crash. Your song is saved only when you click {Save in browser}.',
- 'Saved songs stay in this browser on this computer. Deleting the browser’s site data deletes them too. For songs you care about, click {Save to file}. The chain beside it copies the whole song as a link, which phones open too.',
+ 'Saved songs stay in this browser on this computer. Deleting the browser’s site data deletes them too. For songs you care about, click {Save to file}. The chain beside it makes a link and stores the song locked on clankbox.app.',
  'With sounds you recorded or imported, choose {Song with sounds}. Then it plays on another computer too.'
 ];
 const silent=[

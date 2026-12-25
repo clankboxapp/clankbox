@@ -20,14 +20,14 @@ import {stripTarget} from '../core/automation.js';
 import {songField} from './typing.js';
 import {openFirstSong,tellSaved} from './example-songs.js';
 import {note} from './problems.js';
-import {offerLink} from './song-link.js';
+import {offerLink,onlyStart,showOnStart} from './song-link.js';
 import {setHeld} from './dock.js';
-import {onPhone,playsAtOnce,touchPhone} from './phone.js';
+import {keepsView,onPhone,playsAtOnce,touchPhone} from './phone.js';
 
 function showWake(msg,failed=false){
  $('startReport').hidden=!failed;if(failed)$('startMsg').hidden=false;
  $('overlay').hidden=false;$('studio').inert=$('phone').inert=true;
- $('startMsg').textContent=!onPhone()?msg:!started&&!failed?'The song plays right away':msg.replaceAll('Click','Tap');$('start').focus();
+ $('startMsg').textContent=!onPhone()?msg:!started&&!failed?'The song plays right away':msg.replaceAll('Click','Tap');($('goOn').hidden?$('start'):$('goOn')).focus();
 }
 function audioStatus(){
  const ctx=engine.ctx;
@@ -38,22 +38,22 @@ function audioStatus(){
  $('latency').textContent=ctx?(ctx.sampleRate/1000)+' kHz'+(ctx.baseLatency>0?'  ·  '+(ctx.baseLatency*1000).toFixed(1)+' ms base latency':''):'';
 }
 let unlocking=false,started=false;
-// `recovering` leaves the song alone, because another one opens right after.
-async function startAudio(play=false,recovering=false){
+// `recovering` leaves the song alone, because another one opens right after. `example` starts with a song that comes with the app.
+async function startAudio(play=false,recovering=false,example=false){
  if(unlocking)return;
  unlocking=true;
  try{
   if(!testMode&&!storageState.requested&&!storageState.blocked)requestPersistence();
   await engine.unlock();
   // Only once: the overlay also returns when the device was lost, with a song that is being worked on.
-  const first=!started&&!recovering&&!testMode;if(first)await openFirstSong();
+  const first=!started&&!recovering&&!testMode,again=first&&await openFirstSong(example);
   const plays=play||!started&&playsAtOnce()&&!recovering;
   started=true;$('overlay').hidden=true;$('studio').inert=$('phone').inert=false;
-  mark('Audio started');if(first)tellSaved();
+  onlyStart();mark('Audio started');if(first&&!again)tellSaved();
   syncMasterDisplay();
   if(debugScore)console.info('Clankbox startup, ms',startupReport());
   if(debugScore&&engine.workletError)console.warn('Clankbox worklets unavailable',engine.workletError);
-  if(plays){setHeld(false);startPlaying();}
+  if(plays){setHeld(keepsView());startPlaying();}
   if(!recovering)offerLink();
  }catch(err){
   showWake('Could not start audio. Check the output device and browser sound permission. '+err.message,true);note(err);
@@ -105,7 +105,7 @@ function tellPatternOnly(){
  arrangement.told=true;toast('Playing '+selectedPattern().name+'. Switch to Song to hear the Timeline.',['Switch to Song',()=>setMode('song')]);
 }
 function installTransport(){
- $('overlay').onclick=()=>startAudio();
+ $('overlay').onclick=e=>startAudio(false,false,!!e.target.closest?.('#start')&&!$('goOn').hidden);
  songField($('tempo'),()=>Project.tempo).onchange=e=>setTempo(e.target.valueAsNumber);
  $('tempo').onkeydown=e=>{
   if(e.key==='Enter'){setTempo(e.target.valueAsNumber);e.target.blur();}

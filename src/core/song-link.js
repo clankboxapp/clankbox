@@ -7,7 +7,7 @@ import {readDocument} from './validation.js';
 const STUDIO='https://clankbox.app/studio/',PACKING='1',CHECK=4;
 // Some programs write the equals sign in their own way when they pass an address on.
 const START=/^[^#]*#song(?:=|%3D)/i;
-const cut=()=>new Error('This link is cut or changed, so nothing was opened. Ask for it again, or for the song as a file.');
+export const cut=()=>new Error('This link is cut or changed, so nothing was opened. Ask for it again, or for the song as a file.');
 const tooOld=()=>new Error('This browser is too old for songs in a link. Update it, or ask for the song as a file.');
 const tooLarge=()=>new Error('The song in this link is too large, so nothing was opened.');
 const tooLong=()=>new Error('This song is too long for a link. Use Save to file.');
@@ -52,6 +52,12 @@ export async function makeLink(doc){
  if(text.length>limits.LINK_LENGTH)throw tooLong();
  return STUDIO+'#song='+text;
 }
+// What a short link locks: the packing as one byte, then the bytes of the long link. And the way back.
+export function linkBytes(link){
+ const [,packing,body]=/#song=(\d+)\.(.+)$/.exec(link),bytes=toBytes(body),all=new Uint8Array(1+bytes.length);
+ all[0]=Number(packing);all.set(bytes,1);return all;
+}
+export const linkOf=bytes=>'#song='+bytes[0]+'.'+toText(bytes.subarray(1));
 // Checks all of it, as for a song file, and gives the song. Whatever is wrong, nothing has changed.
 export async function readLink(address){
  const text=address.replace(START,'');

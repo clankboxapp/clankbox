@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {copyBar} from '../src/core/copy-bar.js';
-import {createProject,pianoNote,toDocument} from '../src/core/project.js';
+import {barAfter,barFilled,copyBar} from '../src/core/copy-bar.js';
+import {createProject,newStep,pianoNote,toDocument} from '../src/core/project.js';
 import {readDocument} from '../src/core/validation.js';
 
 const start=()=>{const p=createProject(true),q=p.patterns[0],[kick]=p.channels,synth=p.channels.find(c=>c.type==='synth');return {p,q,steps:q.tracks[kick.id],notes:q.notes[synth.id],id:synth.id,kick:kick.id};};
@@ -30,4 +30,14 @@ test('Clankbox 1.1 · short and odd bars are copied too, and the longest pattern
  const {q,kick}=start();q.tracks[kick][3].on=true;copyBar(q,0,12);assert.equal(q.length,32);assert.deepEqual(q.tracks[kick].flatMap((s,i)=>s.on?[i]:[]),[3,15]);
  for(let from=16;q.length<256;from=q.length-16)copyBar(q,from,16);
  const before=JSON.stringify(q);assert.equal(copyBar(q,240,16),null);assert.equal(JSON.stringify(q),before);
+});
+test('Clankbox 1.1 · a bar with something in it is known, and a copy can go behind the last one',()=>{
+ const {q}=start(),id=Object.keys(q.tracks)[0],silent=Object.keys(q.tracks)[1];
+ for(const track of Object.values(q.tracks)){track.length=0;for(let i=0;i<64;i++)track.push({...newStep(),on:false});}for(const key in q.notes)q.notes[key]=[];q.length=64;
+ assert.equal(barAfter(q,16),0);q.tracks[id][3].on=true;q.notes[silent]=[pianoNote(60,17,30)];
+ // A note that only sounds on into a bar does not fill it.
+ assert.deepEqual([0,16,32,48,64].map(i=>barFilled(q,i,16)),[true,true,false,false,false]);assert.equal(barAfter(q,16),32);
+ assert.deepEqual(copyBar(q,0,16,48),{grew:false});assert.equal(q.tracks[id][51].on,true);assert(!barFilled(q,32,16));assert.equal(barAfter(q,16),64);
+ assert.deepEqual(copyBar(q,16,16,64),{grew:true});assert.deepEqual(q.notes[silent].map(n=>[n.start,n.length]),[[17,30],[65,30]]);assert.equal(q.length,128);
+ q.length=256;for(const track of Object.values(q.tracks))while(track.length<256)track.push(newStep());q.tracks[id][255].on=true;assert.equal(barAfter(q,16),null);
 });

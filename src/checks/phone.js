@@ -10,6 +10,7 @@ import {projectDocument,showProjects} from '../ui/projects.js';
 import {library} from '../storage/library.js';
 import {bigSong} from './big-song.js';
 import {audit} from './audit.js';
+import {firstVisitor} from './shipped-page.js';
 
 // The shipped page as a phone sees it: a frame of that size that says it is touched with fingers.
 async function phonePage(until,use){
@@ -17,12 +18,12 @@ async function phonePage(until,use){
  const says=document.createElement('script');says.textContent="{const real=matchMedia.bind(window);window.matchMedia=q=>q==='(pointer:coarse)'?{matches:true,addEventListener(){}}:real(q);for(const [k,of] of [['width','innerWidth'],['height','innerHeight']])Object.defineProperty(screen,k,{configurable:true,get:()=>window[of]});}";
  const at=id=>frame.contentDocument.getElementById(id),drawn=async()=>{for(let i=0;i<4;i++)await new Promise(ok=>frame.contentWindow.requestAnimationFrame(ok));};
  const size=async(w,h)=>{frame.style.width=w+'px';frame.style.height=h+'px';await drawn();};
- frame.style.cssText='position:fixed;left:0;top:0;z-index:99;border:0;width:390px;height:844px;visibility:visible';
+ frame.style.cssText='position:fixed;left:0;top:0;z-index:99;border:0;width:390px;height:844px;visibility:visible';const back=await firstVisitor();
  try{
   frame.srcdoc=(await (await fetch('index.html')).text()).replace('<head>',()=>'<head>'+says.outerHTML);document.body.append(frame);
   await until(()=>at('phonePlayer')&&at('projectName').textContent==='Night Stocker'&&frame.contentWindow.getComputedStyle(at('phone')).visibility==='visible','the phone screen in a frame',20000);await frame.contentDocument.fonts.ready;
   await use({at,size,drawn,doc:()=>frame.contentDocument,view:()=>frame.contentWindow});
- }finally{frame.remove();useTheme(themeNames[0]);if(kept===null)localStorage.removeItem(key);else localStorage.setItem(key,kept);}
+ }finally{frame.remove();await back();useTheme(themeNames[0]);if(kept===null)localStorage.removeItem(key);else localStorage.setItem(key,kept);}
 }
 export async function phoneChecks({test,assert,until,nap,loadDocument}){
  const text=()=>JSON.stringify({...projectDocument('Same'),savedBy:''}),rows=()=>[...$('phone-beat').querySelectorAll('.phoneRow')],steps=row=>[...row.querySelectorAll('.phoneStep')];
@@ -49,9 +50,11 @@ export async function phoneChecks({test,assert,until,nap,loadDocument}){
    // One step more, and nothing else.
    const k=Project.channels.findIndex((c,i)=>steps(rows()[i]).length),c=Project.channels[k],cell=steps(rows()[k])[5],p=Project.patterns.find(q=>q.id===shown),i=Number(cell.dataset.i),was=p.tracks[c.id][i].on;
    cell.click();drawPhone();assert(p.tracks[c.id][i].on===!was&&steps(rows()[k])[5].classList.contains('active')===!was,name+': a tap sets no step');
-   p.tracks[c.id][i].on=was;assert(text()===before,name+': a tap changed something else');p.tracks[c.id][i].on=!was;
-   undo();drawPhone();assert(text()===before&&steps(rows()[k])[5].classList.contains('active')===was,name+': Undo leaves something');
-   setPhone(false);assert(text()===before&&!$('studio').hidden&&$('rows').children.length===Project.channels.length,name+': back on the big screen');
+   // The pattern on the screen repeats from then on, so Song became Pattern.
+   const {mode,pattern,loop}=JSON.parse(before).project,same=()=>{const now=JSON.parse(text());Object.assign(now.project,{mode,pattern,loop});return JSON.stringify(now);};
+   p.tracks[c.id][i].on=was;assert(Project.mode==='pat'&&same()===before,name+': a tap changed something else');p.tracks[c.id][i].on=!was;
+   undo();drawPhone();assert(same()===before&&steps(rows()[k])[5].classList.contains('active')===was,name+': Undo leaves something');
+   setPhone(false);assert(same()===before&&!$('studio').hidden&&$('rows').children.length===Project.channels.length,name+': back on the big screen');
   }
  });
  await phone('on a phone every time signature shows all of its steps in rows that fit',async()=>{
@@ -114,7 +117,9 @@ export async function phoneChecks({test,assert,until,nap,loadDocument}){
   const wrong=[],q=s=>doc().querySelector(s),all=s=>[...doc().querySelectorAll(s)],box=n=>n.getBoundingClientRect(),mode=()=>doc().documentElement.dataset.phone;
   const look=(where,root)=>{for(const line of audit(root))if(!(line.startsWith('icon without tooltip')&&line.includes('phoneStep')))wrong.push(where+' · '+line);if(doc().documentElement.scrollWidth>view().innerWidth)wrong.push(where+' · wider than the screen');};
   const large=(where,nodes,w,h)=>{for(const n of nodes){const r=box(n);if(r.width&&(r.width<w||r.height<h))wrong.push(where+' · '+(n.id||n.title||n.className)+' is '+r.width.toFixed(1)+' × '+r.height.toFixed(1));}};
-  assert(mode()==='tall','an upright phone shows '+mode());assert(/Tap to play/.test(at('start').textContent)&&!/Space|Click/.test(at('wake').textContent),'the start screen says '+at('wake').textContent);
+  assert(mode()==='tall','an upright phone shows '+mode());
+  // Another check may have left a song to go on with.
+  assert((at('goOn').hidden?/Tap to play/.test(at('start').textContent):/^Continue “/.test(at('goOn').textContent)&&at('start').textContent.endsWith('Start with the example'))&&!/Space|Click/.test(at('wake').textContent),'the start screen says '+at('wake').textContent);
   look('the start screen',at('wake'));at('start').click();await until(()=>at('overlay').hidden&&at('playerPlay').textContent.trim()==='Stop','the song after one tap');
   const lamps=()=>at('playerLights').toDataURL(),first=lamps();await until(()=>lamps()!==first,'lights that move with the beat');
   // Turned while it plays.

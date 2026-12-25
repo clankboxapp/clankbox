@@ -1,6 +1,6 @@
 // The way of docs/FIRST-PLUGIN.md in a scratch copy: new, dev, a changed line, mistakes, check.
 // Needs Chrome or Edge. The last part, a real page, needs Playwright too.   node test/newcomer.mjs
-import {cpSync,mkdtempSync,readFileSync,realpathSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
+import {cpSync,mkdtempSync,readFileSync,realpathSync,renameSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
 import {spawn} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {join} from 'node:path';
@@ -10,7 +10,9 @@ import {strict as assert} from 'node:assert';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),dir=realpathSync(mkdtempSync(join(tmpdir(),'clankbox-newcomer ')));
 const node=(...args)=>new Promise(done=>{const child=spawn(process.execPath,args,{cwd:dir});let said='';child.stdout.on('data',x=>said+=x);child.stderr.on('data',x=>said+=x);child.on('close',code=>done({code,said}));});
-const read=file=>readFileSync(join(dir,file),'utf8'),write=(file,text)=>writeFileSync(join(dir,file),text);
+const read=file=>readFileSync(join(dir,file),'utf8');
+// Editors save in two ways: into the file, or as a new file that then gets the name of the old one. Both take turns here.
+let saves=0;const write=(file,text)=>{const to=join(dir,file);if(saves++%2)writeFileSync(to,text);else{writeFileSync(to+'.tmp',text);renameSync(to+'.tmp',to);}};
 const swap=(file,a,b)=>{const was=read(file),t=was.replace(a,()=>b);assert.notEqual(t,was,'nothing to change in '+file+': '+a);write(file,t);return ()=>write(file,was);};
 let dev,browser;
 try{

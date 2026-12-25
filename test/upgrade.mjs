@@ -32,6 +32,8 @@ const prepare=()=>{
 };
 async function visit(page,url){
  await page.goto(url);
+ // From then on the small button starts with an example, and not with the work that was left.
+ await page.waitForFunction(()=>getComputedStyle(document.getElementById('studio')).visibility==='visible');
  await page.click('#start');await page.waitForFunction(()=>document.getElementById('overlay').hidden);
 }
 async function kept(page,type,action){
@@ -164,7 +166,9 @@ for(const name of option('browser','chrome').split(',')){
  try{
   const old=await session(page=>before(page,url));root='.';
   const recovered=await session(async page=>{
-   await page.goto(url);await page.click('#recover');await page.waitForFunction(()=>document.getElementById('overlay').hidden);await page.waitForTimeout(500);
+   await page.goto(url);
+   // Since 1.1 the large button goes on with the last session, and the small one is only there for another song.
+   await page.waitForFunction(()=>['recover','goOn'].some(id=>document.getElementById(id)?.getClientRects().length));await page.click(await page.isVisible('#recover')?'#recover':'#goOn');await page.waitForFunction(()=>document.getElementById('overlay').hidden);await page.waitForTimeout(500);
    return songOf(page);
   });
   same(recovered,old.unsaved,'recovery copy');assert.notDeepEqual(recovered.project,old.saved.project,'the copy holds no unsaved work');

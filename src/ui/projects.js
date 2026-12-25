@@ -29,12 +29,13 @@ import {build,fileInfo,screenFields,unknownFields} from '../core/format.js';
 import {closePads} from './pads.js';
 import {checkSounds,soundRows,soundsNeedCheck} from './sound-links.js';
 import {applyTyping,typing} from './typing.js';
-import {exampleRows} from './example-songs.js';
+import {exampleRows,examples} from './example-songs.js';
 import {addSounds,buildSong,isSongFile,readSong,songSounds} from '../storage/song-file.js';
 import {starter} from '../core/starter.js';
 import {act,journal,saveFailed,saved} from '../core/journal.js';
 import {linksWork} from '../core/song-link.js';
 import {NO_LINKS,offerLink} from './song-link.js';
+import {onPhone} from './phone.js';
 import {keepNote,savingRisk} from '../core/keep-note.js';
 import {openMidi,showMidi} from './midi-import.js';
 import {isMidi} from '../core/midi-file.js';
@@ -173,7 +174,7 @@ function saveNow(){
 // confirmed save or an open establishes a clean baseline. `requestedState` is the
 // state last handed to a download that the browser does not confirm. `storedState`
 // is the state in the newest recovery record whose write has finished.
-let savedState='',requestedState=null,storedState=null,requested=false,stored=false,dirty=false;
+let savedState='',givenState=null,requestedState=null,storedState=null,requested=false,stored=false,dirty=false;
 function checkDirty(){
  const mark=stateMark(),typed=typing();
  dirty=typed||mark!==savedState;requested=dirty&&!typed&&mark===requestedState;stored=mark===storedState;
@@ -185,10 +186,12 @@ function checkDirty(){
 }
 // A download the user just asked for is not a save. Asking again would nag, but
 // only a recovery copy of this very state makes it safe not to.
-const needsPrompt=()=>checkDirty()&&!(requested&&stored);
-function markClean(mark=stateMark()){savedState=mark;requestedState=null;checkDirty();}
+// Nor does it ask about a song from a link that nobody has changed. What plays and which pattern is open is no change.
+const needsPrompt=()=>checkDirty()&&!(requested&&stored)&&!(givenState!==null&&!typing()&&givenState===workMark());
+const workMark=()=>{const {mode,pattern,...work}=JSON.parse(stateMark());return JSON.stringify(work);};
+function markClean(mark=stateMark()){savedState=mark;requestedState=givenState=null;checkDirty();}
 // For a song that came from nowhere it could be opened from again.
-function markUnsaved(){savedState='';requestedState=null;syncDirty();}
+function markUnsaved(asks=false){savedState='';requestedState=null;givenState=asks?null:workMark();syncDirty();}
 function unloadGuard(e){
  if(!testMode&&needsPrompt()){e.preventDefault();e.returnValue=true;}
 }
@@ -291,6 +294,21 @@ async function autosave(force=false,again=false){
 function checkpoint(){
  if(!testMode&&!projectBusy&&$('overlay').hidden)return autosave(true);
 }
+// What somebody worked on last in this browser, for the first screen: the newest song that is saved here or was left
+// unsaved. Not an example that nobody changed, and not what somebody chose to throw away.
+async function findLastSong(){
+ await libraryReady;if(!library.db)return null;
+ const [songs,sessions]=await Promise.all(['projects','sessions'].map(store=>library.entries(store))),recent=sessions.find(([key])=>key==='last')?.[1];
+ const found=songs.filter(([,r])=>listable(r)).map(([key,{doc,updated}])=>({doc,updated,key,recovery:null}));
+ if(listable(recent)&&recent.state!=='discarded'){
+  const stored=recent.state==='saved'&&found.find(f=>f.key===recent.key),example=recent.key==null&&recent.state!=='unsaved'&&examples.some(e=>e.name===recent.doc.name);
+  if(stored){stored.updated=Math.max(stored.updated,recent.updated);stored.copy=recent;}
+  else if(!example)found.push({doc:recent.doc,updated:recent.updated,key:recent.key??null,recovery:recent,copy:recent});
+ }
+ return found.sort((a,b)=>b.updated-a.updated)[0]??null;
+}
+let lastFound=null;
+export const lastSong=()=>testMode?Promise.resolve(null):lastFound??=findLastSong().catch(error=>{console.warn('The last song could not be found',error);return null;});
 // What Recover last session brings back, and from when. A copy of saved work says so.
 const recoveryNote=({updated,state,doc})=>{
  const from='“'+doc.name+'”, from '+new Date(updated).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
@@ -508,12 +526,13 @@ function openRequested(target,key=null,recovery=null,sounds=[],opened=()=>{}){
 }
 function showNewProject(){
  requireProjectIdle();applyTyping();
- const box=modal('New Project');
- box.append(el('p','infoLine','Both projects use the default Beat Grid. The demo adds reverb sends. Your sample library stays available.'));
- function choice(title,description,blank){
-  const button=btn('',title,safe(()=>openRequested(()=>projectDocument(blank?'Untitled':'Night Shift',createProject(blank)))),'projectChoice');
+ const box=modal('New Project'),phone=onPhone();
+ if(!phone)box.append(el('p','infoLine','Both projects use the default Beat Grid. The demo adds reverb sends. Your sample library stays available.'));
+ function choice(title,description,blank,song=()=>projectDocument(blank?'Untitled':'Night Shift',createProject(blank))){
+  const button=btn('',title,safe(()=>openRequested(song)),'projectChoice');
   button.append(el('strong','',title),el('small','',description));box.append(button);
  }
+ if(phone){choice('Empty beat','Start from nothing.',true);choice('Example song','Listen to one and change it.',false,examples[0].song);return;}
  choice('Blank Project','120 BPM · 4/4 · One empty pattern and an empty Timeline',true);
  choice('Starter Demo','Night Shift · 122 BPM · Three patterns and an eight-bar arrangement',false);
 }
@@ -565,7 +584,7 @@ async function listProjects(box,list,openOnly){
  const note=keepNote(savingRisk(navigator.userAgent),linksWork());if(note)list.append(el('p','infoLine',note));
  const newest=(a,b)=>(b[1]?.updated||0)-(a[1]?.updated||0),recent=sessions.find(([key])=>key==='last')?.[1];
  if(!list.isConnected)return;
- if(!songs.length)list.append(el('p','infoLine','No saved projects yet. Press Ctrl+S to save this session.'));
+ if(!songs.length)list.append(el('p','infoLine',onPhone()?'Nothing saved here yet.':'No saved projects yet. Press Ctrl+S to save this session.'));
  for(const [key,r] of songs.sort(newest)){
   const remove=openOnly?[]:[btn('Delete','Delete this saved copy',()=>confirmAction('Delete saved project','Remove “'+called(r)+'” from this browser? Your samples are kept.',safe(async()=>{
     await library.write(['projects'],s=>s('projects').delete(key));
@@ -638,6 +657,8 @@ function installProjects(){
   if(!recent)return;
   // The list under Projects names a damaged one.
   if(!listable(recent)){toast('The last session is damaged. Projects shows it and can save its raw data.');return;}
+  // The large button already opens this one.
+  const last=await lastSong();if(last?.copy&&recoveryId(last.copy)===recoveryId(recent))return;
   const button=$('recover');
   button.hidden=$('recoverNote').hidden=false;button.title=$('recoverNote').textContent=recoveryNote(recent);
   button.onclick=safe(async e=>{

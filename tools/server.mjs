@@ -64,9 +64,9 @@ export async function serve({port=0,checked=()=>{}}={}){
   }
   send('text/plain','There is nothing here.',404);
  });
- await new Promise((ok,no)=>{server.once('error',no);server.listen(port,'localhost',ok);});
+ await new Promise((ok,no)=>{server.once('error',no);server.listen(port,'127.0.0.1',ok);});
  return {
-  address:'http://localhost:'+server.address().port,get pages(){return listening.size;},
+  address:'http://127.0.0.1:'+server.address().port,get pages(){return listening.size;},
   // `made` is an answer of build().
   show(made,more={}){
    if(made.problems)problems=made.problems;

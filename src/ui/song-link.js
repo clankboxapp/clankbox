@@ -12,28 +12,39 @@ import {startPlaying} from './live.js';
 import {setHeld} from './dock.js';
 import {onPhone} from './phone.js';
 import {applyTyping} from './typing.js';
+import {fetchShort,onShortLink,shorten,shortLinksWork} from './short-link.js';
 import {markUnsaved,openRequested,projectDocument,saveToFile,sessionName,writeSong} from './projects.js';
 
 export const NO_LINKS='This browser is too old for links to songs. Update it to get Copy link.';
 // What the address holds: a song, or why it cannot be opened. Nothing is opened before a click.
+// `coming` while the song of a short link is on its way.
 let waiting=null,asked=0;
-export const linkWaiting=()=>!!waiting?.doc;
+export const linkWaiting=()=>!!(waiting?.doc||waiting?.coming);
 const called=doc=>'“'+(doc.name.length>limits.PROJECT_NAME?doc.name.slice(0,limits.PROJECT_NAME)+'…':doc.name)+'”';
+// The song somebody worked on last here, until the first start.
+let last=null;
+export function offerLast(doc){last=doc;showOnStart();if(document.activeElement===$('start')&&!$('goOn').hidden)$('goOn').focus();}
+export function onlyStart(){if(last){last=null;showOnStart();}}
 
 // Afterwards a reload does not bring the song back, and the same link works again.
 function clearAddress(){
- waiting=null;showOnStart();
- if(isSongLink(location.hash))history.replaceState(null,'',location.pathname+location.search);
+ waiting=null;asked++;showOnStart();
+ if(onShortLink())history.replaceState(null,'','/studio/'+location.search);
+ else if(isSongLink(location.hash))history.replaceState(null,'',location.pathname+location.search);
 }
-// What the first screen offers. On a phone one tap opens the song of the link and plays it.
+// What the first screen offers. A link comes first, then the last song, then the example. On a phone one tap opens and plays it,
+// and beside a link there is only one other button.
 export function showOnStart(){
- const doc=waiting?.doc,phone=onPhone(),known=doc&&(doc.name.length>limits.PROJECT_NAME?doc.name.slice(0,limits.PROJECT_NAME)+'…':doc.name);
- $('openLink').hidden=!doc;$('linkNote').hidden=!waiting||!!doc&&phone;$('wake').classList.toggle('linked',!!doc&&phone);
- $('openLink').replaceChildren(el('span','',phone&&doc?'Play '+known:'Open this song'));
- $('start').lastChild.textContent=phone?doc?'Start without this song':'Tap to play':'Click to start audio';
- $('startMsg').hidden=!!doc&&phone;
+ const doc=waiting?.doc,here=linkWaiting(),phone=onPhone(),again=last&&!(here&&phone);
+ $('openLink').hidden=!here;$('openLink').disabled=!doc;$('linkNote').hidden=!waiting||here&&(phone||!doc);$('wake').classList.toggle('linked',here&&phone||!!again);
+ // The song behind the card is another one, so its name would only confuse.
+ document.documentElement.toggleAttribute('data-link-waits',here);
+ $('goOn').hidden=!again;if(again)$('goOn').replaceChildren(el('span','','Continue '+called(last)));$('goOn').classList.toggle('primary',!here);
+ $('openLink').replaceChildren(el('span','',!doc?'Getting the song…':phone?'Play '+called(doc):'Open this song'));
+ $('start').lastChild.textContent=phone&&here?'Start without this song':again?'Start with the example':phone?'Tap to play':'Click to start audio';
+ $('startMsg').hidden=here&&phone;
  $('linkNote').textContent=doc?called(doc)+' came with this link.':waiting?.error??'';
- $('start').classList.toggle('primary',!doc);
+ $('start').classList.toggle('primary',!here&&!again);
 }
 // It opens as a new song that is saved nowhere yet, also when a saved one has its name.
 function openWaiting(play=false){
@@ -42,10 +53,12 @@ function openWaiting(play=false){
 }
 // Inside the app. Another window that is open goes first.
 export function offerLink(){
- if(!waiting||!$('overlay').hidden)return;
+ if(!waiting||waiting.coming||!$('overlay').hidden)return;
  if($('dialog').open){$('dialog').addEventListener('close',()=>setTimeout(offerLink),{once:true});return;}
  const mine=waiting,box=modal('A song in a link');let going=false;
- $('dialog').addEventListener('close',()=>{if(!going&&waiting===mine)clearAddress();},{once:true});
+ $('dialog').addEventListener('close',()=>{if(going||waiting!==mine)return;
+  // Without a connection the address stays, so that a reload tries again. The window does not come back by itself.
+  if(mine.again){waiting=null;showOnStart();}else clearAddress();},{once:true});
  if(mine.error){
   box.append(el('p','',mine.error));$('dialogFoot').append(btn('Close','Go on with your song',()=>$('dialog').close(),'primary'));
  }else{
@@ -57,44 +70,64 @@ export function offerLink(){
  $('dialogFoot').lastChild.focus();
 }
 async function look(){
- if(!isSongLink(location.hash))return;
+ const short=onShortLink();if(!short&&!isSongLink(location.hash))return;
  const turn=++asked;let found;
- try{found={doc:await readLink(location.hash)};}catch(error){found={error:error.message};}
+ if(short){waiting={coming:true};showOnStart();}
+ try{found={doc:await readLink(short?await fetchShort():location.hash)};}catch(error){found={error:error.message,again:error.again};}
  if(turn!==asked)return;
  waiting=found;showOnStart();
  if($('overlay').hidden)offerLink();else if(found.doc)$('openLink').focus();
 }
 async function showCopyLink(){
  applyTyping();
- const doc=projectDocument(),own=doc.samples.filter(s=>!starter.has(s.id)).length,box=modal('Copy link'),size=el('p','infoLine','Packing the song…');
+ const doc=projectDocument(),own=doc.samples.filter(s=>!starter.has(s.id)).length,share=onPhone()&&!!navigator.share,short=shortLinksWork(),box=modal(share?'Share this song':'Copy link'),size=el('p','infoLine','Packing the song…'),closed=new AbortController();
+ $('dialog').addEventListener('close',()=>closed.abort(),{once:true});
  size.setAttribute('aria-live','polite');
- box.append(el('p','','The link holds the whole song with all its names. Anyone who has the link can open it.'));
- if(own)box.append(el('p','warning',(own===1?'One sound of this song is your own. It':own+' sounds of this song are your own. They')+' will be missing, because a link holds no audio.'));
+ box.append(el('p','',short?'The song is stored locked on clankbox.app. Only people with the link can open it.':'The link holds the whole song with all its names. Anyone who has the link can open it.'));
+ if(own)box.append(el('p','warning',(own===1?'One sound of this song is your own. It':own+' sounds of this song are your own. They')+' will be missing, because a link has no audio.'));
  box.append(size);
- let link='';
- const copy=btn('Copy link','Copy the link to this song',async()=>{
-  try{await navigator.clipboard.writeText(link);}
-  catch{
+ // The long link holds the song itself and always works. The short one is asked for after the press, never before.
+ let long='',got=null;const warn=()=>long.length>limits.LINK_NOTE?' Some chats cut messages above '+limits.LINK_NOTE.toLocaleString('en')+' characters, and then the link does not open.':'';
+ const link=()=>got??=(short?shorten(long,closed.signal):Promise.resolve(long)).then(address=>({address,said:''}),error=>({address:long,said:' '+error.message+warn()})).then(l=>{
+  // The next press asks again, unless there is a short one.
+  if(l.said)got=null;if(closed.signal.aborted)throw new DOMException('','AbortError');return l;
+ });
+ const busy=on=>{for(const b of buttons)b.disabled=on;if(on)size.textContent=short?'Storing the song…':'';};
+ const copy=btn('Copy link','Copy the link to this song',safe(async()=>{
+  busy(true);const made=link();made.catch(()=>{});let done=false;
+  // Safari lets a page copy only right after a click, so it gets the promise of a link.
+  try{await navigator.clipboard.write([new ClipboardItem({'text/plain':made.then(l=>new Blob([l.address],{type:'text/plain'}))})]);done=true;}catch{}
+  let l;try{l=await made;}catch{return;}
+  if(!done)try{await navigator.clipboard.writeText(l.address);done=true;}catch{}
+  if(!box.isConnected)return;
+  busy(false);size.textContent=l.said.trim();
+  if(!done){
    // Some browsers and pages do not allow it. Then the marked text can be copied by hand.
    let field=box.querySelector('textarea');
    if(!field){field=el('textarea','linkText');field.readOnly=true;field.setAttribute('aria-label','Link to this song');box.append(field);}
-   field.value=link;field.focus();field.select();toast(onPhone()?'Hold a finger on the marked link to copy it.':'Press Ctrl + C to copy the marked link.');return;
+   field.value=l.address;field.focus();field.select();toast(onPhone()?'Hold a finger on the marked link to copy it.':'Press Ctrl + C to copy the marked link.');return;
   }
-  act('Link copied');$('dialog').close();toast('Link copied. Paste it wherever you want to share the song.');
- },'primary');
- copy.disabled=true;
+  act('Link copied');$('dialog').close();toast(l.said?'Link copied.'+l.said:'Link copied. Paste it wherever you want to share the song.');
+ }),share?'':'primary');
+ // The phone's own list of people and apps.
+ const send=share?btn('Share','Send the link with another app',safe(async()=>{
+  busy(true);let l;try{l=await link();}catch{return;}
+  if(!box.isConnected)return;busy(false);size.textContent=l.said.trim();
+  try{await navigator.share({title:doc.name,text:doc.name,url:l.address});act('Link sent');if(box.isConnected)$('dialog').close();}
+  catch(error){
+   // A slow answer can take longer than the phone remembers the tap. The link is there now, so the next tap works.
+   if(error.name==='NotAllowedError')size.textContent='The link is ready. Tap Share again.';
+   else if(error.name!=='AbortError')toast('This browser could not share it. Copy the link instead.');
+  }
+ }),'primary'):null;
+ const buttons=[copy,...(send?[send]:[])];busy(true);size.textContent='Packing the song…';
  $('dialogFoot').append(btn('Cancel','Go back to the song',()=>$('dialog').close()));
  if(own)$('dialogFoot').append(btn('Song with sounds','Save one file that holds the song and your own sounds',()=>{$('dialog').close();writeSong(sessionName,true);}));
- // The phone's own list of people and apps. It only opens from this button.
- const send=onPhone()&&navigator.share?btn('Send','Send the link with another app',async()=>{
-  try{await navigator.share({title:doc.name,url:link});act('Link sent');$('dialog').close();}catch(error){if(error.name!=='AbortError')toast('This browser could not send it. Copy the link instead.');}
- }):null;
- if(send){send.disabled=true;$('dialogFoot').append(send);}
- $('dialogFoot').append(copy);
+ $('dialogFoot').append(...buttons);
  try{
-  validateDocument(structuredClone(doc),[],[]);link=await makeLink(doc);
-  size.textContent=link.length.toLocaleString('en')+' characters.'+(link.length>limits.LINK_NOTE?' Some chats cut messages above '+limits.LINK_NOTE.toLocaleString('en')+' characters, and then the link does not open.':'');
-  copy.disabled=false;if(send)send.disabled=false;if(box.contains(size)&&$('dialog').open)copy.focus();
+  validateDocument(structuredClone(doc),[],[]);long=await makeLink(doc);
+  size.textContent=short?'':long.length.toLocaleString('en')+' characters.'+warn();
+  for(const b of buttons)b.disabled=false;if(box.contains(size)&&$('dialog').open)buttons.at(-1).focus();
  }catch(error){
   size.className='warning';size.textContent=error.message;
   if(size.isConnected)$('dialogFoot').append(btn('Save to file','Save the song as a file',()=>{$('dialog').close();saveToFile(sessionName);}));

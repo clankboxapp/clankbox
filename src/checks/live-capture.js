@@ -47,6 +47,25 @@ export async function armCapture(ctx,output,frames,midBlock=false,channels=2){
  }catch(error){close();throw error;}
 }
 
+// Now and then the browser lets a sound and its recording slip by whole blocks, also a plain source with no code of ours in its
+// way. By how many blocks, or 0 when anything else is different. From the first difference on, every sample has to fit.
+export function slipOf(live,wanted,frames){
+ let first=0;while(first<frames&&Math.abs(live[first*2]-wanted[first])<1e-4)first++;
+ for(let m=1;m<=8;m++)for(const by of [m*128,-m*128]){
+  let i=Math.max(first,by),n=0;for(;i<frames&&i-by<frames&&Math.abs(live[i*2]-wanted[i-by])<1e-4;i++)n++;
+  if(n>frames/4&&(i>=frames||i-by>=frames))return by/128;
+ }
+ return 0;
+}
+// The largest difference between a live recording and the export. After a slip it is recorded again, three times at most.
+// A wrong sound is no slip, and a delay of our own would come back each time.
+export async function liveDifference(record,wanted,frames,log){
+ for(let left=2;;left--){
+  const live=await record();let diff=0;for(let i=0;i<frames;i++)diff=Math.max(diff,Math.abs(live[i*2]-wanted[i]));
+  const slip=diff<1e-4?0:slipOf(live,wanted,frames);if(slip)log('The browser slipped, blocks',slip);
+  if(!slip||!left)return diff;
+ }
+}
 // Live playback skips the hits it was too late for, when the whole computer
 // stops for a moment. This counts how often that happened while something ran.
 export async function countStalls(run){

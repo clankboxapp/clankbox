@@ -5,7 +5,7 @@ import {effectLatency} from '../core/routing.js';
 import {plugins} from '../core/registry.js';
 import {engine} from '../engine/audio-engine.js';
 import {renderAudio} from '../engine/export.js';
-import {armCapture} from './live-capture.js';
+import {armCapture,liveDifference} from './live-capture.js';
 import {songSeek} from '../ui/playlist.js';
 import {flushWheel} from '../ui/controls.js';
 import {InsertEffect} from '../engine/effects.js';
@@ -136,14 +136,15 @@ export async function effectChecks({test,assert,nap,log,key,verify,until,change,
   const fade=await renderInsert(finisher(1,'B'),rate*3,i=>i<rate*.5?sine(60,.8,rate)(i):0);
   assert(fade.every(Number.isFinite)&&peakOf(fade,rate*2,rate*3)===0,'tail '+peakOf(fade,rate*2,rate*3));
   const slot=finisher(.7,'D'),main=i=>.6*Math.sin(2*Math.PI*110*i/rate)*(i%9600<4800?1:.2),n=Math.round(rate*.4);
-  const offline=await renderInsert(slot,n,main),ctx=engine.ctx,fx=new InsertEffect({ctx,engine},slot),buffer=ctx.createBuffer(2,n,rate),node=ctx.createBufferSource();
+  const offline=await renderInsert(slot,n,main),ctx=engine.ctx,buffer=ctx.createBuffer(2,n,rate);
   for(let ch=0;ch<2;ch++){const d=buffer.getChannelData(ch);for(let i=0;i<n;i++)d[i]=main(i);}
-  node.buffer=buffer;node.connect(fx.input);let tap;
-  try{
-   tap=await armCapture(ctx,fx.output,n);node.start(tap.start);const live=await tap.record();let diff=0;
-   for(let i=0;i<n;i++)diff=Math.max(diff,Math.abs(live[i*2]-offline[i]));
-   log('Phase 18 Finisher live vs offline',diff);assert(diff<1e-4,'difference '+diff);
-  }finally{tap?.close();node.disconnect();fx.dispose();}
+  const diff=await liveDifference(async()=>{
+   const fx=new InsertEffect({ctx,engine},slot),node=ctx.createBufferSource();node.buffer=buffer;node.connect(fx.input);let tap;
+   try{
+    tap=await armCapture(ctx,fx.output,n);node.start(tap.start);return await tap.record();
+   }finally{tap?.close();node.disconnect();fx.dispose();}
+  },offline,n,log);
+  log('Phase 18 Finisher live vs offline',diff);assert(diff<1e-4,'difference '+diff);
   // Mode and Amount jumps while sound plays.
   const jump=await renderInsert(finisher(.6),rate,sine(100,.3,rate),{configure:x=>{
    const m=x.processor.parameters;m.get('mode').setValueAtTime(2,.4);m.get('amount').setValueAtTime(.6,.6);m.get('amount').linearRampToValueAtTime(0,.8);

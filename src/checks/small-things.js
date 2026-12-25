@@ -195,4 +195,17 @@ export async function smallThingsChecks({test,assert,nap,log,key,until,verify,lo
   let error='';try{makeCycle('A',[new Float32Array(50000)]);}catch(e){error=e.message;}
   assert(/nothing|silent/i.test(error)&&/another/i.test(error),'message '+error);
  });
+ await test('Clankbox 1.1 · a second press on the button of a menu closes it, with the mouse and with the keyboard',async()=>{
+  const menu=$('menu'),down=n=>n.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,pointerId:1})),press=n=>{down(n);n.click();},names=['tools','patterns','rollActions','clipActions','libraryMenu'],wrong=[];
+  for(const id of names){
+   const button=$(id);menu.hidden=true;down(document.body);press(button);const opens=!menu.hidden;press(button);const closes=menu.hidden;press(button);const again=!menu.hidden;
+   // A key has no press before it.
+   button.click();const key=menu.hidden;button.click();const keyAgain=!menu.hidden;
+   // A press on another button opens its own menu at once, and so does the first one after a press beside it.
+   const other=$(names[(names.indexOf(id)+1)%names.length]);press(other);const next=!menu.hidden;down(document.body);const beside=menu.hidden;press(button);const back=!menu.hidden;
+   if(![opens,closes,again,key,keyAgain,next,beside,back].every(Boolean))wrong.push(id+' '+[opens,closes,again,key,keyAgain,next,beside,back]);
+   menu.hidden=true;down(document.body);
+  }
+  assert(!wrong.length,wrong.join(' | '));
+ });
 }

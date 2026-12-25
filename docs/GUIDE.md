@@ -90,6 +90,8 @@ The **Piano Roll** also shows the channel’s steps in the **Beat Grid**, as out
 
 **Convert steps to notes** in the menu **Edit** replaces them with notes you can resize. **Convert notes to steps** goes back when every note fits the grid. A preset that starts at a random phase draws a new phase for a converted note, so its first moment can sound a little different.
 
+With **Draw**, a click or a drag to the side makes a note. Drag up or down on an empty place to move the view.
+
 Every key of the **Piano Roll** shows its name. Middle C, MIDI note 60, is shown as C5. Some programs call it C3 or C4.
 
 ## Drum pads
@@ -229,6 +231,7 @@ Right-click a channel level or pan, the filter of **Triple Osc**, **Advanced Syn
 - **Open Project** lists recent saves and the example songs Night Stocker and Night Shift. **Open file** opens a song file, and you can also drop one on the window. Your library stays either way.
 - **Open file** opens MIDI files too. See [Open a MIDI file](#open-a-midi-file).
 - When you switch, **Save** keeps your changes in this browser first, **Discard** continues without saving and **Cancel** stays in the open song.
+- When you come back, the large button goes on with the song you worked on last. The small one below it starts with an example.
 - **Recover last session** says which song it brings back, from when, and whether that work was saved.
 - Recovered work counts as unsaved until you save it. The window behind the name of your song lists earlier unsaved work under **Unsaved work kept for recovery**, until you save or discard it.
 - Finish imports and exports and turn recording off before switching.
@@ -265,25 +268,28 @@ A browser cannot confirm a download. **Save in browser** therefore gets a blue e
 
 ### Share a song as a link
 
-Click the chain beside **Save to file**, then **Copy link**. The link holds the whole song: notes, settings and every name in it. Anyone who has the link can open the song, so do not share one you want to keep to yourself.
+Click the chain beside **Save to file**, then **Copy link**. On a phone the button is called Share where the phone can pass a link on to other apps. The link opens the whole song: notes, settings and every name in it. Anyone who has the link can open the song, so do not share one you want to keep to yourself.
 
 - Whoever opens the link sees the name of the song first. Nothing opens or plays until they click **Open this song**. On a phone the button says Play and the name, and one tap opens the song and plays it. It opens as a new song and never replaces a saved one. Save it to keep it.
 - Sounds you recorded or imported are not in a link. The window says how many would be missing and offers **Song with sounds**, which makes a file instead.
-- A short beat makes a link of a few hundred characters, a whole song one of a few thousand. Some chats cut messages above 2,000 characters, and a cut link does not open. The window tells you. Send the link by mail then, or send the file.
-- The song is in the link itself and is not sent to any server. A link always shows the song as it was when you copied it.
-- With a downloaded Clankbox, add everything from `#song=` on to the address of your own file.
+- The song is stored locked on clankbox.app. Your browser locks it before it is sent, and the key is only in the link, behind the `#`. So we cannot open it. Nothing is sent before you press **Copy link**.
+- To have a stored song deleted, send us only the part of the link before the `#`.
+- Without a connection you get a long link that holds the song itself, and Clankbox says so. Some chats cut messages above 2,000 characters, and a cut link does not open. Send it by mail then, or send the file.
+- A link always shows the song as it was when you copied it.
+- A link opens on clankbox.app. With a long one you can also add everything from `#song=` on to the address of a downloaded Clankbox.
 
 ## On a phone
 
-Hold the phone **upright** and Clankbox is a player: tap **Tap to play**, and the lights show what sounds. Turn it **sideways** and it is an instrument, while the song goes on. If your phone does not turn its picture, tap **Turn it for me**. The arrow that turns back is at the top. Where the phone allows it, the four corners at the top fill the whole screen, and more rows fit. A tablet and a computer show the full studio.
+Hold the phone **upright** and Clankbox is a player: tap **Tap to play**, and the lights show what sounds. **My songs** opens the ones you saved on this phone. Turn it **sideways** and it is an instrument, while the song goes on. If your phone does not turn its picture, tap **Try it anyway**. Making beats on a phone is an early version, and a simpler one is coming. The arrow that turns back is at the top. Where the phone allows it, the four corners at the top fill the whole screen, and more rows fit. A tablet and a computer show the full studio.
 
 - **Beat** has a row for each channel and shows one bar. Tap a step to set it, and tap again to clear it. Hold a finger on a step, then move up or down to set how hard it hits. Swipe sideways or tap a number for another bar.
+- When you change something, the pattern on the screen repeats, so that you hear it right away. Tap **Song** beside Play to hear everything.
 - Two fingers apart show 8 larger steps, two fingers together show the whole pattern, up to 64 steps. There a tap opens that bar. The magnifier does the same.
-- **Copy bar** copies all channels to the next bar. On a small phone it is only the arrow beside the magnifier. What was in the next bar is replaced, and a short pattern grows. Undo brings everything back.
-- **Notes** has keys in the scale of your song, so that they fit together. Clankbox guesses the scale, and you can choose another. Tap **Record** and play to write into the pattern. The keys do not draw or move single notes.
-- **Song** lists the parts in order. Tap one to play from there. Parts are arranged on a computer.
+- **Copy bar** copies all channels to the next bar. On a small phone it is only the arrow beside the magnifier. If something is in the next bar, it asks whether to replace it or to add the copy at the end. Undo brings everything back.
+- **Notes** has keys in the scale of your song, so that they fit together. Clankbox guesses the scale, and you can choose another. Tap **Record** and play to write into the pattern. Tap a note in the picture, then **Delete**, to remove it. Moving notes needs a computer.
+- **Song** lists the parts in order. Tap one to play from there. Parts are arranged on a computer, and a beat of one pattern has none yet.
 - Tap the name of a channel to choose it. Its volume is at the bottom left, and the speaker mutes it.
-- The chain copies a link to the song, or sends it with another app. Songs you save on the phone stay in that browser. The browser inside another app may keep them apart from your usual one, so copy the link of a song you want to keep.
+- The chain makes a link to the song, or shares it with another app. Songs you save on the phone stay in that browser. The browser inside another app may keep them apart from your usual one, so copy the link of a song you want to keep.
 
 The phone never changes what it does not show. If a call or another app takes the sound away, tap once to bring it back.
 

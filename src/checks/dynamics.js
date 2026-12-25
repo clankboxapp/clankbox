@@ -3,7 +3,7 @@ import {Project,createProject,makeFx,newId,pianoNote,stripById,toDocument} from 
 import {effectTarget,newAutomation,targetInfo} from '../core/automation.js';
 import {AudioEngine,disposeGraph,engine} from '../engine/audio-engine.js';
 import {renderAudio} from '../engine/export.js';
-import {armCapture} from './live-capture.js';
+import {armCapture,liveDifference} from './live-capture.js';
 import {songSeek} from '../ui/playlist.js';
 import {InsertEffect} from '../engine/effects.js';
 import {loadCrusher} from '../engine/worklets.js';
@@ -203,18 +203,18 @@ export async function dynamicsChecks({test,assert,nap,log,gesture,key,verify,unt
   Object.assign(slot.values,{threshold:-28,ratio:6,attack:3,release:60,gain:2,knee:'Soft',sidechain:'Insert 1'});
   const main=sine(330,.3,rate),key=i=>i%Math.round(rate*.1)<rate*.03?.7*Math.sin(2*Math.PI*70*i/rate):0;
   const offline=await renderInsert(slot,frames,main,{key});
-  const ctx=engine.ctx,fx=new InsertEffect({ctx,engine},slot),nodes=[main,key].map((fn,n)=>{
-   const buffer=ctx.createBuffer(2,frames,rate);
-   for(let ch=0;ch<2;ch++){const d=buffer.getChannelData(ch);for(let i=0;i<frames;i++)d[i]=fn(i);}
-   const node=ctx.createBufferSource();node.buffer=buffer;node.connect(n?fx.keyInput:fx.input);return node;
-  });
-  let tap;
-  try{
-   tap=await armCapture(ctx,fx.output,frames);nodes.forEach(n=>n.start(tap.start));
-   const live=await tap.record();let diff=0;
-   for(let i=0;i<frames;i++)diff=Math.max(diff,Math.abs(live[i*2]-offline[i]));
-   log('Phase 17 sidechain live vs offline',diff);assert(diff<1e-4,'difference '+diff);
-  }finally{tap?.close();nodes.forEach(n=>n.disconnect());fx.dispose();}
+  const ctx=engine.ctx,diff=await liveDifference(async()=>{
+   const fx=new InsertEffect({ctx,engine},slot),nodes=[main,key].map((fn,n)=>{
+    const buffer=ctx.createBuffer(2,frames,rate);
+    for(let ch=0;ch<2;ch++){const d=buffer.getChannelData(ch);for(let i=0;i<frames;i++)d[i]=fn(i);}
+    const node=ctx.createBufferSource();node.buffer=buffer;node.connect(n?fx.keyInput:fx.input);return node;
+   });
+   let tap;
+   try{
+    tap=await armCapture(ctx,fx.output,frames);nodes.forEach(n=>n.start(tap.start));return await tap.record();
+   }finally{tap?.close();nodes.forEach(n=>n.disconnect());fx.dispose();}
+  },offline,frames,log);
+  log('Phase 17 sidechain live vs offline',diff);assert(diff<1e-4,'difference '+diff);
  });
  await test('Phase 17 · key and audio stay aligned behind processors with latency',async()=>{
   const frames=Math.round(rate*.3),onset=Math.round(rate*.2),step=(a,b)=>i=>i<onset?a:b;
@@ -352,14 +352,15 @@ export async function dynamicsChecks({test,assert,nap,log,gesture,key,verify,unt
   const slot=makeFx('gate'),frames=Math.round(rate*.4),ctx=engine.ctx;
   Object.assign(slot.values,{threshold:-30,release:40,closed:.2});
   const main=i=>(i%Math.round(rate*.15)<rate*.04?.4:.01)*Math.sin(2*Math.PI*300*i/rate),offline=await renderInsert(slot,frames,main);
-  const fx=new InsertEffect({ctx,engine},slot),buffer=ctx.createBuffer(2,frames,rate),node=ctx.createBufferSource();
+  const buffer=ctx.createBuffer(2,frames,rate);
   for(let ch=0;ch<2;ch++){const d=buffer.getChannelData(ch);for(let i=0;i<frames;i++)d[i]=main(i);}
-  node.buffer=buffer;node.connect(fx.input);let tap;
-  try{
-   tap=await armCapture(ctx,fx.output,frames);node.start(tap.start);const live=await tap.record();let diff=0;
-   for(let i=0;i<frames;i++)diff=Math.max(diff,Math.abs(live[i*2]-offline[i]));
-   log('Phase 17 gate live vs offline',diff);assert(diff<1e-4,'difference '+diff);
-  }finally{tap?.close();node.disconnect();fx.dispose();}
+  const diff=await liveDifference(async()=>{
+   const fx=new InsertEffect({ctx,engine},slot),node=ctx.createBufferSource();node.buffer=buffer;node.connect(fx.input);let tap;
+   try{
+    tap=await armCapture(ctx,fx.output,frames);node.start(tap.start);return await tap.record();
+   }finally{tap?.close();node.disconnect();fx.dispose();}
+  },offline,frames,log);
+  log('Phase 17 gate live vs offline',diff);assert(diff<1e-4,'difference '+diff);
   mixerVisible(true);
   try{
    effectMenu(null,1,0);assert($('content').querySelector('[data-plugin=gate]').dataset.group==='Essentials','group');

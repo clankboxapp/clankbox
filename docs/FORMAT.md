@@ -278,7 +278,7 @@ with the meaning they have in `samples`. `hash` is the SHA-256 of the file and `
 
 ## A song in a link
 
-Since 1.1 a song can travel in an address. The link holds a v9 document. What it has in common with a blank song is left out, and the rest is packed. The code is `src/core/song-link.js` and `src/core/link-parts.js`.
+Since 1.1 a song can travel in an address. There is a long link that holds the song, and a [short one](#a-short-link) that says where the locked song is. The long link holds a v9 document. What it has in common with a blank song is left out, and the rest is packed. The code is `src/core/song-link.js` and `src/core/link-parts.js`.
 `node test/link.mjs "My song.json"` prints the link of a song file, and with a link and the name of a new file it writes the song back.
 
     https://clankbox.app/studio/#song=1.RyE-Tu1dW2…
@@ -300,6 +300,25 @@ Browsers never send the part after the `#` to a server. The same part works afte
 - The checksum finds what was cut or changed on the way. It says nothing about who made the link, so the song is checked like any song file before a button offers to open it.
 - A link holds no audio. The entries of `samples` are there with their names, and a sound that is not built in opens as a missing sound.
 - Another packing gets another number. This one stays readable for good.
+
+### A short link
+
+    https://clankbox.app/s/k7x2ab9q#bIvyEzCnMeeCHpqmt32p6w
+
+| Part | What |
+|---|---|
+| `k7x2ab9q` | The place on the server: eight of the characters `a–z` and `2–9` without `l` and `o` |
+| after the `#` | The key: 16 random bytes in base64url, 22 characters. Browsers do not send this part |
+
+`https://clankbox.app/api/s/k7x2ab9q` gives the packet, at most 102,400 bytes.
+
+| Bytes | What |
+|---|---|
+| 0 | The version of the lock, 1 |
+| 1–12 | 12 random bytes, the nonce |
+| from 13 | The locked song with the 16 bytes of its mark at the end, AES-GCM with 128 bit and no further data |
+
+Unlocked, the first byte is the version of the packing, 1, and the rest are the bytes of the long link as above, from the CRC-32 on. They go through the same checks. Each link gets a new key. The code is `src/core/short-link.js` and `server/short-links/worker.js`.
 
 ### What is left out of a link
 `test/links/base.json` has the values that a link is put against. It is part of packing 1 and never changes, also not when a blank song in a later Clankbox does.

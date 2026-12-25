@@ -30,6 +30,8 @@ export const SONG_FILE=512*MiB, SONG_SOUNDS=1024, SONG_DECODED=2048*MiB;
 // A song in a link: its characters, its bytes once unpacked, and the pieces it unpacks in.
 // Above LINK_NOTE characters some chats cut a message.
 export const LINK_LENGTH=200000, LINK_BYTES=32*MiB, LINK_PIECE=1024, LINK_NOTE=2000;
+// A short link: the largest locked song that the website keeps, and how many milliseconds storing and fetching may take.
+export const SHORT_PACKET=100*1024, SHORT_STORE=6000, SHORT_FETCH=15000;
 export const THUMBNAIL=256, FFT_SIZE=2048, BINS=FFT_SIZE/2;
 export const EXPORT_WARNING_MIB=512, PCM_FRAMES=32768, RENDER_SECONDS=.25;
 // The end an export finds by itself: at most this long, silent below -80 dB, and a moment after the last sound.

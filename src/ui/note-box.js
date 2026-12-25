@@ -1,6 +1,6 @@
 // The notes of a channel in the Beat Grid: a lane in place of the buttons, or
 // below them while a channel holds both.
-import {blend,colors,corners} from '../theme.js';
+import {blend,colors,corners,fade} from '../theme.js';
 import {clamp} from '../core/math.js';
 import {inside} from '../core/steps-or-notes.js';
 import {$,canvas2d,el} from './dom.js';
@@ -9,6 +9,8 @@ import {$,canvas2d,el} from './dom.js';
 const BAR={least:3,most:9};
 // Pixels between the lane's edge and the outer notes, and per semitone at most.
 const EDGE=5,SEMITONE=5;
+// How much darker a note is while it plays, here and in the Piano Roll.
+export const PLAYED=.34;
 const boxes=new Map();
 let position=null;
 // Distance between two steps, read once for all rows.
@@ -60,7 +62,7 @@ export function laneLayout(notes,h){
  return {bar,at};
 }
 // Everything but the notes that sound. Kept as a picture, so that playing only
-// copies it and draws the few white bars.
+// copies it and darkens the few bars that sound.
 function still(box,step,w,h,list){
  const {c,p}=box,before=box.still,dpr=devicePixelRatio;
  const same=before&&before.p===p&&before.color===c.color&&before.night===colors.night&&before.step===step&&before.w===w&&before.h===h&&before.size===p.length&&before.dpr===dpr&&
@@ -95,7 +97,7 @@ export function drawView(id,step=stepWidth(),pattern=null){
  const g=canvas2d(canvas,w,h),notes=p.notes[c.id].filter(n=>inside(p,n)),{canvas:picture,bars}=still(box,step,w,h,notes);
  box.lit=sounding(notes,position);g.drawImage(picture,0,0,w,h);
  if(!box.lit)return;
- g.fillStyle=colors.text;
+ g.fillStyle=fade(colors.night,PLAYED);
  for(const i of box.lit.split(',')){const [x,y,long,bar]=bars[i];g.beginPath();g.roundRect(x,y,long,bar,Math.min(corners.small,bar/2));g.fill();}
 }
 export function drawViews(){

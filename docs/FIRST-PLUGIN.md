@@ -68,6 +68,6 @@ It tells you whether your plugin sounds, goes silent, comes back from a saved so
 ## 6. Share it
 
 - **To let somebody play it,** type `npm run build` and send the file `index.html`. It is all of Clankbox with your plugin inside. Songs never carry a plugin, so your songs need this file too.
-- **To get it into Clankbox,** send your folder from `src/plugins/`. It has to be your own work, and you agree that it is published under the MIT licence, like the rest of Clankbox. No samples, and no names of other products or companies.
+- **To get it into Clankbox,** zip your folder from `src/plugins/`. On the Clankbox page on GitHub choose **New issue**, then **I made a plugin**, and drop the zip file into the form. If you know pull requests, you can send one instead. It has to be your own work, and you agree that it is published under the MIT licence, like the rest of Clankbox. No samples, and no names of other products or companies.
 
 Stop `npm run dev` with Ctrl+C. Want to know more? [Adding a plugin](ADDING-A-PLUGIN.md) explains everything a plugin can do.

@@ -4,30 +4,33 @@
 import * as limits from '../core/limits.js';
 import {blend,colors,corners,sizes} from '../theme.js';
 import {clamp,range} from '../core/math.js';
-import {Project,barSize,beatSize,byId,patternById,performanceSettings} from '../core/project.js';
+import {Project,barSize,beatSize,byId,opensIn,patternById,performanceSettings} from '../core/project.js';
 import {capabilities,instrumentFor} from '../core/registry.js';
 import {channelState,inside,usesNotes} from '../core/steps-or-notes.js';
-import {copyBar} from '../core/copy-bar.js';
+import {barAfter,barFilled,copyBar} from '../core/copy-bar.js';
 import {guessScale,scales} from '../core/scale.js';
 import {padNames} from '../core/pads.js';
 import {linksWork} from '../core/song-link.js';
 import {noteName} from '../storage/library.js';
 import {engine} from '../engine/audio-engine.js';
 import {$,btn,canvas2d,el,options,paths,pct,tint,toast,toggle} from './dom.js';
-import {popup,tip} from './controls.js';
+import {modal,popup,tip} from './controls.js';
 import {act} from '../core/journal.js';
 import {commitEdit} from './history.js';
-import {activeColumn,activePattern,current,displayed,setHeld} from './dock.js';
-import {drawGraph,paint,renderRack,selectChannel,stayOn,updateMute,updateStep} from './rack.js';
+import {activeColumn,activePattern,current,displayed,setDisplayed,setHeld} from './dock.js';
+import {drawGraph,hold,paint,renderRack,selectChannel,stayOn,updateMute,updateStep} from './rack.js';
 import {pickPattern} from './patterns.js';
 import {laneLayout} from './note-box.js';
 import {inputOff,inputOn,releaseInputs} from './live.js';
-import {setMode,setTempo,startAudio} from './transport.js';
+import {paintTransport,setMode,setTempo,startAudio} from './transport.js';
+import {notesChanged} from './piano-roll.js';
+import {syncDirty} from './projects.js';
 import {songSeek} from './playlist.js';
 import {linkWaiting,showOnStart} from './song-link.js';
 import {safe} from './browser.js';
 
-const HOLD=380,SLIP=10,TRAVEL=150,LIGHTS=12,SWIPE=45;
+// A finger that stays for HOLD ms sets how hard a step hits. One that leaves again before SLOW ms, without having moved, was a slow tap.
+const HOLD=260,SLOW=450,TWICE=500,SLIP=10,TRAVEL=150,LIGHTS=12,SWIPE=45,GLOW=1400;
 // How much of a pattern the grid shows. It belongs to the phone and not to the song.
 const VIEWS=['close','normal','whole'],CLOSE=8,WHOLE=64,viewNames={close:'Close',normal:'Normal',whole:'Whole pattern'};
 let on=false,tab='beat',page=0,part=0,zoom='normal',dirty=true,rows=[],lit=-1,scale=null,scaleOf=null,octave=null,entries=[],entry=-1,wide=false,turned=false;
@@ -47,6 +50,38 @@ function seen(p,how=zoom){
  const size=pageSize(),bar=page*size,first=how==='whole'?Math.floor(page/together())*together()*size:how==='close'?bar+part*closeUp():bar,
   span=how==='whole'?together()*size:how==='close'?Math.min(closeUp(),bar+size-first):size;
  return {first,span,count:Math.min(span,p.length-first)};
+}
+// Whoever changes something hears it again and again: the pattern on the screen repeats. Only somebody who chose Song keeps the
+// song, and then the screen stays with the pattern they changed. Both belong to the open song and are saved nowhere.
+let songOf=null,chosen=false,worked=false,loopOff=false,notesOf=null,picked=null;
+function sameSong(){if(songOf!==Project.history){songOf=Project.history;chosen=worked=loopOff=false;notesOf=picked=null;}}
+export const keepsView=()=>{sameSong();return on&&worked;};
+// The player goes along with the song, and so does the instrument while it records.
+export const followsSong=()=>on&&(!wide||Project.record);
+export function workOn(id){
+ sameSong();worked=true;
+ if(Project.mode!=='song')return;
+ if(chosen){hold(id);return;}
+ const p=patternById(id),size=pageSize(),{first,count}=seen(p);
+ engine.change(()=>{loopOff=!Project.loop;Project.loop=true;Project.mode='pat';Project.pattern=id;},false,true,at=>{
+  if(!engine.playing)return first;
+  const frame=engine.frame(at),i=frame&&!frame.empty?frame.i:Math.floor(at);
+  return (frame?.pattern?.id===id&&i>=first&&i<first+count?i:Math.min(first+i%size,p.length-1))+at%1;
+ });
+ setHeld(false);if(displayed!==id)setDisplayed(id);syncDirty();paintTransport();
+ if(opensIn(Project)==='song')toast('“'+p.name+'” repeats now. Tap Song to hear everything.');
+}
+function chooseMode(key){
+ sameSong();chosen=key==='song';
+ if(chosen&&loopOff){loopOff=false;engine.change(()=>{Project.loop=false;});}
+ if(chosen&&worked&&Project.pattern!==displayed)Project.pattern=displayed;
+ setMode(key);if(chosen)setHeld(worked);dirty=true;
+}
+// Afterwards the first new note is on the screen, whichever bar the take ended in.
+export function showTake({pattern:p,note}){
+ if(!on||!Project.patterns.includes(p))return;
+ sameSong();worked=true;if(Project.mode==='song'&&engine.state==='stopped')Project.pattern=p.id;else hold(p.id);
+ if(displayed!==p.id)setDisplayed(p.id);goTo(Math.floor(note.start/pageSize()));
 }
 const partsOf=p=>Math.ceil(Math.min(pageSize(),p.length-page*pageSize())/closeUp());
 const tool=(id,glyph,title,action)=>{const b=btn('',title,action,'icon',glyph);b.id=id;return b;};
@@ -68,8 +103,10 @@ function layout(){
  const across=flat?innerWidth:tallness;low=next&&(flat?tallness:innerWidth)<LOW;document.documentElement.toggleAttribute('data-low',on&&low);document.documentElement.toggleAttribute('data-narrow',on&&across<NARROW);
  document.documentElement.toggleAttribute('data-turned',on&&turned);$('phoneTempo').readOnly=turned;
  if(next===wide)return;
- wide=next;$('phoneDesk').hidden=!wide;$('phonePlayer').hidden=wide;endPress();releaseInputs();dirty=true;
+ wide=next;$('phoneDesk').hidden=!wide;$('phonePlayer').hidden=wide;endPress();releaseInputs();dirty=true;roomForToast();
 }
+// Sideways a message stands over the volume, so that no step is under it.
+function roomForToast(){if(on&&wide)document.documentElement.style.setProperty('--toast-wide',$('phoneBar').offsetWidth+'px');}
 function turn(to){turned=to;$('menu').hidden=true;layout();}
 const canFill=()=>Boolean(document.fullscreenEnabled&&document.documentElement.requestFullscreen);
 const fill=()=>document.documentElement.requestFullscreen({navigationUI:'hide'});
@@ -98,11 +135,19 @@ export function setPhone(want){
 // What the first tap does. A song that came with a link waits for its own button.
 export const playsAtOnce=()=>on&&!linkWaiting();
 
-function show(name){
+function show(name,own=false){
+ if(name==='notes'&&tab!=='notes'&&!own)toMelody();
+ if(name!==tab)picked=null;
  tab=name;dirty=true;releaseInputs(s=>s.source==='screen');
  for(const b of $('phoneTabs').children)toggle(b,b.dataset.tab===tab);
  for(const key of ['beat','notes','song'])$('phone-'+key).hidden=key!==tab;
  $('phonePattern').hidden=tab==='song';
+}
+// Notes opens with the channel somebody last used there, or else with the first one that plays a melody.
+function toMelody(){
+ sameSong();
+ const list=Project.channels.filter(c=>instrumentFor(c)&&capabilities(c).pitched&&keysOf(c)!=='pads'),c=byId(notesOf)??list.find(c=>Project.patterns.some(p=>p.notes[c.id].length))??list[0];
+ if(c&&c!==current()){octave=null;selectChannel(c);}
 }
 function goTo(to,at=0){page=to;part=at;dirty=true;}
 // The next bar, the next part of one or the next bars, whichever the screen shows.
@@ -123,11 +168,23 @@ function zoomTo(next,step=null,row=null,y=0){
  keepRow=row===null?null:{row,y};dirty=true;act('Phone view '+viewNames[zoom]);
 }
 function copyOn(){
- const p=pattern(),size=pageSize(),from=page*size,n=Project.playlist.clips.some(c=>c.patternId===p.id),name=i=>i*Math.ceil(8/barSize())+1;let made=null;
- stayOn();engine.change(()=>{made=copyBar(p,from,size);});
+ // A second tap right after the first one would copy the copy.
+ const now=performance.now();if(now-copied<TWICE)return;copied=now;
+ const p=pattern(),size=pageSize(),bar=page,next=(bar+1)*size;
+ if(!barFilled(p,next,size)){copyTo(p,bar,bar+1);return;}
+ const after=barAfter(p,size),box=modal('Copy bar '+barName(bar));box.append(el('p','','Bar '+barName(bar+1)+' has something in it.'));
+ const choice=(label,help,to,kind)=>btn(label,help,()=>{if(performance.now()-now<TWICE)return;$('dialog').close();copyTo(p,bar,to);},kind);
+ $('dialogFoot').append(choice('Replace bar '+barName(bar+1),'Put the copy there instead',bar+1),...(after===null?[]:[choice('Add as bar '+barName(after/size),'Put the copy at the end',after/size,'primary')]));
+ $('dialogFoot').lastChild.focus();
+}
+let copied=-Infinity;
+const barName=i=>i*Math.ceil(8/barSize())+1;
+function copyTo(p,bar,to){
+ const size=pageSize(),used=Project.playlist.clips.some(c=>c.patternId===p.id);let made=null;
+ stayOn();engine.change(()=>{made=copyBar(p,bar*size,size,to*size);});
  if(!made){toast('This is the last bar a pattern can have.');return;}
- commitEdit('Copy bar '+name(page)+' to bar '+name(page+1));renderRack(p.id);goTo(page+1);
- toast('Copied to bar '+name(page)+'.'+(made.grew&&n?' In the song, '+p.name+' keeps its old length.':''));
+ commitEdit('Copy bar '+barName(bar)+' to bar '+barName(to));renderRack(p.id);goTo(to);
+ toast('Copied to bar '+barName(to)+'.'+(made.grew&&used?' In the song, '+p.name+' keeps its old length.':''));
 }
 
 /* Beat */
@@ -144,7 +201,11 @@ function level(at){
 function endPress(e){
  if(!press||press.done||e&&e.pointerId!==press.id)return;
  clearTimeout(press.timer);
- if(press.held){$('tip').hidden=true;commitEdit('Edit step Velocity');drawGraph();press={done:true};}else press=null;
+ if(press.held){
+  const {c,i,step,was,from}=press,slow=e?.type==='pointerup'&&was.on&&step.velocity===from&&!press.moved&&performance.now()-press.since<SLOW;
+  $('tip').hidden=true;press={done:true};
+  if(slow){paint(c,i,false);dirty=true;}else{commitEdit('Edit step Velocity');drawGraph();}
+ }else press=null;
 }
 // A second finger or a swipe takes back what the first finger began, before it is an edit.
 function dropPress(){
@@ -157,22 +218,31 @@ function stepPress(e){
  const cell=e.target.closest('.phoneStep');if(!cell||e.button!==0||press)return;
  const c=byId(Number(cell.closest('.phoneRow').dataset.id)),i=Number(cell.dataset.i);
  if(gesture)return;
- press={id:e.pointerId,x:e.clientX,at:e.clientY,y:down(e),cell,held:false,timer:setTimeout(()=>{
-  const p=pattern(),was={...p.tracks[c.id][i]};if(!was.on)paint(c,i,true,false);else stayOn();
-  const step=pattern().tracks[c.id][i];if(!step.on){press=null;return;}
-  Object.assign(press,{held:true,c,i,step,was,from:step.velocity});navigator.vibrate?.(12);level(press.y);dirty=true;
- },HOLD)};
+ press={id:e.pointerId,x:e.clientX,at:e.clientY,y:down(e),cell,c,i,held:false,since:performance.now(),timer:setTimeout(()=>{if(holdStep())navigator.vibrate?.(12);},HOLD)};
 }
+function holdStep(){
+ const {c,i}=press,was={...pattern().tracks[c.id][i]};clearTimeout(press.timer);if(!was.on)paint(c,i,true,false);else stayOn();
+ const step=pattern().tracks[c.id][i];if(!step.on){press=null;return false;}
+ Object.assign(press,{held:true,step,was,from:step.velocity});level(press.y);dirty=true;return true;
+}
+// Where the list has nothing to scroll, up and down on a step that is on can only mean how hard it hits.
+const upDown=(x,y)=>turned?Math.abs(x-press.x)>Math.abs(y-press.at):Math.abs(y-press.at)>Math.abs(x-press.x);
+const sets=(x,y)=>{const list=$('phone-beat');return list.scrollHeight<=list.clientHeight+1&&pattern().tracks[press.c.id][press.i]?.on&&upDown(x,y);};
 function installSteps(box){
  document.addEventListener('pointerdown',()=>{if(press?.done)press=null;},true);
  box.addEventListener('pointerdown',stepPress);
  box.addEventListener('pointermove',e=>{
   if(!press||press.done||e.pointerId!==press.id)return;
-  if(press.held)level(down(e));else if(Math.hypot(e.clientX-press.x,e.clientY-press.at)>SLIP)endPress(e);
+  const far=Math.hypot(e.clientX-press.x,e.clientY-press.at);
+  if(!press.held&&far>SLIP){if(gesture||!sets(e.clientX,e.clientY)){endPress(e);return;}holdStep();}
+  if(press?.held){press.moved||=far>SLIP/2;level(down(e));}
  });
  for(const type of ['pointerup','pointercancel'])box.addEventListener(type,endPress);
  // The list must not scroll under a finger that sets how hard a step hits.
- box.addEventListener('touchmove',e=>{if(press?.held&&e.cancelable)e.preventDefault();},{passive:false});
+ box.addEventListener('touchmove',e=>{
+  const t=e.touches[0];if(!press||press.done||!e.cancelable||e.touches.length>1)return;
+  if(press.held||Math.hypot(t.clientX-press.x,t.clientY-press.at)>SLIP/2&&sets(t.clientX,t.clientY))e.preventDefault();
+ },{passive:false});
  box.addEventListener('click',e=>{
   const cell=e.target.closest('.phoneStep');if(!cell||press&&!(press.done&&!e.detail))return;
   const c=byId(Number(cell.closest('.phoneRow').dataset.id)),i=Number(cell.dataset.i);
@@ -260,7 +330,7 @@ function cells(row,count,first){
  });
  row.first=first;
 }
-function picture(canvas,c,p,from,span){
+function picture(canvas,c,p,from,span,mark=null){
  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
  const g=canvas2d(canvas,w,h),step=w/span,beat=beatSize(),list=p.notes[c.id].filter(n=>inside(p,n)),shown=list.filter(n=>n.start<from+span&&n.start+n.length>from);
  for(let i=0;i<span;i+=beat){g.fillStyle=blend(c.color,colors.night,i/beat%2?.1:.18);g.fillRect(i*step,0,beat*step+1,h);}
@@ -270,6 +340,7 @@ function picture(canvas,c,p,from,span){
  for(const n of shown){
   const x=(Math.max(n.start,from)-from)*step+1,end=(Math.min(n.start+n.length,from+span)-from)*step-1;
   g.fillStyle=blend(c.color,colors.night,.6+.4*n.velocity);g.beginPath();g.roundRect(x,at.get(n.key),Math.max(3,end-x),tall,Math.min(corners.small,tall/2));g.fill();
+  if(n.id===mark){g.strokeStyle=colors.text;g.lineWidth=2;g.stroke();}
  }
 }
 // All bars of a row as a picture. Its steps are too small to hit, so a tap opens the bar.
@@ -293,7 +364,7 @@ function wholeLane(row,p,first,span,count,notes){
 }
 function notesLane(row,p,first,count){
  if(row.kind!=='notes'){
-  row.canvas=el('canvas');const open=btn('','Notes of '+row.c.name+'. Open the keyboard',()=>{if(gesture)return;selectChannel(row.c);show('notes');},'phoneNotes');
+  row.canvas=el('canvas');const open=btn('','Notes of '+row.c.name+'. Open the keyboard',()=>{if(gesture)return;selectChannel(row.c);notesOf=row.c.id;octave=null;show('notes',true);},'phoneNotes');
   open.append(row.canvas);row.lane.replaceChildren(open);row.cells=[];row.kind='notes';
  }
  picture(row.canvas,row.c,p,first,count);
@@ -357,40 +428,56 @@ function buildKeys(){
   b.onkeyup=b.onblur=()=>inputOff('phoneKey');return b;
  }));
 }
+// The note nearest to a tap in the picture. A second tap on it lets go of it again.
+const drawn=p=>seen(p,zoom==='whole'?'whole':'normal');
+function pickNote(e){
+ if(gesture||Project.record)return;
+ const p=pattern(),c=current(),canvas=$('phonePicture'),r=canvas.getBoundingClientRect(),w=canvas.clientWidth,h=canvas.clientHeight,{first,count}=drawn(p);
+ const x=turned?e.clientY-r.top:e.clientX-r.left,y=turned?r.right-e.clientX:e.clientY-r.top,list=p.notes[c.id].filter(n=>inside(p,n)),step=w/count;if(!list.length)return;
+ const {bar:tall,at}=laneLayout(list,h),far=n=>{const from=(n.start-first)*step,to=from+n.length*step;return Math.hypot(Math.max(from-x,0,x-to),Math.max(at.get(n.key)-y,0,y-at.get(n.key)-tall));};
+ const near=list.filter(n=>n.start<first+count&&n.start+n.length>first).sort((a,b)=>far(a)-far(b))[0];
+ picked=near&&near.id!==picked?near.id:null;dirty=true;
+}
+function deleteNote(){
+ const p=pattern(),c=current(),id=picked;picked=null;dirty=true;if(!p.notes[c.id].some(n=>n.id===id))return;
+ stayOn();p.notes[c.id]=p.notes[c.id].filter(n=>n.id!==id);notesChanged();commitEdit('Delete note');
+}
 let keysFor='';
 function drawNotes(p){
- const c=current();
+ const c=current();notesOf=c.id;if(Project.record||!p.notes[c.id].some(n=>n.id===picked&&inside(p,n)))picked=null;
  if(scaleOf!==Project.history){scaleOf=Project.history;scale=guessScale(Project);octave=null;}
  if(octave===null)octave=startOctave(c);
  const playable=Project.channels.filter(q=>instrumentFor(q)&&(capabilities(q).pitched||capabilities(q).targets||keysOf(q)==='pads'||q===c)),list=$('phoneChannel');
  const names=playable.map(q=>[q.id,q.name]);if(list.dataset.names!==JSON.stringify(names)){options(list,names,c.id);list.dataset.names=JSON.stringify(names);}list.value=String(c.id);tint(list,c.color);
- $('phoneRoot').value=scale.root;$('phoneMode').value=scale.mode;for(const n of [$('phoneRoot'),$('phoneMode'),$('phoneOctave')])n.hidden=keysOf(c)==='pads';
+ $('phoneRoot').value=scale.root;$('phoneMode').value=scale.mode;for(const n of [$('phoneRoot'),$('phoneMode'),$('phoneOctave')])n.hidden=keysOf(c)==='pads'||picked!==null&&n!==$('phoneOctave');$('phoneDelete').hidden=picked===null;
  const key=[c.id,c.type,scale.root,scale.mode,octave,keysOf(c)==='pads'?JSON.stringify([...padNames(c)]):''].join('/');
  if(key!==keysFor){keysFor=key;buildKeys();}
  tint($('phone-notes'),c.color);
- const {first,count}=seen(p,zoom==='whole'?'whole':'normal');picture($('phonePicture'),c,p,first,count);
+ const {first,count}=drawn(p);picture($('phonePicture'),c,p,first,count,picked);
  toggle($('phoneRecord'),Project.record);$('phoneRecord').lastChild.textContent=Project.record?'Recording':'Record';
 }
 function record(){
- if(!Project.record&&!engine.playing&&Project.mode==='song'){
+ sameSong();
+ if(!Project.record&&Project.mode==='song'){
   // Into the pattern on the screen, not into the one the song begins with.
-  pickPattern(displayed);setMode('pat');toast('Recording into '+pattern().name);
+  if(!engine.playing){pickPattern(displayed);chooseMode('pat');toast('Recording into '+pattern().name);}else if(!chosen)workOn(displayed);
  }
  const was=engine.playing;$('record').click();if(Project.record&&!was)startAudio(true);dirty=true;
 }
 
 /* Song */
+function playSong(from){chooseMode('song');songSeek(from);startAudio(true);}
 function drawSong(){
  const box=$('phoneSong'),clips=Project.playlist.clips.filter(c=>c.type==='pattern').sort((a,b)=>a.start-b.start||a.track-b.track),at=new Map();
  for(const c of clips){if(!at.has(c.start))at.set(c.start,[]);at.get(c.start).push(c);}
  entries=[...at].map(([start,list])=>({start,end:Math.max(...list.map(c=>c.start+c.length)),list}));entry=-1;
- $('phoneSongPlay').hidden=!entries.length;
+ const alone=opensIn(Project)!=='song';$('phoneSongPlay').hidden=alone;$('phoneStudio').hidden=alone;
  box.replaceChildren(...entries.map(({start,end,list})=>{
   const names=[...new Set(list.map(c=>patternById(c.patternId)?.name))].join(' + '),first=Math.floor(start/barSize())+1,long=Math.max(1,Math.round((end-start)/barSize()));
-  const b=btn('','Play from bar '+first,()=>{setMode('song');setHeld(false);songSeek(start);startAudio(true);},'phoneClip');tint(b,patternById(list[0].patternId)?.color??colors.line);
+  const b=btn('','Play from bar '+first,()=>playSong(start),'phoneClip');tint(b,patternById(list[0].patternId)?.color??colors.line);
   b.append(el('span','phoneAt',String(first)),el('span','grow',names),el('small','',long===1?'1 bar':long+' bars'));return b;
  }));
- if(!entries.length)box.append(el('p','infoLine','This song has no patterns in its Timeline yet. Play the pattern instead, and put the song together on a computer.'));
+ if(alone)box.append(el('p','infoLine','This beat is one pattern. On a computer you can build a whole song from several.'));
 }
 function lightSong(){
  const step=Project.mode==='song'&&engine.state!=='stopped'?(engine.frames.origin||0)+Math.floor(engine.at(engine.ctx?.currentTime||0))%engine.frames.length:-1;
@@ -401,11 +488,13 @@ function lightSong(){
 
 /* Upright: the player */
 // What sounds in the bar that plays, as lights in the window of the machine.
-let picked='',lights=[];
+let shone='',lights=[];
 function drawPlayer(p){
  $('playerName').textContent=$('projectName').textContent;
  const playing=engine.playing;for(const b of [$('playerPlay')]){toggle(b,playing);if(b.dataset.playing!==String(playing)){b.dataset.playing=playing;b.replaceChildren(...btn(playing?'Stop':'Play','',null,'',playing?'stop':'play').childNodes);}}
- const size=pageSize(),first=page*size,count=Math.min(size,p.length-first),solo=Project.channels.some(c=>c.solo&&instrumentFor(c));picked='';
+ const size=pageSize(),first=page*size,count=Math.min(size,p.length-first),solo=Project.channels.some(c=>c.solo&&instrumentFor(c));shone='';
+ // A message stands over the lights, where no button is.
+ document.documentElement.style.setProperty('--toast-top',Math.max(8,Math.round($('playerLights').getBoundingClientRect().top)+8)+'px');
  lights=Project.channels.filter(c=>instrumentFor(c)).map(c=>{
   const row=new Float32Array(count);if(c.mute||solo&&!c.solo)return {c,row};
   if(channelState(p,c.id)!=='notes')p.tracks[c.id].slice(first,first+count).forEach((s,i)=>{if(s.on)row[i]=s.velocity;});
@@ -416,8 +505,8 @@ function drawPlayer(p){
 const usesAnything=c=>Project.patterns.some(p=>channelState(p,c.id)!=='empty');
 function shine(){
  const canvas=$('playerLights'),w=canvas.clientWidth,h=canvas.clientHeight,at=activePattern===displayed?activeColumn-page*pageSize():-1,key=[at,w,h,colors.night].join();
- if(key===picked||!w||!h)return;
- picked=key;const g=canvas2d(canvas,w,h),count=lights[0]?.row.length??16,x=w/count,y=h/Math.max(4,lights.length),gap=Math.min(4,x/6);
+ if(key===shone||!w||!h)return;
+ shone=key;const g=canvas2d(canvas,w,h),count=lights[0]?.row.length??16,x=w/count,y=h/Math.max(4,lights.length),gap=Math.min(4,x/6);
  lights.forEach(({c,row},k)=>row.forEach((v,i)=>{
   const now=i===at,grow=now&&v?gap/2:0;
   g.fillStyle=v?blend(now?colors.text:c.color,now?c.color:colors.night,now?.45:.35+.5*v):now?colors.hover:colors.stepOff;
@@ -432,6 +521,8 @@ function drawFrame(p){
  $('phoneTitle').lastChild.textContent=$('projectName').textContent;
  $('phoneSave').classList.toggle('unsaved',$('saveNow').classList.contains('unsaved'));
  for(const key of ['pat','song'])toggle($('phonePlay_'+key),Project.mode===key);
+ // Without a Timeline there is no song to choose.
+ $('phonePlay_pat').parentNode.hidden=opensIn(Project)!=='song';
  const playing=engine.playing;toggle($('phonePlay'),playing);if($('phonePlay').dataset.playing!==String(playing)){
   $('phonePlay').dataset.playing=playing;const b=btn(playing?'Stop':'Play','',null,'',playing?'stop':'play');$('phonePlay').replaceChildren(...b.childNodes);
  }
@@ -459,12 +550,14 @@ export function drawPhone(){
  const here=activePattern===displayed&&activeColumn>=0?Math.floor(activeColumn/pageSize()):-1;
  // The player goes along with the song. The instrument stays where somebody works.
  if(!wide&&here>=0&&here!==page){page=here;part=0;dirty=true;}
+ // A take is seen while it is played.
+ if(wide&&tab==='notes'&&Project.record&&engine.playing&&here>=0&&here!==page)goTo(here);
  if(page>=pages(p)){page=pages(p)-1;part=0;dirty=true;}
  if(part>=partsOf(p)){part=0;dirty=true;}
  if(!wide){if(dirty){dirty=false;drawPlayer(p);}shine();return;}
  if(dirty){dirty=false;drawFrame(p);if(tab==='beat')drawBeat(p);else if(tab==='notes')drawNotes(p);else drawSong();}
  if(tab==='beat')light();
- if(tab==='notes'){const head=$('phoneNow'),{first,count}=seen(p,zoom==='whole'?'whole':'normal'),now=activePattern===displayed&&activeColumn>=first&&activeColumn<first+count,at=now?engine.at(engine.ctx.currentTime)%1+activeColumn-first:-1;head.hidden=at<0;if(at>=0)head.style.transform='translateX('+(at/count*$('phonePicture').clientWidth).toFixed(1)+'px)';}
+ if(tab==='notes'){const head=$('phoneNow'),{first,count}=drawn(p),now=activePattern===displayed&&activeColumn>=first&&activeColumn<first+count,at=now?engine.at(engine.ctx.currentTime)%1+activeColumn-first:-1;head.hidden=at<0;if(at>=0)head.style.transform='translateX('+(at/count*$('phonePicture').clientWidth).toFixed(1)+'px)';}
  if(tab==='song')lightSong();
  // The bar that plays has a mark, also while another one stays on the screen.
  if(here!==shownBeat){shownBeat=here;for(const b of $('phoneBars').querySelectorAll('[data-bar]'))b.classList.toggle('now',Number(b.dataset.bar)===here);}
@@ -477,9 +570,10 @@ function repeat(button,action){
  for(const type of ['pointerup','pointercancel','pointerleave'])button.addEventListener(type,stop);
 }
 function studioLine(){
- const box=el('div','phoneMore');box.append(el('span','','The full studio opens on a computer.'));
+ const box=el('div','phoneMore'),note=el('span','','The full studio opens on a computer.');note.id='phoneStudio';box.append(note);
  if(linksWork())box.append(btn('Copy link','Copy a link to this song, to open it on a computer',()=>$('copyLink').click(),'','link'));return box;
 }
+const shareWord=navigator.share?'Share':'Copy link';
 export function installPhone(){
  const root=$('phone'),desk=el('div'),player=el('div'),files=()=>{popup(title,[['New Project',()=>$('newProject').click()],['Open Project',()=>$('openProject').click()],
   ['Save to file',()=>$('saveFile').click()],['Export',()=>$('exportNow').click()]]);
@@ -489,7 +583,7 @@ export function installPhone(){
  title.id='phoneTitle';title.append(document.querySelector('.topbar .logo').cloneNode(true),el('span'));
  const undo=['Undo','Redo'].map(key=>{const b=btn('',key,null,'icon',key.toLowerCase());b.dataset.history=key;return b;});
  const back=tool('phoneBack','turn','Turn it back',()=>turn(false)),full=tool('phoneFull','whole','Full screen',safe(async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await fill();}));
- document.addEventListener('fullscreenchange',()=>{const now=Boolean(document.fullscreenElement);toggle(full,now);full.title=now?'Leave full screen':'Full screen';full.setAttribute('aria-label',full.title);});head.append(title,...undo,tool('phoneSave','save','Save in this browser',()=>$('saveNow').click()),...(linksWork()?[tool('phoneLink','link','Copy link',()=>$('copyLink').click())]:[]),...(canFill()?[full]:[]),back);
+ document.addEventListener('fullscreenchange',()=>{const now=Boolean(document.fullscreenElement);toggle(full,now);full.title=now?'Leave full screen':'Full screen';full.setAttribute('aria-label',full.title);});head.append(title,...undo,tool('phoneSave','save','Save in this browser',()=>$('saveNow').click()),...(linksWork()?[tool('phoneLink','link',shareWord,()=>$('copyLink').click())]:[]),...(canFill()?[full]:[]),back);
  const notice=el('div');notice.id='phoneNotice';
  const tabs=el('nav','segment');tabs.id='phoneTabs';tabs.setAttribute('aria-label','Screens');
  for(const [key,label] of [['beat','Beat'],['notes','Notes'],['song','Song']]){const b=btn(label,'Show '+label,()=>show(key));b.dataset.tab=key;tabs.append(b);}
@@ -504,10 +598,11 @@ export function installPhone(){
  mode.id='phoneMode';mode.setAttribute('aria-label','Scale');options(mode,Object.keys(scales).map(n=>[n,n]),'Minor');mode.onchange=()=>{scale={...scale,mode:mode.value};dirty=true;};
  octaves.id='phoneOctave';const shift=by=>()=>{octave=clamp(octave+by,0,8);dirty=true;};octaves.append(btn('−','Lower notes',shift(-1),'icon'),btn('+','Higher notes',shift(1),'icon'));
  const rec=btn('','Record what you play into the pattern',record,'','record');rec.id='phoneRecord';rec.append(el('span','','Record'));
- line.append(channel,rec,root12,mode,octaves);
- const view=el('div','phonePictureBox'),canvas=el('canvas'),now=el('i');canvas.id='phonePicture';now.id='phoneNow';now.hidden=true;view.append(canvas,now);installGestures(view,(x)=>{const r=view.getBoundingClientRect(),q=seen(pattern(),zoom==='whole'?'whole':'normal'),left=turned?r.top:r.left,width=turned?r.height:r.width;return [q.first+clamp(Math.floor((x-left)/width*q.count),0,q.count-1)];},VIEWS.slice(1));
+ const erase=btn('Delete','Delete the note you tapped',deleteNote);erase.id='phoneDelete';erase.hidden=true;
+ line.append(channel,rec,root12,mode,erase,octaves);
+ const view=el('div','phonePictureBox'),canvas=el('canvas'),now=el('i');canvas.id='phonePicture';now.id='phoneNow';now.hidden=true;view.append(canvas,now);view.onclick=pickNote;installGestures(view,(x)=>{const r=view.getBoundingClientRect(),q=drawn(pattern()),left=turned?r.top:r.left,width=turned?r.height:r.width;return [q.first+clamp(Math.floor((x-left)/width*q.count),0,q.count-1)];},VIEWS.slice(1));
  const keys=el('div');keys.id='phoneKeys';keys.setAttribute('role','group');keys.setAttribute('aria-label','Keyboard');notes.append(line,view,keys);
- const song=el('div','phoneView');song.id='phone-song';const play=btn('Play song','Play the whole song from the start',()=>{setMode('song');setHeld(false);songSeek(0);startAudio(true);},'primary','play'),order=el('div');
+ const song=el('div','phoneView');song.id='phone-song';const play=btn('Play song','Play the whole song from the start',()=>playSong(0),'primary','play'),order=el('div');
  play.id='phoneSongPlay';order.id='phoneSong';song.append(play,order,studioLine());
 
  const strip=el('div');strip.id='phoneBar';const mute=tool('phoneMute','speaker','Mute this channel',()=>{const c=current();engine.change(()=>{c.mute=!c.mute;engine.sync();});updateMute();commitEdit('Mute '+c.name);});
@@ -522,8 +617,8 @@ export function installPhone(){
  volume.addEventListener('touchstart',e=>{if(turned&&e.cancelable)e.preventDefault();},{passive:false});
  strip.append(el('strong'),mute,volume,out);
 
- const foot=el('footer');foot.id='phoneFoot';const modes=el('div','segment');for(const [key,label,help] of [['pat','Pattern','Play the pattern on the screen'],['song','Song','Play the whole song']]){const b=btn(label,help,()=>{setMode(key);dirty=true;});b.id='phonePlay_'+key;modes.append(b);}
- const go=btn('Play','Play or stop',()=>{if(engine.playing)engine.halt();else{setHeld(false);startAudio(true);}dirty=true;},'primary');go.id='phonePlay';
+ const foot=el('footer');foot.id='phoneFoot';const modes=el('div','segment');for(const [key,label,help] of [['pat','Pattern','Play the pattern on the screen'],['song','Song','Play the whole song']]){const b=btn(label,help,()=>chooseMode(key));b.id='phonePlay_'+key;modes.append(b);}
+ const go=btn('Play','Play or stop',()=>{if(engine.playing)engine.halt();else{setHeld(keepsView());startAudio(true);}dirty=true;},'primary');go.id='phonePlay';
  const tempo=el('div','phoneTempoBox'),less=btn('−','Slower',null,'icon'),number=el('input'),more=btn('+','Faster',null,'icon');
  number.id='phoneTempo';number.type='number';number.inputMode='numeric';number.min=limits.TEMPO_MIN;number.max=limits.TEMPO_MAX;number.setAttribute('aria-label','Tempo');number.onchange=()=>{setTempo(number.valueAsNumber);number.value=Project.tempo;};
  number.onkeydown=e=>{if(e.key==='Enter')number.blur();};
@@ -531,12 +626,14 @@ export function installPhone(){
  tempo.append(less,number,more);const copy=btn('','Copy this bar to the next',copyOn,'','copyBar');copy.id='phoneCopy';copy.append(el('span','','Copy bar'));foot.append(tool('phoneZoom','search','View',()=>zoomTo(nextView())),copy,modes,go,tempo);
  const top=el('div','phoneLine'),bottom=el('div','phoneLine');top.append(head,which,tabs);bottom.append(strip,foot);desk.append(top,beat,notes,song,bottom);
  const lamps=el('canvas'),name=el('h2'),start=btn('Play','Play or stop',()=>go.click(),'primary');lamps.id='playerLights';lamps.setAttribute('aria-hidden','true');name.id='playerName';start.id='playerPlay';
- const hint=el('div');hint.id='playerTurn';hint.append(document.importNode(btn('','',null,'','turn').firstChild,true),el('p','','Turn your phone to make beats'),btn('Turn it for me','Show the instrument sideways on this screen',turnForMe));
- const logo=document.querySelector('.topbar .logo').cloneNode(true);player.append(logo,name,lamps,start,...(linksWork()?[btn('Copy link','Copy a link to this song',()=>$('copyLink').click(),'','link')]:[]),hint,el('p','infoLine','The full studio opens on a computer.'));
+ const hint=el('div');hint.id='playerTurn';
+ let glow=null;lamps.onclick=()=>{clearTimeout(glow);hint.classList.add('lit');glow=setTimeout(()=>hint.classList.remove('lit'),GLOW);};
+ hint.append(document.importNode(btn('','',null,'','turn').firstChild,true),el('p','','Making beats on a phone is an early version. A simpler one is coming.'),btn('Try it anyway','Show the instrument sideways on this screen',turnForMe));
+ const logo=document.querySelector('.topbar .logo').cloneNode(true);const offers=el('div');offers.id='playerMore';offers.append(btn('My songs','Open a song you saved here',()=>$('openProject').click(),'','folder'),...(linksWork()?[btn(shareWord,shareWord==='Share'?'Send this song to somebody':'Copy a link to this song',()=>$('copyLink').click(),'','link')]:[]));player.append(logo,name,lamps,start,offers,hint,el('p','infoLine','The full studio opens on a computer.'));
  root.append(notice,desk,player);show('beat');
  new MutationObserver(touchPhone).observe($('saveNow'),{attributes:true,attributeFilter:['class']});
  new MutationObserver(touchPhone).observe($('projectName'),{childList:true,characterData:true,subtree:true});
- new ResizeObserver(()=>{dirty=true;for(const row of rows)row.first=-1;}).observe(root);
+ new ResizeObserver(()=>{dirty=true;for(const row of rows)row.first=-1;roomForToast();}).observe(root);
  const fits=()=>setPhone(wanted());document.addEventListener('focusout',()=>setTimeout(()=>{if(on)layout();}));for(const type of ['touchstart','touchend','touchcancel'])addEventListener(type,countFingers,{capture:true,passive:true});small.addEventListener('change',fits);addEventListener('resize',fits);
  return fits;
 }

@@ -3,7 +3,8 @@ import nightStocker from '../songs/Night Stocker.json';
 import {createProject} from '../core/project.js';
 import {library} from '../storage/library.js';
 import {libraryReady} from './storage.js';
-import {loadDocument,openRequested,projectDocument,showSong} from './projects.js';
+import {lastSong,loadDocument,openRequested,projectDocument,showSong} from './projects.js';
+import {offerLast} from './song-link.js';
 import {$,btn,el,toast} from './dom.js';
 import {safe} from './browser.js';
 
@@ -34,14 +35,23 @@ export async function firstVisit(){
 // studio stays empty until then, but never longer than a slow disk deserves.
 export async function showFirstSong(){
  const see=how=>{for(const id of ['studio','phone'])$(id).style.visibility=how;},show=()=>see(''),limit=setTimeout(show,1500);see('hidden');
- try{if(await firstVisit()&&!$('overlay').hidden)showSong(examples[0].song());}
+ try{
+  const last=await lastSong();
+  if(last&&!$('overlay').hidden){showSong(structuredClone(last.doc));offerLast(last.doc);}
+  else if(await firstVisit()&&!$('overlay').hidden)showSong(examples[0].song());
+ }
  catch(error){console.warn('The first song could not be shown',error);}
  finally{clearTimeout(limit);show();}
 }
-// "Start" waits for this. If anything fails, the song that is already there stays.
-export async function openFirstSong(){
+// "Start" waits for this. If anything fails, the song that is already there stays. Somebody who comes back goes on with the
+// last song, and `example` is what the small button below it asks for. True when it was the last song.
+export async function openFirstSong(example=false){
  try{
-  if(!await firstVisit())return;
+  const last=await lastSong();
+  if(last&&!example){
+   await loadDocument(last.doc,last.key,last.recovery,true);if(!last.recovery)$('toast').hidden=true;return true;
+  }
+  if(!last&&!await firstVisit())return;
   await loadDocument(examples[0].song(),null,null,true);$('toast').hidden=true;
  }catch(error){console.warn('The first song did not open',error);}
 }

@@ -224,6 +224,8 @@ async function linked(b,urls,name){
  const good={name:'From a friend',tempo:'97',hash:'',play:false,unsaved:true,asked:[]};
  for(const [place,url] of urls){
   await b.open('about:blank');await b.open(url+hash);
+  // The last song from here is looked up first. Its button moves this one, and only then does the studio show.
+  await wait("getComputedStyle(document.getElementById('studio')).visibility==='visible'",place+', the first screen');
   const at=await still("document.getElementById('openLink')",place+', Open this song');assert.equal(await b.evaluate("document.getElementById('linkNote').textContent"),'“From a friend” came with this link.');
   await b.hand({...at,keys:''});await wait("document.getElementById('overlay').hidden&&document.getElementById('projectName').textContent==='From a friend'&&!location.hash",place+', the song');
   assert.deepEqual(await wait(state,'the state'),good,name+' '+place+' from the start screen');
@@ -292,7 +294,8 @@ export async function second(step){
  const click=i=>$('rows').querySelector('[data-i="'+i+'"]').click();
  const saved=async()=>{$('saveNow').click();await until(()=>/^Saved .* in this browser/.test($('toast').textContent),'save');$('toast').textContent='';};
  const rows=async()=>{$('openProject').click();const n=(await until(()=>{const r=$('dialog').querySelectorAll('.fileRow button[title^="Open"],.fileRow button:first-child');return r.length&&r;},'projects')).length;$('closeDialog').click();return n;};
- const enter=async()=>{if(!$('overlay').hidden){$('start').click();await until(()=>$('overlay').hidden,'audio');}};
+ // Once the studio stands behind it, the small button starts with the example. Before that it goes on with the last song.
+ const enter=async()=>{if(!$('overlay').hidden){await until(()=>getComputedStyle($('studio')).visibility==='visible','the first screen');$('start').click();await until(()=>$('overlay').hidden,'audio');}};
  if(step==='first'){await enter();await saved();return JSON.stringify({notice:notice(),rows:await rows()});}
  if(step==='first saves'){click(5);await saved();return '{}';}
  if(step==='first reloaded'){await enter();return JSON.stringify({notice:notice()});}
@@ -300,13 +303,13 @@ export async function second(step){
   const files=[],make=URL.createObjectURL;window.showSaveFilePicker=undefined;HTMLAnchorElement.prototype.click=function(){};
   URL.createObjectURL=blob=>{files.push(blob);return make.call(URL,blob);};
   await enter();$('openProject').click();(await until(()=>$('dialog').querySelector('.fileRow button'),'saved project')).click();await until(()=>!$('dialog').open,'open');
-  click(3);const said=notice();
+  click(6);const said=notice();
   $('toast').textContent='';$('saveNow').click();const refused=await until(()=>$('toast').textContent,'the answer to Save');
   const button=$('storageNotice').querySelector('button');if(!button)return JSON.stringify({said,refused,button:null});
   const label=button.textContent;button.click();const song=JSON.parse(await (await until(()=>files.find(f=>f.type.includes('json')),'project file')).text());
   await nap(100);const leave=new Event('beforeunload',{cancelable:true});dispatchEvent(leave);
   const p=song.project,track=p.patterns.find(q=>q.id===p.pattern).tracks[p.channels[0].id];
-  return JSON.stringify({said,refused,button:label,kept:track[3].on,warns:leave.defaultPrevented});
+  return JSON.stringify({said,refused,button:label,kept:track[6].on,warns:leave.defaultPrevented});
  }
  if(step==='second takes over'){
   const button=await until(()=>[...$('storageNotice').querySelectorAll('button')].find(b=>b.textContent==='Take over saving'),'the offer');
@@ -423,8 +426,8 @@ export async function shipped(names){
      assert.equal(made.version,version,'version in the report');
      await b.open(url);const back=JSON.parse(await b.run({open:true}));
      assert.equal(back.channels,made.channels,'reopened channels');assert.deepEqual([...made.errors,...back.errors],[]);
-     // Phase 28.1: a new visitor gets Night Stocker. This one has a saved song and gets Night Shift, in Song since 1.0.1.
-     assert.equal(made.first,'Night Stocker,Night Stocker,Song,001:01:01,false','the first song');assert.equal(back.first,'Night Shift,Night Shift,Song,001:01:01,false','the start of someone with a saved song');
+     // Phase 28.1: a new visitor gets Night Stocker. This one sees the saved song first, and takes the example here.
+     assert.equal(made.first,'Night Stocker,Night Stocker,Song,001:01:01,false','the first song');assert.equal(back.first,'Untitled,Night Stocker,Song,001:01:01,false','the start of someone with a saved song');
      assert.deepEqual([made.told,back.told],['','Your saved songs are in Open Project.'],place+' the message at the start');
      assert(!back.line.includes('test.html'),'test line without ?test');
      compareWav(made.wav,back.wav,name+' '+place+' reopened');wavs.push([place,back.wav,made.song]);
