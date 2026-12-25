@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="{{NIGHT}}">
 <link rel="icon" type="image/svg+xml" href="{{PAGE_ICON}}">
 <title>Clankbox • Night Shift</title>
@@ -21,6 +21,7 @@
   <button id="projects" data-icon="tools" title="Projects and song files"><span id="projectName">Night Shift</span></button>
   <button id="saveNow" data-icon="save" title="Save in this browser on this device (Ctrl+S)">Save in browser</button>
   <button id="saveFile" data-icon="download" title="Save the song as a file, with its own sounds if it has any">Save to file</button>
+  <button id="copyLink" class="icon" data-icon="link" title="Copy link · The whole song in one address, to share" aria-label="Copy link"></button>
   <button id="exportNow" data-icon="sampler" title="Export WAV or MIDI">Export</button>
  </div>
  <div class="group historyTools"><button class="icon" data-history="Undo" data-icon="undo" disabled></button><span id="historyCount">0</span><button class="icon" data-history="Redo" data-icon="redo" disabled></button></div>
@@ -236,7 +237,8 @@
 <footer class="foot"><span id="status"></span><span id="hint" class="grow">Click or drag steps to paint · Right-click to erase</span><span id="latency"></span></footer>
 </div>
 <input type="file" accept=".clankbox,.json,application/json" hidden id="loadProjectFile">
-<div id="overlay"><div id="wake"><div class="brand">{{LOGO}}<span class="logoName">Clankbox</span></div><button id="start" class="primary" data-icon="speaker" title="Enable audio for this session">Click to start audio</button><span id="startMsg">Then press Space to play</span><small id="startVersion">Clankbox {{VERSION}}</small><div id="storageWake" hidden></div><button id="recover" hidden title="Open your last automatic save">Recover last session</button><small id="recoverNote" hidden></small><button id="startReport" hidden title="Save a report about what went wrong">Report a problem</button></div></div>
+<div id="phone" hidden></div>
+<div id="overlay"><div id="wake"><div class="brand">{{LOGO}}<span class="logoName">Clankbox</span></div><p id="linkNote" role="status" hidden></p><button id="openLink" class="primary" hidden title="Turn the audio on and open the song of this link">Open this song</button><button id="start" class="primary" data-icon="speaker" title="Enable audio for this session">Click to start audio</button><span id="startMsg">Then press Space to play</span><small id="startVersion">Clankbox {{VERSION}}</small><div id="storageWake" hidden></div><button id="recover" hidden title="Open your last automatic save">Recover last session</button><small id="recoverNote" hidden></small><button id="startReport" hidden title="Save a report about what went wrong">Report a problem</button></div></div>
 <div id="menu" hidden></div><div id="toast" role="status" hidden></div><div id="tip" hidden></div><div id="filesHint" hidden></div>
 <dialog id="dialog" aria-labelledby="dialogTitle"><div class="flex">{{LOGO}}<h2 id="dialogTitle" class="grow"></h2><button class="icon flat" data-history="Undo" data-icon="undo" disabled></button><button class="icon flat" data-history="Redo" data-icon="redo" disabled></button><button class="flat icon" id="closeDialog" data-icon="close" title="Close (Esc)" aria-label="Close"></button></div><div id="content"></div><div id="dialogFoot" class="flex"></div></dialog>
 <!-- CLANKER_BUNDLE -->

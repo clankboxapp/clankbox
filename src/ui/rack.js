@@ -25,6 +25,7 @@ import {clearViews,drawView,drawViews,forgetView,laneRows,noteView,stepWidth} fr
 import {USES_NOTES,boxesBack,convertNotes,convertSteps,count,gateSteps,turnedToNotes,usesNotesHere} from './steps-or-notes.js';
 import {practice,recordStep} from './live.js';
 import {syncDirty} from './projects.js';
+import {touchPhone} from './phone.js';
 
 // While a song plays, the pattern on the screen follows it. Whoever edits or picks one
 // stays with it until Play, or the next click would land in another pattern.
@@ -215,6 +216,7 @@ function moveHeads(i=activeColumn,pattern=patternById(displayed)){
  }
 }
 function updateStep(c,i){
+ touchPhone();
  const b=$('track'+c.id)?.children[i];
  if(!b)return;
  const step=patternById(displayed).tracks[c.id][i];
@@ -249,6 +251,7 @@ function stepGesture(e,c){
  },undefined,value?'Paint steps':'Erase steps');
 }
 function updateMute(){
+ touchPhone();
  const solo=Project.channels.some(c=>c.solo&&instrumentFor(c));
  for(const c of Project.channels){
   const row=$('row'+c.id);
@@ -297,6 +300,7 @@ function nameBox(c,p){
 }
 // After any change of notes or steps. Only rows that changed their kind are built again.
 function reflectNotes(){
+ touchPhone();
  const p=patternById(displayed);let step=null;
  if(!p)return;
  let built=false;
@@ -316,6 +320,7 @@ function reflectSteps(c=current()){
  drawGraph();
 }
 function renderRack(patternId){
+ touchPhone();
  const playingFrame=engine.playing&&Project.mode==='song'&&!held?engine.frame(engine.at(engine.ctx.currentTime)):null;
  const p=patternById(patternId)||playingFrame?.pattern||selectedPattern();
  waiting=[];setDisplayed(p.id);setActiveColumn(-1);setActivePattern(null);
@@ -492,5 +497,5 @@ function installRack(){
  };
 }
 
-export {addChannel,audition,drawGraph,drawGraphColumn,moveHeads,drawWaiting,showPattern,stepsWaiting,graphGeometry,gridSize,insertChannel,installRack,panText,reflectNotes,reflectSteps,
+export {paint,addChannel,audition,drawGraph,drawGraphColumn,moveHeads,drawWaiting,showPattern,stepsWaiting,graphGeometry,gridSize,insertChannel,installRack,panText,reflectNotes,reflectSteps,
  removeChannel,renderRack,routeChannel,routes,selectChannel,updateMute,updateStep};

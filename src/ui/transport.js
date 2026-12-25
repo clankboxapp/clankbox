@@ -20,16 +20,21 @@ import {stripTarget} from '../core/automation.js';
 import {songField} from './typing.js';
 import {openFirstSong,tellSaved} from './example-songs.js';
 import {note} from './problems.js';
+import {offerLink} from './song-link.js';
 import {setHeld} from './dock.js';
+import {onPhone,playsAtOnce,touchPhone} from './phone.js';
 
 function showWake(msg,failed=false){
- $('startReport').hidden=!failed;
- $('overlay').hidden=false;$('studio').inert=true;$('startMsg').textContent=msg;$('start').focus();
+ $('startReport').hidden=!failed;if(failed)$('startMsg').hidden=false;
+ $('overlay').hidden=false;$('studio').inert=$('phone').inert=true;
+ $('startMsg').textContent=!onPhone()?msg:!started&&!failed?'The song plays right away':msg.replaceAll('Click','Tap');$('start').focus();
 }
 function audioStatus(){
  const ctx=engine.ctx;
  const ready=ctx?.state==='running';
  $('status').innerHTML='<span class="dot'+(ready?' live':'')+'"></span>'+(ready?'Audio on':'Audio off');
+ // A phone can give the sound back by itself after a call.
+ if(ready&&started&&!unlocking&&onPhone()&&!$('overlay').hidden){$('overlay').hidden=true;$('studio').inert=$('phone').inert=false;}
  $('latency').textContent=ctx?(ctx.sampleRate/1000)+' kHz'+(ctx.baseLatency>0?'  ·  '+(ctx.baseLatency*1000).toFixed(1)+' ms base latency':''):'';
 }
 let unlocking=false,started=false;
@@ -42,12 +47,14 @@ async function startAudio(play=false,recovering=false){
   await engine.unlock();
   // Only once: the overlay also returns when the device was lost, with a song that is being worked on.
   const first=!started&&!recovering&&!testMode;if(first)await openFirstSong();
-  started=true;$('overlay').hidden=true;$('studio').inert=false;
+  const plays=play||!started&&playsAtOnce()&&!recovering;
+  started=true;$('overlay').hidden=true;$('studio').inert=$('phone').inert=false;
   mark('Audio started');if(first)tellSaved();
   syncMasterDisplay();
   if(debugScore)console.info('Clankbox startup, ms',startupReport());
   if(debugScore&&engine.workletError)console.warn('Clankbox worklets unavailable',engine.workletError);
-  if(play){setHeld(false);startPlaying();}
+  if(plays){setHeld(false);startPlaying();}
+  if(!recovering)offerLink();
  }catch(err){
   showWake('Could not start audio. Check the output device and browser sound permission. '+err.message,true);note(err);
  }finally{unlocking=false;}
@@ -66,7 +73,7 @@ let openedLevel=limits.MASTER_LEVEL;
 const levelAtOpening=()=>openedLevel;
 function setOpenedLevel(value){openedLevel=value;}
 function paintTransport(){
- endTake();
+ endTake();touchPhone();
  if(engine.state!==heard){heard=engine.state;act({playing:'Play',paused:'Pause',stopped:'Stop'}[heard]??'Transport',heard);}
  $('clearRegion').hidden=!(Project.mode==='song'&&Project.loop&&Project.playlist.useRegion);
  $('loopPattern').hidden=Project.mode!=='pat';toggle($('loopPattern'),Project.loop);

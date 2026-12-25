@@ -215,6 +215,8 @@ function parameter({label,full=label,help,min=0,max=1,step=.01,reset,get,set,for
    popup(e,[...(target?[['Create automation clip',()=>createAutomation(target)]]:[]),['Type value',typeValue]]);
   };
  }
+ // A knob with its middle at zero, such as Pan, fills its ring from there to both sides.
+ if(kind==='knob'&&min<0&&min===-max)control.style.setProperty('--from','0deg');
  control.setAttribute('role','slider');control.tabIndex=0;
  control.setAttribute('aria-label',full);control.setAttribute('aria-valuemin',min);control.setAttribute('aria-valuemax',max);
  control.setAttribute('aria-orientation',kind==='slider'?'horizontal':'vertical');

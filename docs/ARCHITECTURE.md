@@ -17,6 +17,8 @@ modules and embeds worklet source as text. No modules need fetching at runtime.
 | `core/plugin-info.js`, `core/describe.js` | Facts about the plugins without a folder: group, description, search words, hint, latency. The registry merges them, so shared code reads descriptors only. `describe.js` has the short forms for parameters. |
 | `engine/` | Audio clock, voices, instruments, mixer, effects, automation playback, rendering and file encoders. `worklet-source.js` assembles the same code for browser audio and Node comparisons. |
 | `storage/library.js` | IndexedDB transactions, hash identity, sample resolution, decoded cache and banks. |
+| `core/song-link.js` | A song in an address: pack, check, unpack within a limit. No page code, so `test/link.mjs` uses it too. `core/link-parts.js` leaves out what a blank song has, against the frozen `core/link-base.js`. `ui/song-link.js` has Copy link and the song that came with the address. |
+| `ui/phone.js` | The screens on a phone, built once and shown instead of `#studio` when the first pointer is a finger and one side of the screen is under 600 px: `#phonePlayer` upright, `#phoneDesk` sideways or turned by CSS. `core/copy-bar.js` copies a bar to the next. `core/keep-note.js` knows the browsers that may lose a saved song. Same engine, same Project, same edits through `commitEdit`. `core/scale.js` guesses the scale for its keys. |
 | `storage/song-file.js` | A song with its own sounds in one file: build, check, add. Laid out like a library backup, `pack` in `library.js` writes both. |
 | `core/journal.js`, `ui/report.js`, `ui/problems.js` | Report a problem. The journal keeps errors, actions and faults in memory, at a fixed length. `report.js` makes the text: each part on its own, and a text only comes in when it stands in our own code (`known`). `problems.js` is the window and the error message. |
 | `ui/help.js` | The basics, at most 600 words. Longer texts go into docs/GUIDE.md, which the website guide is made from. |
@@ -91,6 +93,7 @@ since Phase 26. These names were not changed. Do not tidy them up.
 | `PulseStudio` | Browser database | A new name would open an empty database and hide saved songs |
 | `ClankerStudio-writer-…` | Web lock | Keeps a tab of an older build and one of this build from writing at once |
 | `clankerstudio.dock`, `clankerstudio.dock.glow`, `clankerstudio.dock.theme`, `ClankerStudio.hallAdvanced`, `ClankerStudio.padsAdvanced` | Browser settings | The choice would be lost |
+| `clankbox.keepNote` | Browser setting, new in 1.1 | The note about lost songs would come a second time |
 | `ClankerStudio`, `Pulse Studio` as `format` | `core/format.js` | Older songs must open |
 | `CLANKSG1` | `environment.js` | Saved `.clankbox` files begin with it |
 | Backup signatures and `.clankerbank` | `environment.js`, `storage/library.js` | Older backups must open, and older builds read new ones |

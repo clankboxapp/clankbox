@@ -177,7 +177,7 @@ export async function secondUpdateChecks({test,assert,until,nap,loadDocument}){
  });
  await test('Clankbox 1.0.2 · Save and Export keep their names at 1280 pixels, and the top bar is never too wide',()=>shippedPage(until,async({at,size,box,style})=>{
   const ids=['newProject','openProject','saveNow','saveFile','exportNow'],wrong=[];at('projectName').textContent='A very long name for a song, longer than its place';at('historyCount').textContent='200';at('micTime').textContent='0:12.3 of 2:00';
-  for(const [width,names] of [[1366,ids],[1321,ids],[1320,ids.slice(2)],[1290,ids.slice(2)],[1280,ids.slice(2)],[1200,ids.slice(2)],[1190,['saveNow','exportNow']],[1093,['saveNow','exportNow']],[1060,[]]])for(const recording of [false,true]){
+  for(const [width,names] of [[1920,ids],[1800,ids],[1530,ids],[1529,ids],[1501,ids],[1401,ids],[1366,ids],[1341,ids],[1321,ids],[1320,ids.slice(2)],[1290,ids.slice(2)],[1280,ids.slice(2)],[1200,ids.slice(2)],[1190,['saveNow','exportNow']],[1093,['saveNow','exportNow']],[1060,[]],[1024,[]]])for(const recording of [false,true]){
    at('micPanel').hidden=!recording;await size(width,768);const bar=at('newProject').closest('.topbar'),where=width+(recording?' recording':'');
    const named=ids.filter(id=>parseFloat(style(at(id)).fontSize)>10&&at(id).scrollWidth<=at(id).clientWidth+1);
    if(!recording&&named.join()!==names.join())wrong.push(where+' names '+named);if(bar.scrollWidth>bar.clientWidth)wrong.push(where+' is '+(bar.scrollWidth-bar.clientWidth)+' px too wide');

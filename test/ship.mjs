@@ -19,6 +19,7 @@ import {createProject,makeChannel,newStep,pianoNote,samplerDefaults,toDocument} 
 import {makeLayer,makePad} from '../src/core/pads.js';
 import {PADS} from '../src/core/limits.js';
 import {sizes} from '../src/theme.js';
+import {makeLink} from '../src/core/song-link.js';
 
 // Runs inside the page and touches only what a person could.
 export async function drive(job){
@@ -210,6 +211,29 @@ async function reported(b,url,name){
  assert.deepEqual([r.marked,r.caret,r.dragged],['100','','true,false'],'first click, second click, drag');assert.equal(r.copy,'3,4','the copy of the pattern');assert.equal(r.song,true,'Song mode');assert.deepEqual(r.clips,['Pattern 1 0 1','Pattern 1 0 2','Pattern 1 0 3','Pattern 1 copy 0 4'],'the clips of the song');assert.match(r.range,/^Full song/);assert.deepEqual([r.dragged2,r.middle,r.row],['true,true,true','true,true,true',2],'a drag, the middle button, Ctrl and drag on the Timeline');assert.equal(r.still,'true,true','a clip beyond the end leaves the view alone, and makes the song longer');assert.deepEqual([r.drew,...r.pulled],['1 notes,1','true,true,true,true','true,true,true,true',true],'Draw, the middle button and Move in the Piano Roll');assert.deepEqual(r.asked,[],'requests');assert.deepEqual(r.opened,[],'windows');
  const example=process.argv.find(a=>a.startsWith('--example='));if(example)writeFileSync(example.slice(10),r.report);
  console.log(name+' first beat, that beat as a song, a real mouse on the Timeline, a report after a real error, no request');
+}
+// A song in a link, opened with a real mouse: from the start screen, and again while the app is open.
+async function linked(b,urls,name){
+ const doc=toDocument(createProject(true),'From a friend',[]);doc.project.tempo=97;
+ const link=await makeLink(doc),hash=link.slice(link.indexOf('#'));
+ const wait=async(text,label)=>{for(const end=Date.now()+20000;;await new Promise(ok=>setTimeout(ok,40))){const r=JSON.parse(await b.evaluate('JSON.stringify(('+text+')??null)'));if(r)return r;if(Date.now()>end)throw Error(name+': timed out · '+label);}};
+ // Recover last session comes a moment later and moves the start screen, so the place has to stay the same for a while.
+ const still=async(text,label)=>{for(let was='',n=0;;){const at=await wait(middle(text),label),now=JSON.stringify(at);n=now===was?n+1:0;was=now;if(n>=8)return at;}};
+ const middle=text=>"(()=>{const n="+text+";if(!n||n.hidden||!n.getClientRects().length)return null;const r=n.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()";
+ const state="({name:document.getElementById('projectName').textContent,tempo:document.getElementById('tempo').value,hash:location.hash,play:document.getElementById('play').classList.contains('on'),unsaved:document.getElementById('saveNow').classList.contains('unsaved'),asked:performance.getEntriesByType('resource').map(e=>e.name).filter(n=>!/^(blob|data):/.test(n))})";
+ const good={name:'From a friend',tempo:'97',hash:'',play:false,unsaved:true,asked:[]};
+ for(const [place,url] of urls){
+  await b.open('about:blank');await b.open(url+hash);
+  const at=await still("document.getElementById('openLink')",place+', Open this song');assert.equal(await b.evaluate("document.getElementById('linkNote').textContent"),'“From a friend” came with this link.');
+  await b.hand({...at,keys:''});await wait("document.getElementById('overlay').hidden&&document.getElementById('projectName').textContent==='From a friend'&&!location.hash",place+', the song');
+  assert.deepEqual(await wait(state,'the state'),good,name+' '+place+' from the start screen');
+  // Work on it, then the same link again.
+  await b.evaluate("document.querySelector('#rows [data-i=\"3\"]').click();location.hash="+JSON.stringify(hash));
+  await b.hand({...await still("[...document.querySelectorAll('#dialogFoot button')].find(n=>n.textContent==='Open this song')",place+', the offer'),keys:''});
+  await b.hand({...await still("[...document.querySelectorAll('#dialogFoot button')].find(n=>n.textContent==='Discard')",place+', the question about unsaved work'),keys:''});
+  await wait("!document.getElementById('dialog').open&&!location.hash",place+', the song again');assert.deepEqual(await wait(state,'the state'),good,name+' '+place+' while the app is open');
+ }
+ await b.open('about:blank');console.log(name+': a song in a link opened with a real mouse, from localhost and as a file, no request');
 }
 async function carried(b,origin,name,emptied){
  await b.open(origin);const made=JSON.parse(await b.call(carry,{save:true,song:carriedSong()}));
@@ -411,6 +435,7 @@ export async function shipped(names){
      for(const [place,url] of [['localhost',origin.replace('127.0.0.1','drop.localhost')],['file',pathToFileURL(resolve('index.html')).href]])await dropped(b,url,name,place);
      console.log(name+': a sound, a wrong file and a folder dropped, from localhost and as a file');
     }
+    await linked(b,[['localhost',origin.replace('127.0.0.1','link.localhost')],['file',pathToFileURL(resolve('index.html')).href]],name);
     await carried(b,origin.replace('127.0.0.1','localhost'),name,origin.replace('127.0.0.1','carried.localhost'));
     await b.open(origin+'test.html');await b.hook();
     const other=JSON.parse(await b.run({song:wavs[0][2]}));

@@ -1,11 +1,15 @@
-// Phase 27.9: the seven themes. One walk through every screen, dialog and plugin
+// Phase 27.9: all themes, eight since 1.1. One walk through every screen, dialog and plugin
 // window of the shipped page, in a frame, reads each of them in every theme.
 import {Project,createProject,makeChannel,makeFx,patternClip,toDocument} from '../core/project.js';
-import {channelColors,colors,contrast,themeNames,themes,useTheme} from '../theme.js';
+import {channelColors,colors,contrast,themeCss,themeNames,themes,useTheme} from '../theme.js';
+import {parameter} from '../ui/controls.js';
+import {pct} from '../ui/dom.js';
+import {panText} from '../ui/rack.js';
 import {engine} from '../engine/audio-engine.js';
 import {currentTheme,readTheme,setTheme} from '../ui/themes.js';
 import {musicalSnapshot} from '../core/history.js';
 import {audit} from './audit.js';
+import {makeLink} from '../core/song-link.js';
 import {projectDocument} from '../ui/projects.js';
 import {armCapture} from './live-capture.js';
 import {songMaker} from './wrong-sound.js';
@@ -34,7 +38,7 @@ export async function themeChecks({test,assert,nap,until,log,loadDocument}){
  const right=(node,more={})=>{const r=node.getBoundingClientRect();node.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:r.left+8,clientY:r.top+8,...more}));};
  const menu=async(text,opened)=>{await opened();await frames();button(text,at('menu')).click();await frames();};
  const row=i=>at('rows').children[i],click=async id=>{await leave();at(id).click();await frames();return 'dialog';};
- // Seven switches. Taken from the list in Panel layout, they go on working when it is closed.
+ // A switch for each. Taken from the list in Panel layout, they go on working when it is closed.
  async function switches(){
   at('layoutSwitch').click();const list=Object.fromEntries([...at('content').querySelectorAll('input[name=theme]')].map(n=>[n.value,n.onchange]));await leave();return list;
  }
@@ -88,6 +92,8 @@ export async function themeChecks({test,assert,nap,until,log,loadDocument}){
   'Open Project':()=>click('openProject'),
   Projects:()=>click('projects'),
   Export:()=>click('exportNow'),
+  'Copy link':async()=>{await click('copyLink');await wait(()=>!button('Copy link',at('dialogFoot')).disabled,'the link');return 'dialog';},
+  'A song in a link':async()=>{await leave();const link=await makeLink(toDocument(createProject(true),'From a friend',[]));view().location.hash=link.slice(link.indexOf('#'));await wait(()=>at('dialogTitle').textContent==='A song in a link'&&at('dialog').open,'the offer');return 'dialog';},
   Help:()=>click('help'),
   'Report a problem':async()=>{await click('help');button('Report a problem').click();await frames();return 'dialog';},
   'the text of a report':async()=>{await click('help');button('Report a problem').click();await frames();q('.problemWindow summary').click();await frames();return 'dialog';},
@@ -186,7 +192,7 @@ export async function themeChecks({test,assert,nap,until,log,loadDocument}){
      const calm=kept.filter(([c,data])=>!c.matches(moving)&&c.isConnected&&same(pixels(c),data));
      for(const theme of themeNames){
       pick[theme]();useTheme(theme);seen++;
-      for(const x of audit(root,{geometry:theme===first}))wrong.push(theme+' '+size.join(' × ')+' '+name+': '+x);
+      for(const x of audit(root,{geometry:theme===first||theme==='Studio'}))wrong.push(theme+' '+size.join(' × ')+' '+name+': '+x);
       if(name==='Timeline'||name===muted){
        await frames();const now=clipName(0);if(now.ratio<4.5)wrong.push(theme+' '+name+': the name of a clip has '+now.ratio.toFixed(1)+' on '+now.back);
        if(name==='Timeline')sounding[theme]=now.back;else if(!(contrast(now.back,sounding[theme])>=2))wrong.push(theme+': a muted clip looks like one that sounds, '+now.back+' and '+sounding[theme]);
@@ -213,8 +219,8 @@ export async function themeChecks({test,assert,nap,until,log,loadDocument}){
   const {wrong,seen}=await walk(size);log('Phase 27.9 places read in a theme',seen);
   assert(!errors.length,'errors: '+errors);assert(seen>=Object.keys(places).length*themeNames.length&&!wrong.length,seen+' looks, '+wrong.length+' findings: '+[...new Set(wrong)].slice(0,25).join(' | '));
  };
- await test('Phase 27.9 · every screen, dialog and plugin window can be read in all seven themes at 1366 × 768',()=>readable(sizes[0]));
- await test('Phase 27.9 · every screen, dialog and plugin window can be read in all seven themes at 1920 × 1080',()=>readable(sizes[1]));
+ await test('Phase 27.9 · every screen, dialog and plugin window can be read in all themes at 1366 × 768',()=>readable(sizes[0]));
+ await test('Phase 27.9 · every screen, dialog and plugin window can be read in all themes at 1920 × 1080',()=>readable(sizes[1]));
  for(const size of [[1366,640],[1093,614]])await test('Phase 28.3 · Q5 on a small screen of '+size.join(' × ')+' nothing is cut off or covered, and the keyboard gets everywhere',async()=>{
   const wrong=[];close();await open(size);
   try{
@@ -226,7 +232,7 @@ export async function themeChecks({test,assert,nap,until,log,loadDocument}){
   }finally{close();useTheme(first);}
   assert(!wrong.length,wrong.length+' · '+[...new Set(wrong.map(x=>x.replace(/^.*?: /,'')))].join(' | '));
  });
- await test('Phase 27.9 · after a switch from Rave Cherry to Black Cherry no colour of the theme before is left, on canvases either',async()=>{
+ await test('Phase 27.9 · after a switch from the last theme to Black Cherry no colour of the theme before is left, on canvases either',async()=>{
   const {left,drawn,equal}=await walk(sizes[0]);log('Phase 27.9 pictures looked at, pictures equal to the first one',drawn,equal);
   assert(drawn>60&&equal>40&&!left.length,drawn+' pictures, '+equal+' compared, '+left.length+' findings: '+[...new Set(left)].slice(0,25).join(' | '));
  });
@@ -278,6 +284,31 @@ export async function themeChecks({test,assert,nap,until,log,loadDocument}){
    localStorage.setItem(key,'Root Beer');view().location.reload();await nap(50);await ready();assert(back()===tone(first)&&q('meta[name=theme-color]').content===themes[first].night,'an unknown name gives '+back());
    assert(!errors.length,'errors '+errors);
   }finally{close();}
+ });
+ await test('Clankbox 1.1 · the ring of a Studio knob shows its value, from the middle for Pan, and the other themes keep the can',async()=>{
+  // The knobs themselves with the rules of this page, drawn into a picture.
+  const rules=[...document.styleSheets].flatMap(s=>[...s.cssRules]).filter(r=>r.selectorText&&/^\.knob(:+after)?$/.test(r.selectorText)).map(r=>r.cssText).join('\n'),scale=4,wrong=[];
+  assert((rules.match(/\{/g)??[]).length===2,'the rules of a knob: '+rules);
+  async function draw(theme,size,control){
+   const text='<svg xmlns="http://www.w3.org/2000/svg" data-theme="'+theme+'" width="'+size*scale+'" height="'+size*scale+'" viewBox="0 0 '+size+' '+size+'"><style><![CDATA['+themeCss()+rules+']]></style><foreignObject width="'+size+'" height="'+size+'"><div xmlns="http://www.w3.org/1999/xhtml" class="knob" style="display:block;'+control.getAttribute('style')+';--size:'+size+'px"></div></foreignObject></svg>';
+   const image=new Image();image.src='data:image/svg+xml,'+encodeURIComponent(text);await image.decode();const c=document.createElement('canvas');c.width=c.height=size*scale;const g=c.getContext('2d');g.drawImage(image,0,0);
+   // Degrees from the top, and how far out from the centre.
+   return (degrees,out)=>{const a=degrees*Math.PI/180,r=size*scale/2;return [...g.getImageData(Math.floor(r+Math.sin(a)*r*out),Math.floor(r-Math.cos(a)*r*out),1,1).data];};
+  }
+  const near=(got,color)=>got[3]>200&&rgb(color).every((v,i)=>Math.abs(v-got[i])<26);
+  const kinds={Pan:[-1,1,panText,[-1,-.5,0,.5,1]],Send:[0,1,pct,[0,.2,.5,1]],Threshold:[-60,0,v=>v+' dB',[-60,-30,0]]};
+  for(const size of [22,34,92])for(const [name,[min,max,format,values]] of Object.entries(kinds))for(const value of values){
+   const k=parameter({label:name,min,max,get:()=>value,set(){},format}),turn=(value-min)/(max-min)*270-135,from=name==='Pan'?0:-135,what=name+' '+value+' at '+size+' px';
+   const studio=await draw('Studio',size,k),can=await draw(first,size,k);
+   for(let a=-125;a<=125;a+=10){
+    if(Math.min(Math.abs(a-turn),Math.abs(a-from))<4)continue;
+    const full=a>Math.min(from,turn)&&a<Math.max(from,turn);if(near(studio(a,.86),themes.Studio.main)!==full)wrong.push(what+': the ring at '+a+'° is '+studio(a,.86));
+    if(!near(can(a,.93),themes[first].canEdge))wrong.push(what+': the can has '+can(a,.93)+' at '+a+'°');
+   }
+   if(studio(180,.86)[3]>60)wrong.push(what+': the ring is closed below');
+   if(!near(studio(turn,.42),themes.Studio.text)||near(studio(turn+180,.42),themes.Studio.text))wrong.push(what+': the line does not point there: '+studio(turn,.42));
+  }
+  assert(!wrong.length,wrong.length+' findings. '+wrong.slice(0,6).join(' | '));
  });
  await test('Phase 27.9 · a theme works when the browser keeps nothing, and is in no song and no Undo step',async()=>{
   const get=Storage.prototype.getItem,put=Storage.prototype.setItem,before=currentTheme(),song=JSON.stringify(projectDocument()),past=Project.history.past.length;

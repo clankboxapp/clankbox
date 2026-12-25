@@ -276,6 +276,80 @@ with the meaning they have in `samples`. `hash` is the SHA-256 of the file and `
 | A sound that does not decode | `Its sound “{name}” is not audio that this browser can play, so nothing was opened.` |
 | The song itself is refused | The message for that song, as below |
 
+## A song in a link
+
+Since 1.1 a song can travel in an address. The link holds a v9 document. What it has in common with a blank song is left out, and the rest is packed. The code is `src/core/song-link.js` and `src/core/link-parts.js`.
+`node test/link.mjs "My song.json"` prints the link of a song file, and with a link and the name of a new file it writes the song back.
+
+    https://clankbox.app/studio/#song=1.RyE-Tu1dW2…
+
+Browsers never send the part after the `#` to a server. The same part works after any address of Clankbox, also that of the downloaded file. Clankbox always writes the address above.
+
+| Part | What |
+|---|---|
+| `#song=` | Says that a song follows. `#song%3D` is read too, as some programs write it |
+| `1.` | The version of this packing |
+| the rest | Bytes in base64url: `A–Z a–z 0–9 - _`, without `=` at the end |
+
+| Bytes | What |
+|---|---|
+| 0–3 | CRC-32 of all bytes that follow, as in a zip file, unsigned, highest byte first |
+| from 4 | JSON in UTF-8, packed with raw deflate (RFC 1951, without a zlib or gzip header) |
+
+- From the version on, a link has at most 200,000 characters, and its JSON at most 32 MiB, before and after the parts below are put back. A reader stops there while it works, because a few bytes can unpack to a lot.
+- The checksum finds what was cut or changed on the way. It says nothing about who made the link, so the song is checked like any song file before a button offers to open it.
+- A link holds no audio. The entries of `samples` are there with their names, and a sound that is not built in opens as a missing sound.
+- Another packing gets another number. This one stays readable for good.
+
+### What is left out of a link
+`test/links/base.json` has the values that a link is put against. It is part of packing 1 and never changes, also not when a blank song in a later Clankbox does.
+
+| In base.json | What |
+|---|---|
+| `song` | A blank v9 document |
+| `channels` | A new channel for each `type`, without `id` |
+| `effects` | A new effect for each `type`, without `id` |
+| `clips` | What clips of a `type` have in common |
+| `pattern` | A new pattern, without `id` and `name` |
+| `step`, `note` | An empty step, and the `velocity` and `pan` of a note |
+
+To get the document, put the JSON of the link against `song` with these rules.
+
+1. **An object against an object.** Take all fields of the base. Remove the names listed in the field `-`, if there is one. Then put each other field of the link against the field of that name in the base.
+2. **A name that begins with `-`** and has more characters stands for the name without its first `-`.
+3. **A list** has all its items. Each one is put against the item at the same place in the list of the base, if there is one.
+4. **Anything else**, and an object where the base has none, is taken as it is. Rules 1 and 2 still hold inside, against an empty object.
+5. **Some items have another base**, whatever stands at their place in `song`. They are always written with their `type`.
+
+| Items of | Base |
+|---|---|
+| `project.channels` | `channels[type]` |
+| `slots` of `project.master` and of each strip in `project.mixer` | `effects[type]`. An empty slot is `null` |
+| `project.playlist.clips` | `clips[type]` |
+| `project.patterns` | `pattern` |
+
+A type that base.json does not have is put against an empty object.
+
+6. **`tracks` and `notes` of a pattern** have a field for the `id` of each channel of the song. One that is missing is a row of empty steps, as many as the `length` of the pattern, or an empty list of notes. Names in a field `-` get no row at all. A row that is a list is taken as it is. A row that is an object is short for this:
+ - **In `tracks`**, each name is the number of a step, from 0. Its value is put against `step` with `on` set to true. All other steps are empty ones.
+ - **In `notes`**, there is a field for each of `id`, `key`, `start`, `length`, `velocity` and `pan`. `id` is a list with one number for each note: the first `id`, then how much each one is higher than the one before. The other fields are a list in the same order, or one value for all notes. If `velocity` or `pan` is missing, all notes have the value of `note`.
+
+A pattern with a kick on the first step and two notes can look like this:
+
+    {"id":15,"name":"Pattern 1","tracks":{"1":{"0":{}}},
+     "notes":{"9":{"id":[40,1],"key":[60,67],"start":[0,4],"length":2}}}
+
+The result is checked like any song file. A field with a name such as `__proto__` is refused there, so a reader must keep it a field like any other until then. Fields have no order.
+
+| Condition | Message |
+|---|---|
+| Cut, changed, or not made in this way | `This link is cut or changed, so nothing was opened. Ask for it again, or for the song as a file.` |
+| A higher number before the point | `This link was made by a newer Clankbox. Get the newest one, then open the link again.` |
+| More than 200,000 characters | `This link is longer than any that Clankbox makes, so nothing was opened.` |
+| More than 32 MiB unpacked, or put together | `The song in this link is too large, so nothing was opened.` |
+| A browser without raw deflate | `This browser is too old for songs in a link. Update it, or ask for the song as a file.` |
+| The song itself is refused | The message for that song, as below |
+
 ## What a refused file says
 
 The loader checks the format, the version and the needs before anything else, and the whole file before it touches the open song. The JSON file picker adds `Could not open this project. ` before the detail. In the following messages, braces indicate values inserted at runtime.

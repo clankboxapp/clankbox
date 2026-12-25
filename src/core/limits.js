@@ -27,6 +27,9 @@ export const MiB=1024*1024, HISTORY_COUNT=128, HISTORY_BYTES=40*MiB, ENTRY_BYTES
 export const CACHE_BYTES=48*MiB, CACHE_ITEMS=8, MANIFEST_BYTES=64*MiB, MIME_LENGTH=256;
 // A song file with sounds: its size, the sounds in it, and what they may take in memory.
 export const SONG_FILE=512*MiB, SONG_SOUNDS=1024, SONG_DECODED=2048*MiB;
+// A song in a link: its characters, its bytes once unpacked, and the pieces it unpacks in.
+// Above LINK_NOTE characters some chats cut a message.
+export const LINK_LENGTH=200000, LINK_BYTES=32*MiB, LINK_PIECE=1024, LINK_NOTE=2000;
 export const THUMBNAIL=256, FFT_SIZE=2048, BINS=FFT_SIZE/2;
 export const EXPORT_WARNING_MIB=512, PCM_FRAMES=32768, RENDER_SECONDS=.25;
 // The end an export finds by itself: at most this long, silent below -80 dB, and a moment after the last sound.
@@ -45,4 +48,4 @@ export const STEP_HOLD=.48;
 export const FAULT_WAIT=50;
 // How often a second tab looks whether the first is gone.
 export const TAB_CHECK_MS=1000;
-export const AUTOSAVE_MS=30000, TICK_MS=25, LOOKAHEAD_MIN=.1, LOOKAHEAD_MAX=.25;
+export const AUTOSAVE_MS=30000, FIRST_COPY_MS=100, TICK_MS=25, LOOKAHEAD_MIN=.1, LOOKAHEAD_PHONE=.2, LOOKAHEAD_MAX=.25;

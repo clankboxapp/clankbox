@@ -152,7 +152,7 @@ Choose **FM Duo** in **Essentials** for bells, keys and bass.
 - **Layout** lets you stack two panels, place them side by side or use a single panel. Drag the divider, or focus it and press arrow keys. The browser remembers the layout when storage is available.
 - The panel marked **Shortcuts here** gets the keyboard. Click another one, or press Tab until you are in it, to move the mark.
 - With **Pattern** on, press **Loop this pattern** in the **Piano Roll**. The pattern repeats and you hear a change on the next round.
-- **Layout** also has seven themes under **Glow**. A theme changes the colours of Clankbox at once, also while a song plays. It never changes a song or its own colours, and this browser remembers it.
+- **Layout** also has eight themes under **Glow**. Studio is the calm one, with plain headings, small corners, hardly any glow, and knobs with a ring that shows the value. A theme changes the look of Clankbox at once, also while a song plays. It never changes a song or its own colours, and this browser remembers it.
 
 ## Mixer and effects
 
@@ -235,7 +235,7 @@ Right-click a channel level or pan, the filter of **Triple Osc**, **Advanced Syn
 
 ## Saving
 
-**Save in browser** (Ctrl+S) keeps the song in this browser on this computer, in a store called IndexedDB. The first time, a song called Untitled asks for a name. Enter or a second Ctrl+S saves it. Always open Clankbox the same way, at clankbox.app or from the same downloaded file, or your songs will not be there. Deleting the browser’s site data deletes your songs too.
+**Save in browser** (Ctrl+S) keeps the song in this browser on this computer, in a store called IndexedDB. The first time, a song called Untitled asks for a name. Enter or a second Ctrl+S saves it. Always open Clankbox the same way, at clankbox.app or from the same downloaded file, or your songs will not be there. Deleting the browser’s site data deletes your songs too. Safari can also delete songs you don’t open for a week. Keep a copy there: **Copy link** or **Save to file**.
 
 **Save to file** writes a file you can keep or send. It opens a window to choose the place where the browser has one. Otherwise the download setting of your browser decides where the file goes.
 
@@ -247,6 +247,30 @@ Right-click a channel level or pan, the filter of **Triple Osc**, **Advanced Syn
 A browser cannot confirm a download. **Save in browser** therefore gets a blue edge with a ring, and the song still counts as unsaved. Library backups work the same way.
 
 **Export library backup**, in the menu of the **Browser**, saves all your sounds at once. When the backup has reached your disk, press **The file arrived** in the notice to record it. Song files that leave the sounds out need this backup. You can close the notice. It returns when you add another sound, or after a week.
+
+### Share a song as a link
+
+Click the chain beside **Save to file**, then **Copy link**. The link holds the whole song: notes, settings and every name in it. Anyone who has the link can open the song, so do not share one you want to keep to yourself.
+
+- Whoever opens the link sees the name of the song first. Nothing opens or plays until they click **Open this song**. On a phone the button says Play and the name, and one tap opens the song and plays it. It opens as a new song and never replaces a saved one. Save it to keep it.
+- Sounds you recorded or imported are not in a link. The window says how many would be missing and offers **Song with sounds**, which makes a file instead.
+- A short beat makes a link of a few hundred characters, a whole song one of a few thousand. Some chats cut messages above 2,000 characters, and a cut link does not open. The window tells you. Send the link by mail then, or send the file.
+- The song is in the link itself and is not sent to any server. A link always shows the song as it was when you copied it.
+- With a downloaded Clankbox, add everything from `#song=` on to the address of your own file.
+
+## On a phone
+
+Hold the phone **upright** and Clankbox is a player: tap **Tap to play**, and the lights show what sounds. Turn it **sideways** and it is an instrument, while the song goes on. If your phone does not turn its picture, tap **Turn it for me**. The arrow that turns back is at the top. Where the phone allows it, the four corners at the top fill the whole screen, and more rows fit. A tablet and a computer show the full studio.
+
+- **Beat** has a row for each channel and shows one bar. Tap a step to set it, and tap again to clear it. Hold a finger on a step, then move up or down to set how hard it hits. Swipe sideways or tap a number for another bar.
+- Two fingers apart show 8 larger steps, two fingers together show the whole pattern, up to 64 steps. There a tap opens that bar. The magnifier does the same.
+- **Copy bar** copies all channels to the next bar. On a small phone it is only the arrow beside the magnifier. What was in the next bar is replaced, and a short pattern grows. Undo brings everything back.
+- **Notes** has keys in the scale of your song, so that they fit together. Clankbox guesses the scale, and you can choose another. Tap **Record** and play to write into the pattern. The keys do not draw or move single notes.
+- **Song** lists the parts in order. Tap one to play from there. Parts are arranged on a computer.
+- Tap the name of a channel to choose it. Its volume is at the bottom left, and the speaker mutes it.
+- The chain copies a link to the song, or sends it with another app. Songs you save on the phone stay in that browser. The browser inside another app may keep them apart from your usual one, so copy the link of a song you want to keep.
+
+The phone never changes what it does not show. If a call or another app takes the sound away, tap once to bring it back.
 
 ### Sounds that are missing
 

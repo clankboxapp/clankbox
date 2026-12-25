@@ -4,10 +4,11 @@ import {engine} from '../engine/audio-engine.js';
 import {$} from './dom.js';
 import {drawMixer,mixView} from './mixer.js';
 import {drawGraphColumn,drawWaiting,moveHeads,showPattern} from './rack.js';
-import {activeColumn,activePattern,displayed,dock,held,setActiveColumn,setActivePattern,views} from './dock.js';
+import {activeColumn,activePattern,displayed,dock,held,setActiveColumn,setActivePattern,setDisplayed,views} from './dock.js';
 import {drawRollCursor} from './piano-roll.js';
 import {drawSongHead} from './playlist.js';
 import {moveViews} from './note-box.js';
+import {drawPhone,onPhone} from './phone.js';
 import {drawMeters,drawScope,drawSpectrum,lastDraw,setLastDraw} from './master.js';
 
 function playhead(){
@@ -22,13 +23,14 @@ function playhead(){
   if(displayed!==id){
    // A song transition changes step data, not the channel controls.
    // Avoid rebuilding hundreds of controls during a scheduler tick.
-   showPattern(id);
+   if(onPhone())setDisplayed(id);else showPattern(id);
   }
  }
  const pos=(engine.frames.origin||0)+Math.floor(phase)%engine.frames.length;
  const time=pad(Math.floor(pos/barSize())+1,3)+':'+pad(Math.floor(pos%barSize()/beatSize())+1)+':'+pad(pos%beatSize()+1);
  if($('time').textContent!==time)$('time').textContent=time;
  const i=engine.state==='stopped'||frame.empty||frame.pattern.id!==displayed?-1:frame.i;
+ if(onPhone()){setActiveColumn(i);setActivePattern(displayed);return;}
  moveViews(i<0?null:i+phase%1);
  if(i===activeColumn&&activePattern===displayed)return;
  setActiveColumn(i);setActivePattern(displayed);
@@ -55,7 +57,9 @@ function animate(now){
    if(!voice.cancelled&&voice.chokedAt+.016<=engine.ctx.currentTime)voice.stop(engine.ctx.currentTime);
   }
  }
- drawWaiting();playhead();
+ playhead();
+ if(onPhone()){drawPhone();requestAnimationFrame(animate);return;}
+ drawWaiting();
  drawSongHead();drawRollCursor();
  drawMixer(now);
  if(views.Master&&(!mixView.visible||dock.mode!=='single')&&now-lastDraw>=30){

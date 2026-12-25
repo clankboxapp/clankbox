@@ -80,7 +80,7 @@ function hexaEditor(c,colorFocus=false){
  }
  function show(id){
   view.tab=id;refreshers.length=0;painters.length=0;page.replaceChildren();low.replaceChildren();panel.dataset.page=id.replace(/\d/,'');
-  tabColor(page,/^op/.test(id)?opColors[id[2]-1]:colors.text);tabColor(low,/^op/.test(id)?opColors[id[2]-1]:colors.text);
+  for(const part of [page,low])tabColor(part,/^op/.test(id)?opColors[id[2]-1]:()=>colors.text);
   for(const b of tabs.children)toggle(b,b.dataset.tab===id);
   pages[id]();matrix();refresh();
  }

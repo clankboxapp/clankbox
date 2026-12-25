@@ -34,7 +34,12 @@ export const themes={
  'Rave Cherry':{...common,
   panel:'#2B0F1A',night:'#0D0408',section:'#1D0A11',button:'#4A1D2E',hover:'#6B3047',stepOff:'#3B1825',chosen:'#43203A',
   line:'#96617A',soft:'#5A3041',quiet:'#D9BCC8',ink:'#190810',main:'#FF5C8A',keyWhite:'#F4E9EE',
-  shade:'#0D0408B8',scaleRow:'#26101A',otherRow:'#160A10',beatLine:'#A8788B',stepLine:'#4A2536'}
+  shade:'#0D0408B8',scaleRow:'#26101A',otherRow:'#160A10',beatLine:'#A8788B',stepLine:'#4A2536'},
+ // The calmer colours of the first builds. `line` is lighter than it was then, so that every control has an edge.
+ 'Studio':{...common,on:'#63E1B6',text:'#ECF0F6',can:'#A7B0BF',canEdge:'#7C8597',
+  panel:'#1B1F27',night:'#101217',section:'#161920',button:'#252A34',hover:'#363D4B',stepOff:'#262C37',chosen:'#2A313E',
+  line:'#6F7889',soft:'#323843',quiet:'#A9B4C5',ink:'#0C0E12',main:'#FF944E',keyWhite:'#E6EAF0',
+  shade:'#101217B8',scaleRow:'#1C2029',otherRow:'#13161C',beatLine:'#7C8597',stepLine:'#2C323D'}
 };
 export const themeNames=Object.keys(themes);
 // The colours of the theme in use. Read them when drawing: a copy made earlier
@@ -42,7 +47,7 @@ export const themeNames=Object.keys(themes);
 export const colors={...themes[themeNames[0]]};
 // Gives the name that is really in use. An unknown one gives the first theme.
 export function useTheme(name){
- const known=Object.hasOwn(themes,name)?name:themeNames[0];Object.assign(colors,themes[known]);return known;
+ const known=Object.hasOwn(themes,name)?name:themeNames[0];Object.assign(colors,themes[known]);Object.assign(corners,lookOf(known).corners);return known;
 }
 // The twelve colours of new channels, strips, tracks and patterns.
 export const channelColors={
@@ -58,6 +63,9 @@ export const sizes={
  rollKeys:54,rollKeysNamed:118,trackRow:50,trackRuler:32,loopBar:11,meterBar:11,stripMeter:7,meterBlock:14,
  titleSection:13,knobPlugin:34,knobBig:46,
  // Steps are evenly spaced in time. Inside a group of four they move together.
+ // What a thumb needs, and the row with Play on a phone.
+ // iPhones zoom in on a field with smaller text than phoneText.
+ phoneTouch:40,phoneText:16,phoneBar:36,phoneBarLow:30,phoneStep:28,phoneGap:3,phoneGapLow:2,phonePlay:64,
  stepGap:6,stepPull:2,stepGapLong:5,stepPullLong:1,stepLeast:22,stepFit:18,rackWithGraph:436,moreSteps:12
 };
 // Width and height of each plugin window. 0 is as tall as its contents.
@@ -66,10 +74,21 @@ export const windows={
  sampler:[860,576],samplerOpen:[1290,576],synth:[960,620],basic:[700,0]
 };
 export const corners={hair:2,small:3,step:5,strip:6,control:8,segment:9,menu:10,panel:12,dialog:14,window:16,card:18,round:999};
+const roomy={...corners};
 export const fonts={
  body:"Figtree,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif",
  title:"'Clankbox Letters','Bowlby One','Arial Black',sans-serif"
 };
+// What a theme may change beside its colours. Places and sizes stay the same in all of them.
+const plain=c=>({fontTitle:fonts.title,titleWeight:400,glowColor:fade(c.on,.5),stepFill:c.stepOff,stepFillOther:c.stepOff,stepOdd:c.hover,corners:roomy,
+ // The knob: a body, what is around it, and in Studio a ring that shows the value.
+ knobBody:c.can,knobBodyEnd:'82%',knobRim:c.canEdge,knobRimEnd:'100%',knobTrack:c.canEdge,knobRing:c.canEdge,knobGap:c.canEdge,knobTab:c.ink,knobLine:'transparent',capLine:'transparent'});
+const looks={
+ Studio:c=>({fontTitle:fonts.body,titleWeight:700,glowColor:fade(c.on,.16),stepFill:'#333C49',stepFillOther:'#434250',stepOdd:'#484757',
+  knobBody:'#343C4B',knobBodyEnd:'64%',knobRim:c.night,knobRimEnd:'72%',knobTrack:'#4C5566',knobRing:c.main,knobGap:'transparent',knobTab:'transparent',knobHole:'transparent',knobLine:c.text,capLine:c.ink,
+  corners:{hair:1,small:2,step:4,strip:4,control:5,segment:6,menu:6,panel:7,dialog:8,window:9,card:10,round:999}})
+};
+const lookOf=name=>({...plain(themes[name]),...(Object.hasOwn(looks,name)?looks[name](themes[name]):{})});
 export const canvasFont=(size=sizes.textSmall,weight=500)=>weight+' '+size+'px '+fonts.body;
 // A colour with an opacity from 0 to 1.
 export const fade=(color,part)=>color+Math.round(part*255).toString(16).padStart(2,'0');
@@ -85,13 +104,13 @@ export function contrast(a,b){
  return (high+.05)/(low+.05);
 }
 // Text on a colour that anyone may have picked. On a few middle tones neither the
-// dark nor the light text reaches 4.5 to 1. Black does there.
-export const textOn=color=>[colors.ink,colors.text].find(c=>contrast(color,c)>=4.5)??colors.black;
+// dark nor the light text reaches 4.5 to 1. Black or white does there.
+export const textOn=color=>[colors.ink,colors.text,colors.black,common.text].find(c=>contrast(color,c)>=4.5)??colors.black;
 const kebab=name=>name.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
 const drawing=(body,color,box='0 0 24 24')=>'url("data:image/svg+xml,'+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='"+box+"' fill='none' stroke='"+color+"' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'>"+body+'</svg>')+'")';
 // The variables that a theme decides.
-const themeVars=c=>({
- ...c,glowColor:fade(c.on,.5),
+const themeVars=(name,c=themes[name],{corners:round,...look}=lookOf(name))=>({
+ ...c,...look,...Object.fromEntries(Object.entries(round).map(([k,v])=>['corner-'+k,v+'px'])),
  chevron:drawing("<path d='M5 9l7 7 7-7'/>",c.quiet),chevronOff:drawing("<path d='M5 9l7 7 7-7'/>",c.line),
  tick:drawing("<path d='M5 13l5 5 9-12'/>",c.ink),
  // Shapes only. They take the colour of the text next to them.
@@ -100,12 +119,11 @@ const themeVars=c=>({
 const block=(selector,vars)=>selector+'{\n'+Object.entries(vars).map(([k,v])=>' --'+kebab(k)+':'+v+';\n').join('')+'}\n';
 // All themes stand in the page, so the attribute on <html> is enough to switch.
 export function themeCss(){
- const first=themeVars(themes[themeNames[0]]),vars={
+ const first=themeVars(themeNames[0]),vars={
   ...first,
   ...Object.fromEntries(Object.entries(sizes).map(([k,v])=>[k,v+'px'])),
-  ...Object.fromEntries(Object.entries(corners).map(([k,v])=>['corner-'+k,v+'px'])),
-  font:fonts.body,fontTitle:fonts.title
+  font:fonts.body
  };
  return block(':root',vars)+themeNames.slice(1).map(name=>block(':root[data-theme="'+name+'"]',
-  Object.fromEntries(Object.entries(themeVars(themes[name])).filter(([k,v])=>v!==first[k])))).join('');
+  Object.fromEntries(Object.entries(themeVars(name)).filter(([k,v])=>v!==first[k])))).join('');
 }

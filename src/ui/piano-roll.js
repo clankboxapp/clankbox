@@ -18,15 +18,11 @@ import {padNames} from '../core/pads.js';
 import {instrumentFor} from '../core/registry.js';
 import {pitchRoom,placeSteps,shiftStep,readSteps,stepsFit} from '../core/step-notes.js';
 import {songDraft} from './typing.js';
+import {scales} from '../core/scale.js';
 import {channelState} from '../core/steps-or-notes.js';
 import {boxesBack,convertNotes,convertSteps,gateNotes,timingOf} from './steps-or-notes.js';
 
 // Piano roll coordinates are in sixteenths and MIDI pitches, independent of zoom.
-const scales={
- Major:[0,2,4,5,7,9,11],Minor:[0,2,3,5,7,8,10],'Major pentatonic':[0,2,4,7,9],
- 'Minor pentatonic':[0,3,5,7,10],Dorian:[0,2,3,5,7,9,10],Phrygian:[0,1,3,5,7,8,10],
- 'Harmonic minor':[0,2,3,5,7,8,11],Mixolydian:[0,2,4,5,7,9,10],Chromatic:range(12)
-};
 const intervals={Single:[0],Maj:[0,4,7],Min:[0,3,7],'7th':[0,4,7,10],Maj7:[0,4,7,11],Min7:[0,3,7,10],Sus2:[0,2,7],Sus4:[0,5,7],Dim:[0,3,6],Aug:[0,4,8]};
 const roll={visible:false,tool:'draw',before:'draw',h:19,zoom:1,step:50,gutter:sizes.rollKeys,ruler:sizes.ruler,selection:new Set(),
  lastLength:null,clipboard:[],caret:0,focus:null,center:60,open:true,top:0,box:null,lastCursor:null,manualHeight:false,viewportHeight:0};

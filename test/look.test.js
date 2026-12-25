@@ -19,7 +19,8 @@ test('Phase 27 · no colour, corner or font stands outside the theme',()=>{
  for(const bad of ["g.fillStyle='#fff'",'a{color:rgb(1,2,3)}','a{font-size:12px}','a{font:600 11px x}','a{border-radius:4px}',"g.font='10px Consolas'",'a{color:white}'])assert.ok(looseIn(bad).length,'not found: '+bad);
  const found=files.flatMap(f=>readFileSync(join('src',f),'utf8').split('\n').flatMap((line,i)=>looseIn(line,!f.endsWith('.js')).map(x=>f+':'+(i+1)+' '+x)))
   // The pattern that recognises a colour in a song, and the entity in a page.
-  .filter(x=>!x.startsWith('core/validation.js'));
+  // And the frozen song that links are put against, with the colours of its channels as data.
+  .filter(x=>!x.startsWith('core/validation.js')&&!x.startsWith('core/link-base.js'));
  assert.deepEqual(found,[]);
 });
 test('Phase 27 · every variable of the stylesheet exists',()=>{
@@ -78,16 +79,27 @@ test('Phase 27 · new channels take the twelve new colours',()=>{
  assert.equal(own.size,12);
  for(const [type,d] of Object.entries(instrumentRegistry))if(d.defaults?.color)assert.ok(own.has(d.defaults.color),type+' '+d.defaults.color);
 });
-test('Phase 27.9 · seven themes in the order of the list, all with the same colours to fill in',()=>{
- assert.deepEqual(themeNames,['Black Cherry','Tonic','Lime Soda','Blue Raspberry','Grape Soda','Cola','Rave Cherry']);
+test('Phase 27.9 · eight themes in the order of the list, all with the same colours to fill in',()=>{
+ assert.deepEqual(themeNames,['Black Cherry','Tonic','Lime Soda','Blue Raspberry','Grape Soda','Cola','Rave Cherry','Studio']);
  const keys=Object.keys(themes['Rave Cherry']);
  for(const name of themeNames){
   assert.deepEqual(Object.keys(themes[name]),keys,name);for(const c of Object.values(themes[name]))assert.match(c,/^#[0-9A-F]{6}([0-9A-F]{2})?$/,name);
-  // Glow, meters and status keep their colours.
-  for(const key of ['on','wave','warn','error','text'])assert.equal(themes[name][key],themes['Black Cherry'][key],name+' '+key);
+  // Glow, meters and status keep their colours. Studio has a glow and a text colour of its own.
+  for(const key of ['wave','warn','error',...(name==='Studio'?[]:['on','text'])])assert.equal(themes[name][key],themes['Black Cherry'][key],name+' '+key);
  }
  assert.equal(useTheme('Root Beer'),'Black Cherry');assert.equal(useTheme('toString'),'Black Cherry');assert.equal(useTheme(null),'Black Cherry');
- assert.equal(new Set(themeNames.map(n=>themes[n].night+themes[n].panel)).size,7);
+ assert.equal(new Set(themeNames.map(n=>themes[n].night+themes[n].panel)).size,8);
+});
+test('Clankbox 1.1 · Studio changes colours, headings, corners and glow, and no size or place',()=>{
+ const css=themeCss(),at=css.indexOf('[data-theme="Studio"]'),own=css.slice(at,css.indexOf('}',at));
+ assert.match(own,/--font-title:Figtree/);assert.match(own,/--title-weight:700/);assert.match(own,/--corner-panel:7px/);
+ for(const size in sizes)assert.ok(!own.includes('--'+size.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())+':'),size);
+ // Its knob has a ring. The value on it and the line are easy to see.
+ const has=name=>own.match(new RegExp('--'+name+':(#\\w+)'))?.[1];
+ assert.equal(has('knob-ring'),themes.Studio.main);assert.ok(contrast(has('knob-ring'),has('knob-track'))>=3&&contrast(has('knob-line'),has('knob-body'))>=4.5);
+ // The other themes keep the look they had.
+ for(const name of themeNames.slice(1,-1))assert.ok(!new RegExp('data-theme="'+name+'"\\][^}]*--(corner|font|title|knob-body-end|knob-line|cap-line)').test(css),name);
+ const round={...corners};useTheme('Studio');assert.ok(corners.panel<round.panel);useTheme(null);assert.deepEqual(corners,round);
 });
 test('Phase 27.9 · the page knows its theme before anything is drawn',async()=>{
  const page=(await buildPages())['index.html'],at=page.indexOf('<script>'),script=page.slice(at+8,page.indexOf('</script>',at));

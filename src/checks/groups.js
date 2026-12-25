@@ -33,7 +33,7 @@ const quiet=[
   /^Phase 13[AB] · (dock pairs|FX jump|v6 migration)/,/^Phase 15 · (sixteen|browser save)/,/^Phase 16 · Essentials/,/^Phase 19 · (Custom shape in|Pitch, Volume|velocity layers)/,/^Phase 19\.1 · click a/,/^Phase 19\.2 · (Channel settings|the Triple Osc)/,
   /^Phase 20 · three/,/^Phase 21 · (R1 (?!.*from the)|R2 (only|older|a recovery record)|R3|R9)/,/^Phase 22 · (shape buttons|W1|W3|picker)/,/^Phase 23 · (R5|Repeat|W5|R6 (clipboard|steps are|Convert names))/,/^Phase 23\.1 · /,/^Phase 23\.2 · /,
   /^Phase 23\.3 · (N1|N3|N4 0)/,/^Phase 23\.4 · (S1 (every|an un|autosave)|S6|the first note|Timeline Snap)/,/^Phase 25 · (each reason|a note added|Convert notes|Drum pads show|a long pattern|an old song|W1[456]|the note box|hidden notes)/,/^Phase 25\.5 · (Q3|Q8|Q9|Q10)/,
-  /^Phase 26 · (songs|the panels)/,/^Phase 26\.1 · T5 opening/,/^Phase 27\.9 · U16/,/^Phase 28\.1 · (?!W25 (a change|drawing))/,/^Phase 28\.2 · (?!W35)/,/^Phase 28\.3 · (?!Q5)/,/^Clankbox 1\.0 · /,/^Clankbox 1\.0\.\d · (?!live)/],
+  /^Phase 26 · (songs|the panels)/,/^Phase 26\.1 · T5 opening/,/^Phase 27\.9 · U16/,/^Phase 28\.1 · (?!W25 (a change|drawing))/,/^Phase 28\.2 · (?!W35)/,/^Phase 28\.3 · (?!Q5)/,/^Clankbox 1\.0 · /,/^Clankbox 1\.0\.\d · (?!live)/,/^Clankbox 1\.1 · (?!live)/],
  [/^Phase 27\.5 · /,/^Phase 28\.3 · Q5/,/^Phase 27\.9 · (every screen|after a switch|the|a (theme|page)|U11|Export|a split)/]
 ];
 export const parts=['live',...quiet.map((_,i)=>String(i+1))];

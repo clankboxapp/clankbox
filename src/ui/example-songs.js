@@ -33,7 +33,7 @@ export async function firstVisit(){
 // picture on. Which one that is takes a look into the browser's storage, so the
 // studio stays empty until then, but never longer than a slow disk deserves.
 export async function showFirstSong(){
- const {style}=$('studio'),show=()=>{style.visibility='';},limit=setTimeout(show,1500);style.visibility='hidden';
+ const see=how=>{for(const id of ['studio','phone'])$(id).style.visibility=how;},show=()=>see(''),limit=setTimeout(show,1500);see('hidden');
  try{if(await firstVisit()&&!$('overlay').hidden)showSong(examples[0].song());}
  catch(error){console.warn('The first song could not be shown',error);}
  finally{clearTimeout(limit);show();}

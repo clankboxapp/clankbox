@@ -3,6 +3,8 @@ import {Project} from '../core/project.js';
 import {engine} from '../engine/audio-engine.js';
 import {$,toast} from './dom.js';
 import {startAudio,tellPatternOnly} from './transport.js';
+import {linkWaiting} from './song-link.js';
+import {onPhone} from './phone.js';
 import {mixView,removeEffect} from './mixer.js';
 import {current,paneActive,setZoom,zoom} from './dock.js';
 import {audition,drawGraph,gridSize,removeChannel} from './rack.js';
@@ -38,8 +40,8 @@ function installShortcuts(){
   }
   if(e.altKey)return;
   if(!$('overlay').hidden){
-   if((e.target===$('recover')||e.target===$('startReport'))&&(e.key==='Enter'||e.code==='Space'))return;
-   if(e.code==='Space'||e.key==='Enter'){e.preventDefault();if(!e.repeat)startAudio(e.code==='Space');}
+   if([$('recover'),$('startReport'),$('openLink'),...(onPhone()?[$('start')]:[])].includes(e.target)&&(e.key==='Enter'||e.code==='Space'))return;
+   if(e.code==='Space'||e.key==='Enter'){e.preventDefault();if(!e.repeat)startAudio(e.code==='Space'&&!linkWaiting());}
    return;
   }
   if(e.key==='Escape'&&$('menu').hidden&&closePads())return;

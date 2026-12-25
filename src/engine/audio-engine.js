@@ -31,11 +31,11 @@ class AudioEngine{
   this.voices=new Set();this.buses=new Map();this.instruments=new Map();this.retiring=new Map();
   this.automation=new AutomationPlayback(this,transitions);
   this.monitored=new WeakMap();
-  this.scheduling=false;this.eventPlace=[];this.state='stopped';this.position=0;this.frames=timeline();this.lookahead=limits.LOOKAHEAD_MIN;this.lead=0;this.scoreBuilds=0;
+  this.scheduling=false;this.eventPlace=[];this.state='stopped';this.position=0;this.frames=timeline();this.lookahead=this.leastAhead=limits.LOOKAHEAD_MIN;this.latencyHint='interactive';this.lead=0;this.scoreBuilds=0;
  }
  async unlock(){
   if(!this.ctx){
-   const ctx=this.ctx=new AudioContext({latencyHint:'interactive'});
+   const ctx=this.ctx=new AudioContext({latencyHint:this.latencyHint});
    this.noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
    // Keep the same noise table after reopening a project or rendering offline.
    const data=this.noise.getChannelData(0);
@@ -44,12 +44,12 @@ class AudioEngine{
     seed=(Math.imul(seed,1664525)+1013904223)>>>0;
     data[i]=seed/2147483648-1;
    }
-   if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+   if(ctx.state!=='running')ctx.resume().catch(()=>{});
    const started=performance.now();
    await loadCrusher(this);
    count('Worklets loading',performance.now()-started);
    this.connectGraph();
-   ctx.onstatechange=()=>{audioStatus();if(ctx.state==='suspended')showWake('Audio paused by the browser. Click to resume.');};
+   ctx.onstatechange=()=>{audioStatus();if(!['running','closed'].includes(ctx.state))showWake('Audio paused by the browser. Click to resume.');};
   }
   if(this.ctx.state!=='running'){
    let timeout;
@@ -197,12 +197,12 @@ class AudioEngine{
  }
  startTicker(){
   this.stopTicker();
-  this.lookahead=limits.LOOKAHEAD_MIN;this.lastTick=performance.now();
+  this.lookahead=this.leastAhead;this.lastTick=performance.now();
   const tick=sent=>{
    if(!this.playing)return;
    const now=performance.now(),late=Math.max(0,now-this.lastTick-limits.TICK_MS,sent?performance.timeOrigin+now-sent:0);
    this.lastTick=now;maxSchedulerLate=Math.max(maxSchedulerLate,late);if(late>limits.LOOKAHEAD_MIN*1000)lateMoments++;
-   this.lookahead=clamp(Math.max(this.lookahead*.97,limits.LOOKAHEAD_MIN+late*.0015),limits.LOOKAHEAD_MIN,limits.LOOKAHEAD_MAX);
+   this.lookahead=clamp(Math.max(this.lookahead*.97,limits.LOOKAHEAD_MIN+late*.0015),this.leastAhead,limits.LOOKAHEAD_MAX);
    if(this.pendingFrame){
     if(now-this.pendingAt>30)this.flushChanges();
     return;

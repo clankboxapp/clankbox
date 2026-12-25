@@ -33,7 +33,18 @@ import {exampleRows} from './example-songs.js';
 import {addSounds,buildSong,isSongFile,readSong,songSounds} from '../storage/song-file.js';
 import {starter} from '../core/starter.js';
 import {act,journal,saveFailed,saved} from '../core/journal.js';
+import {linksWork} from '../core/song-link.js';
+import {NO_LINKS,offerLink} from './song-link.js';
+import {keepNote,savingRisk} from '../core/keep-note.js';
 
+// Said once in a browser that may lose the song, after the first save there.
+const noteKey='clankbox.keepNote'+(testMode?'.test':'');
+function savedHere(name){
+ const risk=savingRisk(navigator.userAgent),link=linksWork()&&projectDocument().samples.every(s=>starter.has(s.id)),said='Saved '+name+' in this browser';let told=!risk;
+ if(risk)try{told=localStorage.getItem(noteKey)==='yes';localStorage.setItem(noteKey,'yes');}catch{}
+ if(told){toast(said);return;}
+ toast(said+'. '+keepNote(risk,link),[...(link?[['Copy link',()=>$('copyLink').click()]]:[]),['Save to file',()=>$('saveFile').click()]],20000);
+}
 let sessionName='Night Shift',projectKey=null,sessionMark='',projectBusy=false,rendering=false;
 // When the stored copy of this song was last the one open here.
 let matchedAt=0;
@@ -89,13 +100,14 @@ async function writeProjectFile(name,picker=window.showSaveFilePicker?.bind(wind
  }finally{savingProject=false;}
 }
 // A song with own sounds goes with them into one file, or without them.
+const writeSong=(name,sounds)=>reviewBefore(projectSamples(Project),safe(()=>writeProjectFile(name,undefined,undefined,sounds).catch(error=>{
+ if(!error.unopenable)throw error;
+ modal('Nothing was saved').append(el('p','',error.message),el('p','infoLine','You can save the song without your own sounds. Export library backup, in the menu of the Browser, saves the sounds.'));
+ $('dialogFoot').append(btn('Song only','Save the song without your own sounds',()=>{$('dialog').close();writeSong(name,false);},'primary'));
+})));
 const saveToFile=safe(async name=>{
  applyTyping();
- const write=sounds=>reviewBefore(projectSamples(Project),safe(()=>writeProjectFile(name,undefined,undefined,sounds).catch(error=>{
-  if(!error.unopenable)throw error;
-  modal('Nothing was saved').append(el('p','',error.message),el('p','infoLine','You can save the song without your own sounds. Export library backup, in the menu of the Browser, saves the sounds.'));
-  $('dialogFoot').append(btn('Song only','Save the song without your own sounds',()=>{$('dialog').close();write(false);},'primary'));
- })));
+ const write=sounds=>writeSong(name,sounds);
  if(!ownSounds(Project))return write(false);
  const {here,missing,size}=await songSounds(projectDocument(name));
  if(!here.length)return write(false);
@@ -129,7 +141,7 @@ async function saveProject(name=sessionName,asCopy=false){
   validateDocument(doc);
   const size=new Blob([JSON.stringify(doc)]).size;
   await library.write(['projects','sessions'],s=>{s('projects').put({key,updated:Date.now(),size,doc},key);settleRecovery(s,doc,key);});
-  work.from=[];matchedAt=Date.now();projectKey=key;sessionName=name;showProjectName();markClean(mark);syncDirty();toast('Saved '+name+' in this browser');saved('browser');
+  work.from=[];matchedAt=Date.now();projectKey=key;sessionName=name;showProjectName();markClean(mark);syncDirty();savedHere(name);saved('browser');
   return key;
  }catch(error){saveFailed('browser',error);throw error;}finally{savingProject=false;}
 }
@@ -173,6 +185,8 @@ function checkDirty(){
 // only a recovery copy of this very state makes it safe not to.
 const needsPrompt=()=>checkDirty()&&!(requested&&stored);
 function markClean(mark=stateMark()){savedState=mark;requestedState=null;checkDirty();}
+// For a song that came from nowhere it could be opened from again.
+function markUnsaved(){savedState='';requestedState=null;syncDirty();}
 function unloadGuard(e){
  if(!testMode&&needsPrompt()){e.preventDefault();e.returnValue=true;}
 }
@@ -183,7 +197,12 @@ function syncDirty(){
   else engine.verifyScore();
  });
  if(!testMode){
-  if(needsPrompt())window.addEventListener('beforeunload',unloadGuard);
+  if(needsPrompt()){
+   window.addEventListener('beforeunload',unloadGuard);
+   // The first copy of a piece of work takes longer than a browser waits when the page is left. So it is written right after
+   // the first edit. From then on leaving only has to write one record, and that is quick enough.
+   if(ownsLast!==work.id)firstCopy||=setTimeout(()=>{firstCopy=0;if(ownsLast!==work.id&&dirty)autosave();},limits.FIRST_COPY_MS);
+  }
   else window.removeEventListener('beforeunload',unloadGuard);
  }else checkDirty();
 }
@@ -191,7 +210,7 @@ function syncDirty(){
 // moves to a key of its own first, and stays until a confirmed save of that work
 // or an explicit discard. `work` names the session being edited and the recovery
 // records it was opened from. A record's state is unsaved, saved or discarded.
-let work={id:itemId(),from:[]},ownsLast=null;
+let work={id:itemId(),from:[]},ownsLast=null,firstCopy=0;
 const recoveryId=record=>record.id??'earlier-'+record.updated;
 const sorted=v=>Array.isArray(v)?v.map(sorted):v&&typeof v==='object'?
  Object.fromEntries(Object.keys(v).sort().map(key=>[key,sorted(v[key])])):v;
@@ -211,7 +230,8 @@ async function writeCheckpoint(record){
  await library.write(['sessions','projects'],s=>{
   const sessions=s('sessions');
   // Leaving the page may cut a read short. Skip it once `last` is known to be ours.
-  if(ownsLast===record.id){sessions.put(record,'last');return;}
+  // It is ended here as well. Otherwise the browser ends it later, and drops it when the page is gone by then.
+  if(ownsLast===record.id){sessions.put(record,'last');sessions.transaction.commit?.();return;}
   const read=sessions.get('last');
   read.onsuccess=()=>{
    const old=read.result;
@@ -440,7 +460,8 @@ async function openFile(file){
 }
 // Resolve the destination first. No transport, IDs, history or recovery state
 // change while the chooser is open. A failed save must never run the switch.
-function openRequested(target,key=null,recovery=null,sounds=[]){
+// `opened` runs once the song is there.
+function openRequested(target,key=null,recovery=null,sounds=[],opened=()=>{}){
  requireProjectIdle();applyTyping();
  const fresh=typeof target==='function';
  if(!fresh)validateDocument(structuredClone(target),[],[]);
@@ -461,6 +482,7 @@ function openRequested(target,key=null,recovery=null,sounds=[]){
    const undo=await addSounds(sounds);
    try{await loadDocument(doc,key,recovery,true);}catch(error){await undo();throw error;}
    if(undo.count){renderLibrary();await noteLibraryChange();}
+   opened();
    if(discard)await discardWork(leaving);
    if(fresh){
     if(dock.mode==='single')showPane('rack');
@@ -524,7 +546,7 @@ async function showProjects(openOnly=false){
  }
  actions.append(btn('Open file','Open a song file · .clankbox or .json',safe(()=>{requireProjectIdle();$('loadProjectFile').value='';$('loadProjectFile').click();}),openOnly?'primary':'','folder'));
  if(!openOnly&&soundsNeedCheck())actions.append(btn('Check sounds','Review missing sounds and sounds linked by name',checkSounds));
- box.append(actions,el('p','infoLine','You can also drop a song file on this window. Save to file can put your own sounds into the file.'),
+ box.append(actions,...(linksWork()?[]:[el('p','infoLine',NO_LINKS)]),el('p','infoLine','You can also drop a song file on this window. Save to file can put your own sounds into the file.'),
   el('div','caps sheetLabel','Saved in this browser'));
  const list=el('div');box.append(list);
  // Last, so that no row moves under the pointer when the saved songs have been read.
@@ -536,6 +558,7 @@ async function listProjects(box,list,openOnly){
  if(!openOnly)storagePanel(box);
  if(!library.db){list.append(el('p','warning','Local storage unavailable. Use song files instead.'));return;}
  const [songs,sessions]=await Promise.all(['projects','sessions'].map(store=>library.entries(store)));
+ const note=keepNote(savingRisk(navigator.userAgent),linksWork());if(note)list.append(el('p','infoLine',note));
  const newest=(a,b)=>(b[1]?.updated||0)-(a[1]?.updated||0),recent=sessions.find(([key])=>key==='last')?.[1];
  if(!list.isConnected)return;
  if(!songs.length)list.append(el('p','infoLine','No saved projects yet. Press Ctrl+S to save this session.'));
@@ -617,12 +640,13 @@ function installProjects(){
    e.stopPropagation();await startAudio(false,true);
    const record=await library.read('sessions','last');
    if($('overlay').hidden&&record)await openRecovery(record);
+   offerLink();
   });
  }));
  if(!testMode)setInterval(()=>{autosave();updateStorageNotice();},limits.AUTOSAVE_MS);
 }
 function setRendering(value){rendering=value;}
 function setSessionName(value){sessionName=value;}
-export {savingProject,openFile,newerPlugin,autosave,catchUp,saveToFile,checkDirty,needsPrompt,showNewProject,fileName,installProjects,loadDocument,markClean,openRequested,projectBusy,
- writeProjectFile,projectDocument,projectKey,rendering,requireDB,saveProject,savedState,sessionMark,sessionName,
+export {markUnsaved,savingProject,openFile,newerPlugin,autosave,catchUp,saveToFile,checkDirty,needsPrompt,showNewProject,fileName,installProjects,loadDocument,markClean,openRequested,projectBusy,
+ writeProjectFile,writeSong,projectDocument,projectKey,rendering,requireDB,saveProject,savedState,sessionMark,sessionName,
  setRendering,setSessionName,showProjectName,showProjects,switchingProject,syncDirty};

@@ -75,13 +75,13 @@ const screens=[
  '{Mixer} sets how loud each sound is and adds effects.'
 ];
 const saving=[
- 'Clankbox keeps a copy of unsaved work in this browser every half minute, to bring it back after a crash. Your song is saved only when you click {Save in browser}.',
- 'Saved songs stay in this browser on this computer. Deleting the browser’s site data deletes them too. For the songs you care about, click the name of your song, then {Save to file}.',
- 'If a song uses sounds you recorded or imported, choose {Song with sounds}. Then it plays on another computer too.'
+ 'Clankbox keeps a copy of unsaved work in this browser every half minute, in case of a crash. Your song is saved only when you click {Save in browser}.',
+ 'Saved songs stay in this browser on this computer. Deleting the browser’s site data deletes them too. For songs you care about, click {Save to file}. The chain beside it copies the whole song as a link, which phones open too.',
+ 'With sounds you recorded or imported, choose {Song with sounds}. Then it plays on another computer too.'
 ];
 const silent=[
  'Is something playing? Press Space. {Pattern} plays only the pattern you see, {Song} plays the {Timeline}.',
- 'Is it turned down? Look at {Master} at the top, at the volume of your computer and at the browser tab, which can be muted.',
+ 'Is it turned down? Check {Master} at the top, the volume of your computer and whether the browser tab is muted.',
  'Is a channel muted? A lit {M} silences a row. A lit {S} silences all the others.',
  'Do the bars in the {Master} panel move, but you hear nothing? Then the sound goes to other speakers. Check the sound output of your computer.'
 ];

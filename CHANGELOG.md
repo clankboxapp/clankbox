@@ -3,6 +3,14 @@
 What changed in each build, newest first. [docs/MANUAL.md](docs/MANUAL.md) says how to use and build Clankbox.
 The app was called Pulse Studio until Phase 6 and ClankerStudio until Phase 25.6.
 
+## Not released yet
+
+- **A song in a link.** The chain beside **Save to file** copies a link that holds the whole song. Whoever opens it sees the name of the song and clicks **Open this song**. On a phone, one tap on Play opens and plays it. Nothing is sent to a server.
+- **Clankbox on a phone.** Upright it is a player with one large button. Sideways it is an instrument: **Beat** with all rows of a bar, **Notes** with keys in the scale of the song, and **Song** with the parts in order. Two fingers show less or more of a pattern, a swipe turns to the next bar, and one tap copies a bar to the next. **Full screen** gives it more room, where the browser can do that. **Turn it for me** is for phones that do not turn their picture. Everything the phone does not show stays in the song and opens on a computer as before.
+- **Safari can delete songs you don’t open for a week.** Clankbox says so there after the first save and in the list of saved songs, and offers **Copy link** and **Save to file**. The browsers inside TikTok and Instagram get a note of their own.
+- **Studio, a calmer theme.** The colours of the first builds, with plain headings, small corners, hardly any glow, and classic knobs: a dark body, a thin line, and a ring that shows the value. It is in **Layout** beside the other seven. Everything stays in its place, and Black Cherry is still what a new user sees.
+- **The last edit is there after you leave.** Going back to the page before, within half a minute after starting, could lose what you had just made. **Recover last session** has it now.
+
 ## 1.0.2
 
 - **The Timeline holds still while you work.** It fits the song when you open it and when you press Fit. Placing, moving, deleting, undoing or recording never zooms or scrolls it again.

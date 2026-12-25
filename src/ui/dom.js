@@ -12,7 +12,11 @@ const paths={
  playlist:'M3 4v16M7 5h9v3H7zM12 11h9v3h-9zM7 17h6v3H7z',
  save:'M4 3h13l4 4v14H4ZM8 3v6h8V3M8 20v-7h9v7',
  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+ link:'M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-6-6l-1.5 1.5M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 6 6l1.5-1.5',
  power:'M12 3v9M7 6a8 8 0 1 0 10 0',
+ whole:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+ copyBar:'M3 5h8v14H3zM15 8l4 4-4 4M12 12h9',
+ turn:'M8 3h6a1 1 0 0 1 1 1v9M8 3a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h2M12 14h8a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1M18 5a5 5 0 0 1 3 5M21 10l1.5-2M21 10l-2-1.5',
  undo:'M9 5 3 11l6 6M4 11h10a7 7 0 0 1 7 7v1',redo:'M15 5l6 6-6 6m5-6H10a7 7 0 0 0-7 7v1',
  hand:'M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v6m0-3a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-1.5a6 6 0 0 1-5-2.6L4.3 14a1.6 1.6 0 0 1 2.6-1.9L8 13.5',
  piano:'M2 5h20v14H2ZM7 5v14m5-14v14m5-14v14M6 5h2v8H6zM16 5h2v8h-2z',
@@ -75,13 +79,13 @@ function options(select,items,value){
  select.value=String(value);
 }
 let toastTimeout;
-// `action` is [label, function], offered as a button for a little longer.
-function toast(msg,action=null){
+// `action` is [label, function] or a list of them, offered as buttons for a little longer.
+function toast(msg,action=null,time=action?9000:3100){
  const host=$('dialog').open?$('dialog'):document.body;
  if($('toast').parentNode!==host)host.append($('toast'));
  $('toast').textContent=msg;$('toast').hidden=false;
- if(action)$('toast').append(' ',btn(action[0],action[0],()=>{$('toast').hidden=true;action[1]();}));
- clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>$('toast').hidden=true,action?9000:3100);
+ for(const [label,run] of action?Array.isArray(action[0])?action:[action]:[])$('toast').append(' ',btn(label,label,()=>{$('toast').hidden=true;run();}));
+ clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>$('toast').hidden=true,time);
 }
 // A colour that anyone may have picked, and the text colour that reads on it.
 // A colour of the theme comes as a function, so that it follows a switch.

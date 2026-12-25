@@ -1,3 +1,4 @@
+import {savingRisk} from '../core/keep-note.js';
 import * as limits from '../core/limits.js';
 import {databaseName,testHost,testMode} from '../environment.js';
 import {yieldUI} from '../engine/export.js';
@@ -197,13 +198,13 @@ function storagePanel(box){
   await storageInfo();
   const {usage,quota,persistent,blocked}=storageState,safe=persistent==='granted';
   info.textContent=(blocked?'This song is open in another tab, and only that tab can save in the browser. ':'')+'Your songs and sounds are kept in this browser, on this computer. '+
-   (safe?'The browser keeps them until you delete them or its site data.':'If the disk gets full, the browser may delete them. Save the songs you care about to a file.')+
+   (savingRisk(navigator.userAgent)?'':safe?'The browser keeps them until you delete them or its site data.':'If the disk gets full, the browser may delete them. Save the songs you care about to a file.')+
    (usage===null||!quota?'':' They use '+sizeLabel(usage)+' of the '+sizeLabel(quota)+' the browser allows.');
   protect.hidden=safe;
  };
  const protect=btn('Protect my songs','Ask the browser not to delete your songs and sounds when the disk gets full',async()=>{
   const said=await requestPersistence();await refresh();
-  toast(said==='granted'?'The browser now keeps your songs and sounds.':'The browser said no. Save the songs you care about to a file.');
+  toast(said==='granted'&&savingRisk(navigator.userAgent)==='safari'?'Safari said yes, but it may still delete songs you don’t open for a week.':said==='granted'?'The browser now keeps your songs and sounds.':'The browser said no. Save the songs you care about to a file.');
  });
  actions.append(protect,
   btn('Report a problem','Save a report about what went wrong',showReport),
