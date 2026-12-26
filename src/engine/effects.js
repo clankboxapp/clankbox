@@ -2,6 +2,7 @@ import * as limits from '../core/limits.js';
 import {clamp,range} from '../core/math.js';
 import {Project,dBToGain} from '../core/project.js';
 import {disconnectLink} from './mixer.js';
+import {tellPlace} from './place.js';
 import {processorStopped} from './status.js';
 import {effectTypes} from '../plugins.js';
 
@@ -261,8 +262,11 @@ function buildProcessor({ctx,slot,input,wet,dry,set,node,mixer}){
   input.connect(wet);this.configure=()=>{};this.fault='passes dry sound';return;
  }
  const worklet=this.processor=this.watch(node(new AudioWorkletNode(ctx,def.processor,{
-  numberOfInputs:def.keyed?2:1,numberOfOutputs:def.alignedDry?2:1,outputChannelCount:def.alignedDry?[2,2]:[2],channelCount:2,channelCountMode:'explicit'
+  numberOfInputs:def.keyed?2:1,numberOfOutputs:def.alignedDry?2:1,outputChannelCount:def.alignedDry?[2,2]:[2],channelCount:2,channelCountMode:'explicit',
+  ...(def.data?{processorOptions:def.data(slot.values)}:{})
  })));
+ if(def.place)tellPlace(mixer.engine);
+ let sent=slot.values;
  worklet.port.onmessage=e=>{this.reading=false;this.telemetry=e.data;};
  input.connect(worklet).connect(wet);
  if(def.alignedDry)worklet.connect(dry,1);
@@ -272,7 +276,11 @@ function buildProcessor({ctx,slot,input,wet,dry,set,node,mixer}){
   this.align=({main,key})=>{worklet.parameters.get('mainDelay').value=main;worklet.parameters.get('keyDelay').value=key;};
  }
  this.configure=values=>{
+  // Settings that are no knobs go as a message, but not the ones that the processor began with.
+  if(def.data&&values!==sent){worklet.port.postMessage(def.data(values));}
+  sent=null;
   for(const [key,p] of Object.entries(def.params)){
+   if(p.data)continue;
    const param=worklet.parameters.get(key);
    if(p.options)param.value=p.options.indexOf(values[key]);
    else set(param,values[key],key);

@@ -22,6 +22,7 @@ No account. Works offline. Nothing locked.
 - **Wave Synth** moves through wave tables. Drag an LFO onto a knob, and the knob moves by itself.
 - **More instruments:** FM Duo, Advanced Synth, a sampler, 32 drum pads, 13 built-in drum sounds and two drum kits.
 - **Effects:** EQ, compressor, limiter, reverb, delay, chorus, distortion and more.
+- **Stutter** repeats, reverses, scratches or chops a sound, in time with the song.
 - **Recording** from your microphone, and WAV export, as one file or one for each channel.
 - **A song in a link.** Send it to a friend, and one tap opens it.
 - **On your phone.** Hold it sideways for three simple pages: Drums, Melody and Song. Start an idea there and finish it on a computer.

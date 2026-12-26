@@ -73,7 +73,7 @@ const screens=[
  '{Beat Grid} is where you make a pattern, one row for each sound.',
  '{Piano Roll} is for melodies and chords. {Song} shows the whole song. {Arp} plays chords note by note.',
  '{Timeline} joins patterns into a song.',
- '{Mixer} sets how loud each sound is and adds effects.',
+ '{Mixer} sets levels and adds effects. {Stutter} chops a sound in time.',
  'In {Wave Synth}, drag a source onto a knob to move it.'
 ];
 const saving=[

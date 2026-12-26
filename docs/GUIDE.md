@@ -187,7 +187,7 @@ An insert is a strip of the **Mixer** with its own effects.
 
 - Press **FX** on a playing channel, then route it to a free insert if needed. If other sounds share its insert, a line names them. **Give this one its own track** moves this channel to a free insert, **Use for all of them** leaves everything as it is. Click an empty slot and search for **Delay**. While its **Sync** is on, **Time** is dimmed and has no effect.
 - If all inserts are busy, share an output from the **Beat Grid**. When you add an effect this way, the Mixer names the other channels on that insert.
-- F9 and an empty effect slot open the studio effects: **Finisher**, **Compressor**, **Gate**, **Studio EQ**, **Limiter**, **Reverb** and **Soft clipper / shaper**. Select an effect to edit it or to load a preset.
+- F9 and an empty effect slot open the studio effects: **Finisher**, **Compressor**, **Gate**, **Stutter**, **Studio EQ**, **Limiter**, **Reverb** and **Soft clipper / shaper**. Select an effect to edit it or to load a preset.
 - These effects need a part of the browser called AudioWorklet. If it is missing, or an effect stops, the badge at the bottom of the **Master** panel counts the faults. Click it for the list, which the Mixer and the **Export** panel show too. If AudioWorklet is missing, try clankbox.app, or a newer browser.
 
 ### Compressor: make a bass pump with the kick
@@ -199,6 +199,15 @@ If other sounds share the kick’s insert, a line under the presets names them. 
 ### Gate
 
 **Gate** turns a sound down while it stays below **Threshold**. **Closed level** sets how much still passes, and 100% means no gating. Its lamp shows when it is open.
+
+### Stutter: repeats, scratches and gates
+
+**Stutter** plays a sound again from an earlier moment, in time with the song. Click one of its twelve patterns while the song plays, or load a preset.
+
+- **Time** is the line that says which moment you hear. Straight up is the sound as it is. Where the line jumps down, something repeats. Where it falls, the sound runs backwards. **Volume** opens and closes the sound.
+- Choose a ready line beside each name, or draw your own: double-click for a point, drag it, and drag the line between two points to bend it.
+- For a fill at the end of every fourth bar, set **Pattern** to 1, which changes nothing, and automate it: right-click the knob.
+- It works only while the song plays.
 
 ### Finisher: louder and fuller
 

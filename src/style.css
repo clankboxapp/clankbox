@@ -948,8 +948,8 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
 }
 @media(max-height:940px){#eqCurve.tall{height:134px}}
 @media(max-height:890px){
- #mixDetail:has(.seven)>.mixHeader{padding-bottom:3px}#mixDetail:has(.seven) .sendBank{padding-bottom:4px}#mixDetail:has(.seven) .fxSlots{gap:3px;margin:3px 0 6px}
- .fxPanel:has(.seven){padding:6px 12px 7px}.fxPanel:has(.seven) .presetTools{margin:5px 0}.fxPanel:has(.seven) button:not(.eqSolo),.fxPanel:has(.seven) select,.fxPanel:has(.seven) .presetTools input{min-height:var(--control-small)}
+ #mixDetail:has(.seven,.stutter)>.mixHeader{padding-bottom:3px}#mixDetail:has(.seven,.stutter) .sendBank{padding-bottom:4px}#mixDetail:has(.seven,.stutter) .fxSlots{gap:3px;margin:3px 0 6px}
+ .fxPanel:has(.seven,.stutter){padding:6px 12px 7px}.fxPanel:has(.seven,.stutter) .presetTools{margin:5px 0}.fxPanel:has(.seven,.stutter) button:not(.eqSolo),.fxPanel:has(.seven,.stutter) select,.fxPanel:has(.seven,.stutter) .presetTools input{min-height:var(--control-small)}
  #eqCurve.tall{height:100px;margin-bottom:3px}
  .fxParams.seven{gap:1px;padding:0}.eqBand output{line-height:11px}.eqBand .control{gap:0}.eqBand .control:has(select){align-content:center}
 }
@@ -1173,3 +1173,21 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
 .waveLinks{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0}.waveAdd{display:flex;align-items:center;gap:7px}.waveAdd select{flex:1 1 0;min-width:0}.waveAdd select:last-of-type{flex-grow:1.7}
 .waveRows{flex:1;min-height:0;overflow-y:auto}.waveLink{display:grid;grid-template-columns:104px minmax(0,1fr) 130px 52px 28px;align-items:center;gap:8px;min-height:28px}
 .waveLink>.caps{display:none}.waveLink .waveInto{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.waveLink button{min-height:var(--control-small)}.waveLink output{text-align:right}
+/* Stutter: twelve patterns, two drawn lines */
+.stutter{display:grid;gap:6px;min-width:0}
+.stutterPatterns{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.stutterPattern{display:grid;gap:1px;justify-items:center;min-width:0;padding:3px 2px;font-size:var(--text-small)}
+.stutterPattern svg{width:100%;height:20px;overflow:visible}.stutterPattern .line{fill:none;stroke:currentColor;stroke-width:1.6;vector-effect:non-scaling-stroke}.stutterPattern .loud{fill:currentColor;opacity:.14}
+.stutterHead{display:flex;align-items:center;gap:8px}.stutterHead select{flex:1;min-width:0}.stutterHead .caps{min-width:52px}
+.stutterTime,.stutterLevel{display:block;width:100%;height:clamp(110px,20vh,220px);border-radius:var(--corner-segment);background:var(--night);cursor:crosshair;touch-action:none}.stutterLevel{height:clamp(60px,9vh,100px)}
+.stutterKnobs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-items:center}.stutterKnobs>.choice{order:0;padding:0}
+/* Low pages: the names of the knobs beside them, and on very low ones both lines side by side. Nothing scrolls. */
+@media(max-height:890px){
+ .stutter{gap:5px}.stutterPattern{gap:0;padding:2px;line-height:12px}.stutterPattern svg{height:13px}.stutterTime{height:96px}.stutterLevel{height:46px}
+ .fxPanel .stutterKnobs{grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;padding:0}.stutterKnobs>.control:not(.choice){grid-template-columns:auto minmax(0,1fr);gap:0 6px;justify-items:start;text-align:left}.stutterKnobs .knob{grid-row:1/3;grid-column:1}.stutterKnobs>.control:not(.choice)>:not(.knob){grid-column:2}
+ .stutterKnobs>.choice{display:flex;align-items:center;gap:6px}.stutterKnobs>.choice select{flex:1;min-width:0}
+}
+@media(max-height:700px){
+ .stutter{grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:4px 6px}.stutterPatterns,.stutter>.infoLine,.stutterKnobs{grid-column:1/-1}.stutterHead{gap:4px}.stutterHead .caps{min-width:0}
+ .stutterHead:has(+.stutterTime){order:1}.stutterHead:has(+.stutterLevel){order:2}.stutterTime{order:3}.stutterLevel{order:4}.stutterKnobs{order:5}.stutterTime,.stutterLevel{height:72px}
+}

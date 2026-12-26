@@ -12,6 +12,7 @@ import {patch as wavePatch} from './wave.mjs';
 import {builtTable} from '../src/plugins/wave/tables.js';
 import {automated as waveKnobs} from '../src/plugins/wave/plugin.js';
 import {waveOptions} from '../src/plugins/wave/voice.js';
+import {plugins} from '../src/core/registry.js';
 
 export const fixtures=()=>Object.fromEntries([8,9,10,11,12,13,16,'16-eq',17,'17-effects',18,19,'19-1','19-2'].map(i=>['phase'+i,JSON.parse(readFileSync('test/fixtures/phase'+i+'.json'))]).concat([['night-stocker',JSON.parse(readFileSync('src/songs/Night Stocker.json'))]]));
 // One song of every format before v9. No build that wrote format 1 is left, so
@@ -73,6 +74,8 @@ const hexaFm=()=>{
 const hexaRuns=[['clankerstudio-hexa strings',{...hexaDefaults(),...structuredClone(hexaInstrument.factoryPresets['String ensemble'])},60],['clankerstudio-hexa fm',hexaFm(),45]];
 rawRuns.push(['clankerstudio-raw AM',{am:true,rows:[rawRow({weight:.6}),rawRow({shape:'Square',weight:.4,tune:12.07,invert:true}),rawRow({shape:'Sine',weight:.8,tune:-12})]}]);
 // Wave Synth plays notes too. The second patch has every part switched on, the third the other filters and routes.
+// Which preset, how long its window is, and which pattern each bar plays.
+const stutterRuns=[['clankerstudio-stutter mangler','Drum Mangler',2,[2,7,12]],['clankerstudio-stutter turntable','Turntable',2,[3,9,5]],['clankerstudio-stutter two bars','Two Bar Trip',3,[4,4,11]]];
 const waveRuns=[['clankerstudio-wave start',{},60],
  ['clankerstudio-wave everything',{aVoices:7,bOn:'On',bTable:'Vowels',bVoices:3,bPos:.4,subOct:0,noiseLevel:.2,noiseTone:.6,f1Kind:'Low 24',f1Drive:.4,f2On:'On',f2Cut:300,links:[{from:'l1',to:'aPos',amount:.4},{from:'l2',to:'f1Cut',amount:.3},{from:'e2',to:'bPos',amount:-.5},{from:'rand',to:'aPan',amount:.5}]},45],
  ['clankerstudio-wave beside',{aTable:'Sync',aTo:'Both',bOn:'On',bTable:'Broken',bTo:'No filter',f1Kind:'Band',f2On:'On',f2Kind:'Notch',f2Drive:.5,order:'Side by side',l1Sync:'Off',l1Hz:7,links:[{from:'l1',to:'aFine',amount:.4},{from:'e3',to:'f2Cut',amount:.5}]},72]];
@@ -89,8 +92,10 @@ export function renderWorklets(code){
  const raw=classes.get('clankerstudio-raw');
  const hexa=classes.get('clankerstudio-hexa');
  const wave=classes.get('clankerstudio-wave'),wavetable=classes.get('clankerstudio-wavetable');
+ // The Stutter needs a song that goes on. It has runs of its own at the end.
+ const stutter=classes.get('clankerstudio-stutter'),place=classes.get('clankerstudio-place');
  // The census of the checks counts processors and makes no sound.
- const runs=[...classes].filter(([id,Ctor])=>Ctor!==raw&&Ctor!==hexa&&Ctor!==wave&&Ctor!==wavetable&&!id.endsWith('-test-census')).map(([id,Ctor])=>[id,id,Ctor,{},0]);
+ const runs=[...classes].filter(([id,Ctor])=>Ctor!==raw&&Ctor!==hexa&&Ctor!==wave&&Ctor!==wavetable&&Ctor!==stutter&&Ctor!==place&&!id.endsWith('-test-census')).map(([id,Ctor])=>[id,id,Ctor,{},0]);
  for(const [name,id,edits,rest=0] of [
   ['clankerstudio-eq7 types','clankerstudio-eq7',{b0Type:3,b0Slope:1,b1Type:4,b2Type:2,b3Type:2,b3Slope:1,b4Type:1,b5Type:0,b6Type:1,b6Slope:1}],
   ['clankerstudio-eq7 solo','clankerstudio-eq7',{b1Gain:6,solo:4}],
@@ -175,6 +180,19 @@ export function renderWorklets(code){
   }
   assert(peak>.01&&Number.isFinite(peak),name);output[name]={frames,peak,sha256:hash.digest('hex')};
  }
+ for(const [name,preset,length,picks] of stutterRuns){
+  // A quick song: a bar is 9600 frames. The third one begins inside a block.
+  const def=plugins.get('stutter'),{values}=def.presets.find(p=>p.name===preset),bar=9600,from=frames*8*stutterRuns.findIndex(r=>r[0]===name)+37,hash=createHash('sha256');let peak=0;
+  new place({processorOptions:{from,anchor:from,until:Infinity,step:bar/16,length:0,origin:0,bar:16}});scope.currentFrame=from-37;const processor=new stutter({processorOptions:def.data(values)});
+  for(let frame=0;frame<frames;frame+=128){
+   const input=stereo(),out=stereo();scope.currentFrame=from-37+frame;
+   for(let i=0;i<128;i++){const t=frame+i;input[0][i]=.6*Math.sin(2*Math.PI*331*t/rate)*(1-t%2400/2400);input[1][i]=.5*Math.sin(2*Math.PI*(200+t/40)*t/rate);}
+   processor.process([input],[out],{pattern:Float32Array.of(picks[Math.min(2,Math.floor(frame/bar))]),length:Float32Array.of(length),smooth:Float32Array.of(values.smooth??5)});
+   for(const block of out){hash.update(block);for(const x of block)peak=Math.max(peak,Math.abs(x));}
+  }
+  assert(peak>.05&&Number.isFinite(peak),name);output[name]={frames,peak,sha256:hash.digest('hex')};
+ }
+ delete scope.currentFrame;
  assert(classes.size>=13);
  return output;
 }

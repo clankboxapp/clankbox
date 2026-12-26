@@ -50,8 +50,8 @@ export const STEP_HOLD=.48;
 export const FAULT_WAIT=50;
 // How often a second tab looks whether the first is gone.
 export const TAB_CHECK_MS=1000;
-// Keys under the arpeggiator are planned this far ahead, and looked at this often.
-export const ARP_AHEAD=.05, ARP_TICK_MS=15;
+// How often the arpeggiator looks at held keys. It plans them as far ahead as the song.
+export const ARP_TICK_MS=15;
 export const AUTOSAVE_MS=30000, FIRST_COPY_MS=100, TICK_MS=25, LOOKAHEAD_MIN=.1, LOOKAHEAD_PHONE=.2, LOOKAHEAD_MAX=.25;
 // A MIDI file: its size, the notes and parts that are read, the steps of the Timeline it may fill,
 // and the characters its song may take when saved, so that Undo keeps at least two steps. So many

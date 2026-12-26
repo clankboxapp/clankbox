@@ -84,6 +84,8 @@ settings of the instrument, and `app`.
   `Own` without one plays the table Basics. An LFO shape is a list of 1–32 points `[x, y, bend]`: `x` from 0 to 1, never falling, the first 0, `y` and `bend` from −1 to 1. The line from one point to the next is
   `y + (next y − y) · (1 − (1 − t)^(1 + 4 · bend))`, or `t^(1 − 4 · bend)` for a negative bend, and the last point leads to the first at `x` 1. Connections are up to 24 of `{from, to, amount}`, no pair twice,
   `amount` from −1 to 1. `from` is `e1`–`e3` (envelopes), `l1`–`l3` (LFOs), `vel`, `key` or `rand`, `to` one of `aPos`, `aLevel`, `aPan`, `aFine`, `aSemi`, `aDetune`, `bPos`, `bLevel`, `bPan`, `bFine`, `bSemi`, `bDetune`, `subLevel`, `noiseLevel`, `noiseTone`, `f1Cut`, `f1Res`, `f1Drive`, `f2Cut`, `f2Res`, `f2Drive`, `vol`.
+- `patterns` of the effect Stutter, since 1.5, is a list of exactly 12 patterns `{time, level}`. Both are lists of 2–72 points `[x, y, bend]` as in an LFO shape, with `y` from 0 to 1, the first `x` 0 and the last 1. In `time` no point
+  lies above the diagonal (`y` ≤ `x`): at `x` of a round the sound from `y` of the same round is heard. `level` is the volume. A round lasts `length` and begins with the bars of the Timeline.
 - Hexa Synth has settings that are records. A patch note is `name` and `author` (up to 60 characters) and `comments` (up to 1,000). Harmonics are `a` and `p`, the level and the phase in turns
   of harmonics 1–128, each 0–1. `fm` and `rm` hold 6 × 6 numbers, one row for each operator that receives: `fm[target · 6 + source]`, counted from 0. `send` is operator 1–6 into the filter.
   `mpan`, `mfx` and `mout` are pan, chorus and output of operators 1–6 and then the filter.

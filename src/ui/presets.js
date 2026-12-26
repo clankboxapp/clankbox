@@ -44,7 +44,7 @@ function presetTools(parent,def,get,apply,same=(key,a,b)=>a===b,noun='preset'){
   const entries=[...def.presets.map((p,i)=>['factory:'+i,p.name,p.values]),
    ...[...bank].map(([n,v])=>['user:'+n,'★ '+n,v])];
   const values=get();
-  const match=entries.find(([,name,v])=>Object.keys(v).every(k=>same(k,values[k],v[k])));
+  const match=entries.find(([,name,v])=>Object.keys(v).every(k=>same(k,values[k],v[k])||typeof v[k]==='object'&&v[k]!==null&&JSON.stringify(values[k])===JSON.stringify(v[k])));
   options(picker,[['',noun==='preset'?'Edited patch':'Edited '+noun],...entries.map(([id,name])=>[id,name])],match?.[0]??'');
  };
  picker.onchange=safe(async()=>{

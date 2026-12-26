@@ -10,13 +10,24 @@ class StereoProcessor{
 function host(name,Core){
  registerProcessor(name,class extends AudioWorkletProcessor{
   static get parameterDescriptors(){return SPECS[name];}
-  constructor(){
-   super();const core=this.core=new Core();core.port=this.port;
-   this.port.onmessage=({data})=>{if(data==='close')core.closed=true;else if(data==='read')core.report=true;};
+  constructor({processorOptions}={}){
+   super();const core=this.core=new Core(processorOptions);core.port=this.port;
+   this.port.onmessage=({data})=>{if(data==='close')core.closed=true;else if(data==='read')core.report=true;else core.take?.(data);};
   }
   process(inputs,outputs,p){return this.core.process(inputs,outputs,p);}
  });
 }
+
+// Where the song is, see src/engine/place.js. The newest entry that has begun counts, and one without steps says that nothing plays.
+const places=[];
+const place=entry=>{places.push(entry);if(places.length>8)places.shift();};
+function placeAt(frame){for(let i=places.length-1;i>=0;i--)if(places[i].from<=frame)return places[i].step?places[i]:null;return null;}
+// The first frame in between where that may change.
+function nextPlace(from,to){let first=Infinity;for(const p of places)if(p.from>from&&p.from<to)first=Math.min(first,p.from);return first;}
+registerProcessor('clankerstudio-place',class extends AudioWorkletProcessor{
+ constructor({processorOptions}={}){super();if(processorOptions)place(processorOptions);this.port.onmessage=({data})=>place(data);}
+ process(){return false;}
+});
 
 // Direct form II transposed, normalized by a0. The two shelf filters use
 // alpha = sin(w)/(2 Q) so that their resonance is adjustable too. Steeper

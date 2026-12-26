@@ -2,6 +2,11 @@
 
 What changed in each version, newest first. [docs/MANUAL.md](docs/MANUAL.md) says how to use and build Clankbox.
 
+## 1.5
+
+- **Stutter, a new effect.** It repeats, reverses, slows down, scratches or gates a sound, in time with the song. Twelve patterns in each, with a line for time and one for volume. Choose ready lines or draw your own, and let automation switch between the patterns. Six presets, from **Drum Mangler** to **Two Bar Trip**. An older version keeps the effect in the song and lets the sound pass.
+- **Held keys stay in time.** With the arpeggiator on, a note under a held key could come a little late when the computer was busy for a moment. A new key is now also taken up within the notes that were already planned.
+
 ## 1.4
 
 - **Wave Synth, a new instrument.** Two oscillators move through wave tables: 14 of our own, or one of yours from a WAV file. Up to nine voices each, a sub, noise, two filters with drive, three envelopes and three LFOs that you draw yourself. **Drag a source onto a knob** and it moves by itself. A ring around the knob shows how far. LFOs follow the tempo of the song. It comes with 27 presets: basses that growl, leads, plucks, pads and a few odd ones. You find it in **Add Channel**, **Synths**. An older Clankbox opens a song with it, keeps its settings and leaves it silent.

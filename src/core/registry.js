@@ -347,7 +347,7 @@ function bindPlugins(implementations){
 // The parameters each worklet processor declares.
 function workletSpecs(){
  return Object.fromEntries([...plugins.values()].filter(def=>def.processor).map(def=>[def.processor,
-  [...Object.entries(def.params).map(([name,p])=>({name,minValue:p.options?0:p.min,
+  [...Object.entries(def.params).filter(([,p])=>!p.data).map(([name,p])=>({name,minValue:p.options?0:p.min,
    maxValue:p.options?p.options.length-1:p.max,defaultValue:p.options?p.options.indexOf(p.default):p.default,
    automationRate:p.options?'k-rate':'a-rate'})),
   ...(def.internal??[]).map(name=>({name,minValue:0,maxValue:1e6,defaultValue:0,automationRate:'k-rate'}))]]));

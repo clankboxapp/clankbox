@@ -14,6 +14,7 @@ import {Drum,SilentInstrument,Synth} from './instruments.js';
 import {AutomationPlayback} from './automation-playback.js';
 import {clipRate,clipVersion,scoreEvents,songScore,timeline} from '../core/clips.js';
 import {loadCrusher} from './worklets.js';
+import {leavePlace,setPlace} from './place.js';
 import {boundInstrument} from '../plugins.js';
 
 // Host callbacks are connected before any graph or database is opened.
@@ -291,7 +292,7 @@ class AudioEngine{
   this.automation.chase(position,Math.min(time,this.clock(this.startPhase))-limits.FADE_GAP,false,wait);
   this.seekEvent(position,wait);
   this.resumeClips(position,time,wait);
-  this.nextClick=this.firstClick(this.startPhase);
+  this.nextClick=this.firstClick(this.startPhase);setPlace(this,this.clock(this.startPhase));
   this.state='playing';
   this.schedule();
  }
@@ -343,7 +344,7 @@ class AudioEngine{
   this.position=paused?this.at(time)%this.frames.length:0;
   this.state=paused?'paused':'stopped';
   this.automation.reset(time);
-  if(!natural){releaseInputs();stopPreview();this.silence(time);}
+  if(!natural){leavePlace(this,time);releaseInputs();stopPreview();this.silence(time);}
   paintTransport();
  }
  // Rebuild only the unsounded lookahead. Keeping an absolute clock across

@@ -5,7 +5,8 @@ import {channelTarget,targetInfo} from '../../core/automation.js';
 import {Project} from '../../core/project.js';
 import {engine} from '../../engine/audio-engine.js';
 import {$,btn,canvas2d,el,options,pointIn,tint,toast,toggle} from '../../ui/dom.js';
-import {actionButton,drag,fieldControl,formatTimeParam,modal,popup,tip} from '../../ui/controls.js';
+import {actionButton,drag,fieldControl,formatTimeParam,modal,tip} from '../../ui/controls.js';
+import {curveView} from '../../ui/curve.js';
 import {envelopeView} from '../../ui/envelope.js';
 import {commitEdit} from '../../ui/history.js';
 import {panText} from '../../ui/rack.js';
@@ -176,48 +177,12 @@ export default function waveEditor(c,colorFocus=false){
 
  // A drawn LFO. Drag a point, or the line between two to bend it. A double-click adds or removes a point.
  function lfo(n,color){
-  const key='l'+n+'Shape',canvas=el('canvas','waveLfo'),line=el('div','waveLfoSettings'),pad=8;let chosen=0;canvas.tabIndex=0;canvas.setAttribute('role','application');
-  const X=x=>pad+x*(canvas.clientWidth-2*pad),Y=y=>pad+(1-y)/2*(canvas.clientHeight-2*pad),snap=v=>Math.round(v*16)/16,round=v=>Math.round(v*1000)/1000;
-  const say=()=>{chosen=Math.min(chosen,c[key].length-1);const [x,y]=c[key][chosen];canvas.setAttribute('aria-label','Shape of LFO '+n+', point '+(chosen+1)+' of '+c[key].length+' at '+percent(x)+', height '+percent(y)+'. Left and Right choose a point, Up and Down move it, with Shift they move it in time. Insert adds one, Delete removes it.');};
-  const put=(shape,action)=>{edit(()=>c[key]=shape,action);say();preset();};
-  const add=(x,y)=>{if(c[key].length>=SHAPE_POINTS){toast('A shape can have '+SHAPE_POINTS+' points.');return false;}const i=c[key].filter(p=>p[0]<=x).length;put([...c[key].slice(0,i),[round(x),round(clamp(y,-1,1)),0],...c[key].slice(i)]);chosen=i;say();return true;};
-  const remove=i=>{if(!i){toast('The first point stays. Move it up or down.');return;}chosen=i-1;put(c[key].filter((_,k)=>k!==i),'Remove a point of LFO '+n);};
-  const moveTo=(i,x,y)=>{const s=structuredClone(c[key]);s[i][1]=round(clamp(y,-1,1));if(i)s[i][0]=round(clamp(x,s[i-1][0],s[i+1]?.[0]??1));put(s);};
-  const nearest=at=>{let best=-1,near=13;c[key].forEach(([x,y],i)=>{const d=Math.hypot(X(x)-at.x,Y(y)-at.y)-i*.01;if(d<near){near=d;best=i;}});return best;};
-  drawn.push(canvas.repaint=()=>{
-   const w=canvas.clientWidth,h=canvas.clientHeight,s=c[key];if(w<20)return;const g=canvas2d(canvas);chosen=Math.min(chosen,s.length-1);
-   g.lineWidth=1;for(let i=0;i<=16;i++){g.strokeStyle=i%4?fade(colors.line,.45):colors.line;const x=Math.round(X(i/16))+.5;g.beginPath();g.moveTo(x,pad);g.lineTo(x,h-pad);g.stroke();}
-   g.strokeStyle=colors.line;g.beginPath();g.moveTo(X(0),Y(0));g.lineTo(X(1),Y(0));g.stroke();
-   g.beginPath();s.forEach((p,i)=>{const [x1,y1]=s[i+1]??[1,s[0][1]];g.lineTo(X(p[0]),Y(p[1]));if(p[2])for(let k=1;k<20;k++){const x=p[0]+(x1-p[0])*k/20;g.lineTo(X(x),Y(shapeAt(s.slice(0,i+2),x)));}if(i===s.length-1&&x1>p[0])g.lineTo(X(x1),Y(y1));});
-   g.strokeStyle=color;g.lineWidth=2.4;g.stroke();g.lineTo(X(1),Y(0));g.lineTo(X(0),Y(0));g.fillStyle=fade(color,.14);g.fill();
-   s.forEach(([x,y],i)=>{g.beginPath();g.arc(X(x),Y(y),i===chosen&&canvas.matches(':focus-visible')?6:4,0,7);g.fillStyle=i===chosen&&canvas.matches(':focus-visible')?colors.text:color;g.fill();});
-  });
-  canvas.onfocus=canvas.onblur=canvas.repaint;
-  canvas.title='Drag a point, or the line between two points to bend it • Double-click adds or removes a point • Shift leaves the grid';
-  canvas.onpointerdown=e=>{
-   if(e.button!==0)return;const at=pointIn(canvas,e),i=nearest(at),start=structuredClone(c[key]);
-   if(i>=0){
-    chosen=i;canvas.repaint();say();
-    drag(e,ev=>{const to=pointIn(canvas,ev),x=(to.x-pad)/(canvas.clientWidth-2*pad),y=1-(to.y-pad)/(canvas.clientHeight-2*pad)*2;moveTo(i,ev.shiftKey?x:snap(x),ev.shiftKey?y:Math.round(y*20)/20);dialog.append($('tip'));tip(ev,percent(c[key][i][0])+' · '+percent(c[key][i][1]));},undefined,'Shape LFO '+n);return;
-   }
-   const x=clamp((at.x-pad)/(canvas.clientWidth-2*pad),0,1),part=start.filter(p=>p[0]<=x).length-1,rising=(start[part+1]?.[1]??start[0][1])>=start[part][1]?1:-1;
-   drag(e,ev=>{const by=at.y-pointIn(canvas,ev).y,s=structuredClone(c[key]);if(Math.abs(by)<3||!s[part])return;s[part][2]=round(clamp(start[part][2]+rising*by/(canvas.clientHeight/2),-1,1));put(s);},undefined,'Bend LFO '+n);
-  };
-  canvas.ondblclick=e=>{const at=pointIn(canvas,e),i=nearest(at);if(i>=0)remove(i);else if(add(clamp((at.x-pad)/(canvas.clientWidth-2*pad),0,1),1-(at.y-pad)/(canvas.clientHeight-2*pad)*2))commitEdit('Add a point to LFO '+n);};
-  canvas.oncontextmenu=e=>{e.preventDefault();const at=pointIn(canvas,e),i=nearest(at);dialog.append($('menu'));dialog.addEventListener('close',()=>{document.body.append($('menu'));$('menu').hidden=true;},{once:true});
-   popup(e,[i>=0?['Remove this point',()=>remove(i)]:['Add a point here',()=>{if(add(clamp((at.x-pad)/(canvas.clientWidth-2*pad),0,1),1-(at.y-pad)/(canvas.clientHeight-2*pad)*2))commitEdit('Add a point to LFO '+n);}],['Turn it upside down',()=>put(c[key].map(([x,y,b])=>[x,-y,b]),'Turn LFO '+n+' upside down')]]);};
-  canvas.onkeydown=e=>{
-   const [x,y]=c[key][chosen]??c[key][0],across={ArrowLeft:-1,ArrowRight:1}[e.key],up={ArrowUp:1,ArrowDown:-1}[e.key];
-   if(across&&e.shiftKey){moveTo(chosen,x+across/16,y);commitEdit('Shape LFO '+n);}
-   else if(across){chosen=clamp(chosen+across,0,c[key].length-1);say();canvas.repaint();}
-   else if(up){moveTo(chosen,x,y+up*(e.shiftKey?.01:.1));commitEdit('Shape LFO '+n);}
-   else if(e.key==='Insert'||e.key==='+'){const to=c[key][chosen+1]?.[0]??1;if(add((x+to)/2,shapeAt(c[key],(x+to)/2)))commitEdit('Add a point to LFO '+n);}
-   else if(e.key==='Delete'||e.key==='Backspace')remove(chosen);else return;
-   e.preventDefault();e.stopPropagation();
-  };
+  const key='l'+n+'Shape',line=el('div','waveLfoSettings'),put=(shape,action)=>{edit(()=>c[key]=shape,action);preset();};
+  const canvas=curveView({className:'waveLfo',color,points:()=>c[key],put,commit:commitEdit,low:-1,high:1,zero:0,round:true,most:SHAPE_POINTS,at:shapeAt,name:'LFO '+n,say:percent,host:dialog,
+   extra:[['Turn it upside down',()=>put(c[key].map(([x,y,b])=>[x,-y,b]),'Turn LFO '+n+' upside down')]]}),say=canvas.speak;drawn.push(canvas.repaint);
   // The ready shapes. A drawn one has no name.
   const cell=el('div','control'),pick=el('select'),preset=()=>{const now=JSON.stringify(c[key]),name=Object.keys(SHAPES).find(k=>JSON.stringify(SHAPES[k])===now);options(pick,[...(name?[]:[['','Drawn']]),...Object.keys(SHAPES).map(k=>[k,k])],name??'');};
-  pick.title='Begin with a ready shape';pick.setAttribute('aria-label','Shape of LFO '+n);pick.onchange=()=>{if(SHAPES[pick.value]){chosen=0;put(structuredClone(SHAPES[pick.value]),'Change the shape of LFO '+n);}};
+  pick.title='Begin with a ready shape';pick.setAttribute('aria-label','Shape of LFO '+n);pick.onchange=()=>{if(SHAPES[pick.value]){put(structuredClone(SHAPES[pick.value]),'Change the shape of LFO '+n);canvas.begin();}};
   cell.append(el('span','caps','Shape'),pick);preset();own.push(preset,say);detail.append(canvas,line);line.append(cell);control(line,'l'+n+'Start',own);
   control(line,'l'+n+'Sync',own);const rate=control(line,'l'+n+'Rate',own),hz=control(line,'l'+n+'Hz',own),timed=()=>{rate.hidden=c['l'+n+'Sync']!=='On';hz.hidden=!rate.hidden;};own.push(timed);drawn.push(timed);say();
  }

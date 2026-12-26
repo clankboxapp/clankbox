@@ -235,6 +235,21 @@
       "frames": 32768,
       "peak": 0.519355297088623,
       "sha256": "2afc6ec0525c9d82b227b5d4ecbc0868f246b33ffd08857a2d82863dad9dbfc1"
+    },
+    "clankerstudio-stutter mangler": {
+      "frames": 32768,
+      "peak": 0.5963591933250427,
+      "sha256": "decd23ff2b3658e739862e1ce37d7452242ae9f3017bbc2fcd79fbafaff8313f"
+    },
+    "clankerstudio-stutter turntable": {
+      "frames": 32768,
+      "peak": 0.6438471674919128,
+      "sha256": "a962ba73462b233e40cc94a90cc23dde216e97302d6c041c95857b969e71f19a"
+    },
+    "clankerstudio-stutter two bars": {
+      "frames": 32768,
+      "peak": 0.5982146859169006,
+      "sha256": "76994fb47106324e38ea42545f9697ad73310787f1be2bd6d3979ee21a790691"
     }
   },
   "tolerance": {

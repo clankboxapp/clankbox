@@ -58,9 +58,10 @@ import {smoothChecks} from './smooth.js';
 import {automationJumpChecks} from './automation-jumps.js';
 import {waveSynthChecks} from './wave-synth.js';
 import {arpeggiatorChecks} from './arpeggiator.js';
+import {stutterChecks} from './stutter.js';
 
 // New files of checks are added here and nowhere else.
-const suites=[usabilityChecks,oscillatorChecks,waveSynthChecks,arpeggiatorChecks,dynamicsChecks,effectChecks,readoutChecks,rawChecks,
+const suites=[usabilityChecks,oscillatorChecks,waveSynthChecks,arpeggiatorChecks,stutterChecks,dynamicsChecks,effectChecks,readoutChecks,rawChecks,
  referenceChecks,hexaChecks,padChecks,protectChecks,trustChecks,repeatChecks,cleanupChecks,reviewChecks,smallFixChecks,songFileChecks,problemChecks,releaseChecks,firstTimerChecks,firstUpdateChecks,secondUpdateChecks,shareChecks,midiImportChecks,midiExportChecks,phonePageChecks,rollViewChecks,songRollChecks,newSoundChecks,stemChecks,pluginChecks,stepsOrNotesChecks,smallThingsChecks,soundFixChecks,renameChecks,wrongSoundChecks,lostWorkChecks,silentRackChecks,songFormatChecks,beforeLockChecks,lookChecks,windowChecks,readyToLockChecks,sameStartChecks,readyToTestChecks,panelChecks,themeChecks,lastDetailChecks,smoothChecks,automationJumpChecks,firstSongChecks,songChecks];
 testHost.seed=seedTestStorage;
 testHost.worklet=source=>brokenTwins+source+captureSource;

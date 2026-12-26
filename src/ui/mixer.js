@@ -363,12 +363,12 @@ function sharedKey(panel,fx,id){
 const eqHz=Float32Array.from({length:limits.EQ_BINS},(_,i)=>20*1000**(i/(limits.EQ_BINS-1)));
 const magnitude=new Float32Array(limits.EQ_BINS),phaseResponse=new Float32Array(limits.EQ_BINS),response=new Float32Array(limits.EQ_BINS);
 function drawEq(){
- const canvas=$('eqCurve'),effect=engine.mixer.strips[mixView.id].path.effects[mixView.slot];
+ const canvas=$('eqCurve'),effect=engine.mixer.strips[mixView.id].path.effects[mixView.slot],live=$('mixDetail').querySelector('.fxPanel')?.live;
  if(!effect)return;
- if(effect.processor&&(canvas||$('dynamics'))&&!effect.reading){
+ if(effect.processor&&(canvas||live||$('dynamics'))&&!effect.reading){
   effect.reading=true;effect.processor.port.postMessage('read');
  }
- const stats=effect.telemetry;
+ const stats=effect.telemetry;live?.(stats);
  drawDynamics(stats,stripById(mixView.id).slots[mixView.slot]);
  const bands=effect.bands||stats?.bands;
  if(!canvas||!bands)return;

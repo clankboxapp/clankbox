@@ -288,7 +288,7 @@ async function runChecks(results,suites){
   const def=effectTypes[t],fx=makeFx(t);
   assert(!Array.isArray(def)&&def.label&&typeof def.build==='function','fx schema '+t);
   for(const [key,p] of Object.entries(def.params)){
-   assert(p.label&&fx.values[key]===p.default&&!Array.isArray(p),'definition '+key);
+   assert(p.label&&(p.data?JSON.stringify(fx.values[key])===JSON.stringify(p.default):fx.values[key]===p.default)&&!Array.isArray(p),'definition '+key);
    if(['Hz','s','ms'].includes(p.unit))assert(p.scale==='log','scale '+key);
   }
  }

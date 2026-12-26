@@ -56,7 +56,7 @@ function schedule(binding,segment,time){
  const at=x=>convert(clamp(info.axis.value(x),info.spec.min,info.spec.max));
  const fraction=end>start?time-start>limits.FADE_GAP?clamp((time-start)/(end-start),0,1):0:1;
  const u=from+(to-from)*fraction,a=at(u),b=at(to);
- param.setValueAtTime(a,time);
+ param.setValueAtTime(a,segment.hair?Math.max(0,time-limits.TIME_NUDGE):time);
  if(time>=end||a===b){note(param,time);return;}
  const mid=at((u+to)*.5),exponential=a>0&&b>0&&Math.abs(mid-Math.sqrt(a*b))<1e-7*Math.max(1,mid);
  note(param,time,{start,end,exponential,at:f=>at(from+(to-from)*f)});
@@ -107,6 +107,9 @@ export class AutomationPlayback{
   if(!info||info.macro)return;
   const e=this.engine,base=this.bases.get(targetId(target))?.value??info.axis.unit(info.value);
   const segment={info,from:from??base,to:to??base,start:cycle===null?time:e.clock(cycle+step),end:cycle===null?time:e.clock(cycle+end)-limits.FADE_GAP};
+  // A setting that jumps, like the pattern of Stutter, has to do it on the sample of its step, not one later through rounding.
+  // So it comes a hair before, like a hit. After a late tick the order is all that counts, and everything stays at `time`.
+  segment.hair=!!info.spec.jumps&&cycle!==null&&Math.abs(time-segment.start)<limits.FADE_GAP;
   if(info.voice){
    const id=targetId(target),list=this.voices.get(id)??[];
    // Retain one current span plus anything already queued in lookahead,

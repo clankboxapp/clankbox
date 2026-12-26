@@ -4,6 +4,7 @@ import {clamp,range,stepDraw,warp,warpEnd} from '../core/math.js';
 import {drumKey} from '../core/midi-song.js';
 import {midiBytes,midiNote,songTime,trackName} from '../core/midi-write.js';
 import {loadCrusher,writePCM} from './worklets.js';
+import {setPlace} from './place.js';
 import {Project,byId,selectedPattern,stripById} from '../core/project.js';
 import {AudioEngine,disposeGraph,engine} from './audio-engine.js';
 import {capabilities,effectFor,instrumentFor} from '../core/registry.js';
@@ -130,6 +131,7 @@ async function renderAudio(scope,tail=0,progress=()=>{},job=null){
   // From the sample where the full song has the first step of this range.
   const clock=songClock(lead,rate),{between}=offline,at=time=>clock(Math.max(0,time+between));
   for(const p of players)p.clock=phase=>at(phase*offline.stepSeconds);
+  setPlace(offline,offline.clock(0),false);
   // Keep the same graph between windows. Compressor, convolution, feedback,
   // modulation and sustained voices must not reset at a chunk boundary.
   const total=lead+length;

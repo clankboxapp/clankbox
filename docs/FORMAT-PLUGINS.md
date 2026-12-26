@@ -410,6 +410,7 @@ The keys count up from 48, so pad A1 has `key` 48 and B16 has 79. A layer:
 | `eq7` | 2. Version 1 opens and becomes 2 | Studio EQ | 1 |
 | `finisher` | 1 | Finisher | 1 |
 | `gate` | 1 | Gate | 1 |
+| `stutter` | 1 | Stutter | 1 |
 | `limiter2` | 1 | Limiter | 1 |
 | `hall` | 2. Version 1 opens and becomes 2 | Reverb | 0.28 |
 | `shape` | 1 | Soft clipper / shaper | 1 |
@@ -593,6 +594,15 @@ The keys count up from 48, so pad A1 has `key` 48 and B16 has 79. A layer:
 | `threshold` | Threshold | -80 to 0 | dB |  | `-40` | yes |
 | `release` | Release | 5 to 2000 | ms | log, step 0.1 | `120` | yes |
 | `closed` | Closed level | 0 to 1 | 1 = 100% |  | `0` | yes |
+
+### Stutter · `stutter`
+
+| Setting | Name | Values | Unit | Scale | Default | Automation |
+|---|---|---|---|---|---|---|
+| `pattern` | Pattern | 1 to 12, whole |  |  | `1` | yes |
+| `length` | Length | `"1/4"`, `"1/2"`, `"1 bar"`, `"2 bars"` |  |  | `"1 bar"` |  |
+| `smooth` | Smooth | 0.5 to 40 | ms | log, step 0.1 | `5` | yes |
+| `patterns` | Patterns | 12 stutter patterns |  |  | the first is straight, the others are ready ones |  |
 
 ### Limiter · `limiter2`
 
