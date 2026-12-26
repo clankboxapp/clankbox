@@ -220,6 +220,21 @@
       "frames": 32768,
       "peak": 1.0750051736831665,
       "sha256": "02c30fbdfc76540ab1c075fc0215ca2ab67f37e1fea3a40f5f7020580ba52f65"
+    },
+    "clankerstudio-wave start": {
+      "frames": 32768,
+      "peak": 0.23378607630729675,
+      "sha256": "5de8322f8c4345e04ee29d22e98216de98b9888b885c1c8ef238ca496d7e95b5"
+    },
+    "clankerstudio-wave everything": {
+      "frames": 32768,
+      "peak": 0.3995485007762909,
+      "sha256": "87ea38356863ce48984554d53f0396232cc90f2364adc97f360623f6bf280197"
+    },
+    "clankerstudio-wave beside": {
+      "frames": 32768,
+      "peak": 0.519355297088623,
+      "sha256": "2afc6ec0525c9d82b227b5d4ecbc0868f246b33ffd08857a2d82863dad9dbfc1"
     }
   },
   "tolerance": {

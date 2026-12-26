@@ -22,6 +22,8 @@ import {scales} from '../core/scale.js';
 import {channelState} from '../core/steps-or-notes.js';
 import {boxesBack,convertNotes,convertSteps,gateNotes,timingOf} from './steps-or-notes.js';
 import {PLAYED} from './note-box.js';
+import {arpKeys,installArp,paintArp} from './arp.js';
+import {arpOf} from '../core/arp.js';
 import {drawSong,drawSongLine,installSongRoll,openUnder,readParts,readSong,showWhole,songFresh,songGesture,songHover,songShown,songSpan} from './song-roll.js';
 
 // Piano roll coordinates are in sixteenths and MIDI pitches, independent of zoom.
@@ -113,7 +115,7 @@ function syncEditors(){
   roll.selection.clear();roll.caret=0;roll.box=null;roll.focus=identity;
   roll.open=true;timeScroll.scrollLeft=0;
  }
- reflectNotes();layoutRoll();
+ reflectNotes();paintArp();layoutRoll();
 }
 // While the song plays, the pattern shown changes. The Song view stays as it is then.
 let drawn='';
@@ -250,15 +252,16 @@ function drawRoll(){
   const x=Math.round(timeX(t));
   g.fillStyle=t%barSize()===0?colors.quiet:colors.beatLine;g.fillRect(x,top,1,h);
  }
+ const played=arpOf(current())?arpKeys(patternHere(),current()):null;
  function paint(n,ghost=false){
   const x=timeX(n.start),y=keyY(n.key)+1,width=Math.max(3,Math.min(n.length,len-n.start)*roll.step-1.5);
   if(x>w||x+width<left||y>h||y+roll.h<top||n.start>=len)return;
   const chosen=!ghost&&roll.selection.has(n.id);
-  const shown=ghost?colors.soft:blend(color,colors.scaleRow,.7+.3*n.velocity);
+  const shown=ghost?colors.soft:blend(color,colors.scaleRow,played?.32:.7+.3*n.velocity);
   g.fillStyle=shown;g.fillRect(x,y,width,roll.h-3);
   if(ghost)return;
   g.fillStyle=textOn(shown);
-  if(width>34&&roll.h>=13)g.fillText(padKeys?fit(keyLabel(n.key),width-12):noteName(n.key),x+5,y+roll.h/2+2.5);
+  if(width>34&&roll.h>=13&&!played)g.fillText(padKeys?fit(keyLabel(n.key),width-12):noteName(n.key),x+5,y+roll.h/2+2.5);
   if(width>10){g.fillStyle=fade(colors.ink,.5);g.fillRect(x+width-3,y,3,roll.h-3);}
   if(chosen){g.strokeStyle=colors.text;g.lineWidth=2;g.strokeRect(x,y,width,roll.h-3);g.lineWidth=1;}
  }
@@ -266,6 +269,11 @@ function drawRoll(){
   if(c.id!==selected)for(const n of patternHere().notes[c.id])paint(n,true);
  }
  for(const n of visibleNotes())paint(n);
+ // With the arpeggiator on, the written notes are dim and what it plays is bright on top.
+ if(played)for(const n of played){
+  const x=timeX(n.start),y=keyY(n.key)+1,width=Math.max(3,n.length*roll.step-1.5);
+  if(x<=w&&x+width>=left&&y<=h&&y+roll.h>=top){g.fillStyle=blend(color,colors.scaleRow,.7+.3*n.note.velocity);g.fillRect(x,y+2,width,Math.max(2,roll.h-7));}
+ }
  // Steps go on top as outlines, so a note on the same key and start still shows.
  // A dashed outline is a step that does not always play.
  const steps=stepNotes();
@@ -783,7 +791,7 @@ function installPianoRoll(){
  $('editSound').onclick=()=>settings(current());
  $('rollPattern').onchange=e=>pickPattern(Number(e.target.value));
  for(const id of ['rollChannel','liveChannel'])$(id).onchange=e=>{selectChannel(byId(Number(e.target.value)));e.target.blur();};
- rollTool('draw');installSongRoll();
+ rollTool('draw');installSongRoll();installArp();
 }
 
 export {blackKey,copyNotes,deleteNotes,drawKeys,drawRoll,keyY,layoutRoll,rollPoint,timeX,keyLabel,drawRollCursor,installPianoRoll,moveNotesTool,notesChanged,openRoll,

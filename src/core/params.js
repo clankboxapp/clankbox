@@ -33,9 +33,11 @@ export function validatePreset(preset){
  if(!def||typeof preset.name!=='string'||!preset.name.trim()||preset.name.length>limits.PRESET_NAME||
     Object.keys(preset).some(k=>!['pluginId','name','values',...(def.presetVersion>1?['version']:[])].includes(k))||(preset.version??1)!==def.presetVersion)throw new Error('Invalid plugin preset.');
  validateValues(def,preset.values);
- // Presets carry only declared parameters. Never copy unrelated host state.
+ // Presets carry only declared parameters. Never copy unrelated host state. A list that may have any length
+ // is checked by its setting alone.
+ const free=new Set();
  function exact(value,shape){
-  if(!shape||typeof shape!=='object')return;
+  if(!shape||typeof shape!=='object'||free.has(shape))return;
   if(!value||typeof value!=='object'||Array.isArray(value)!==Array.isArray(shape)||
      Object.keys(value).length!==Object.keys(shape).length)throw new Error('Invalid '+def.id+' preset fields.');
   for(const key of Object.keys(shape)){
@@ -43,7 +45,10 @@ export function validatePreset(preset){
    exact(value[key],shape[key]);
   }
  }
- if(!def.validate)exact(preset.values,defaultsFor(def));
+ if(!def.validate){
+  const shape=defaultsFor(def);for(const [key,p] of Object.entries(def.params))if(p.anyLength)free.add(shape[key]);
+  exact(preset.values,shape);
+ }
  return preset;
 }
 // Written only after a plugin has changed its presets, so version 1 records

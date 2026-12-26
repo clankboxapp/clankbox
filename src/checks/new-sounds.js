@@ -58,7 +58,7 @@ export async function newSoundChecks({test,assert,until,loadDocument}){
   }finally{$('search').value='';show('drums');engine.stopPreviews();await blank();}
  });
  await test('Clankbox 1.3 · the phone has the kits and the new sounds, the ones for this voice first, and As it was brings the old ones back',async()=>{
-  const press=text=>[...$('ideaSheet').querySelectorAll('button')].find(b=>b.textContent===text).click(),names=()=>[...$('ideaSheet').querySelectorAll('.many button')].map(b=>b.textContent);
+  const press=text=>[...$('ideaSheet').querySelectorAll('button')].find(b=>b.textContent===text).click(),names=()=>[...$('ideaSheet').querySelectorAll('.many:not(#ideaArp) button')].map(b=>b.textContent);
   try{
    await loadDocument(toDocument(createProject(),'Kits',[]));setPhone(true);await until(()=>$('ideaMenu').getClientRects().length,'the phone pages');go('drums');const channels=()=>JSON.stringify(Project.channels),before=channels(),steps=JSON.stringify(Project.patterns);
    openSheet('kit');assert($('ideaSheet').querySelector('.on').textContent==='As it was','it says another kit is in use');press('Moss');assert(channels()!==before&&JSON.stringify(Project.patterns)===steps,'Moss changes nothing, or too much');

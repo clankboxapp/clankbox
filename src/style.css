@@ -331,6 +331,7 @@ output .valueEdit.invalid{border-color:var(--error);outline:1px solid var(--erro
 #rollChannel,#rollPattern{width:116px}#rollChannel{padding-left:14px}#rollPattern{width:92px}
 /* The whole song is for looking, so what edits a pattern is away. */
 #roll.whole :is(#rollPattern,#loopPattern,.rollTools,#rollGrip,#rollLane,label:has(#magnet)){display:none}
+@media(max-width:1500px){.transpose .small{display:none}}
 .rollTools{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:var(--gap);padding:0 9px 5px}
 .rollTools label,#roll .heading label,.inputControls label{display:inline-flex;align-items:center;gap:6px;color:var(--quiet);white-space:nowrap}
 #noteSnap{width:70px}#chord{width:78px}#scaleRoot{width:46px}#scaleMode{width:84px}
@@ -1149,3 +1150,26 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
 :root[data-turned] :is(#ideaWhat,#ideaBars,#ideaLine,#phone .ideaBlock,#ideaActs,#ideaMix,.ideaRise,.ideaPick.many){touch-action:pan-y}
 :root[data-turned] :is(#ideaSheet){touch-action:pan-x}
 @media (prefers-reduced-motion:reduce){.padLane i.on.now,.padLane i.fresh,#ideaTapBoxes i,#ideaPad.hit,#ideaHole.blink{animation:none!important}}
+/* Wave Synth */
+.wavePanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 232px;grid-template-rows:auto auto minmax(0,1fr);gap:9px}
+.waveSide{grid-area:1/3/3/4;display:flex;flex-direction:column;gap:9px}.waveSide>.box{flex:1;justify-content:space-between}
+.waveMove{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:auto minmax(0,1fr);gap:7px 14px;min-height:0}
+.waveHead{display:flex;align-items:center;gap:7px;min-width:0}.waveHead select{min-width:0}
+.waveHead>.control{display:flex;align-items:center;gap:6px;min-width:0}.waveHead>.control:last-child{margin-left:auto}.waveHead [data-param$=Table] .caps{display:none}.waveHead [data-param$=Table] select{width:118px}.waveHead [data-param$=To] select,.waveHead [data-param=order] select{width:112px}
+.waveOsc,.waveFilter{justify-content:space-between}.waveTop .big>.control{gap:5px}
+.waveTop{display:flex;align-items:center;gap:10px;min-width:0}.waveTop>.dials{flex:1}.waveTop .big .knob{--size:42px}
+.waveView,.waveCurve,.waveLfo{flex:none;border-radius:var(--corner-step);background:var(--night);cursor:ew-resize;touch-action:none}
+.waveView{width:196px;height:90px}.waveCurve{width:150px;height:72px;cursor:move}
+.waveOff .control:not(.switchCell) .knob,.waveOff .waveView,.waveOff .waveCurve{opacity:.55}
+.waveRings{position:absolute;left:-6px;top:-6px;width:calc(100% + 12px);height:calc(100% + 12px);overflow:visible;transform:none;pointer-events:none}.waveRings path{fill:none;stroke-width:6;stroke-linecap:round}
+.waveSources{grid-column:1/-1;display:flex;align-items:center;gap:7px}.waveSources h3{margin-right:4px}
+.waveChip{display:inline-flex;align-items:center;gap:6px;touch-action:none}.waveChip:before{content:"";width:9px;height:9px;border-radius:var(--corner-round);background:var(--c)}.waveSources .waveChip{cursor:grab}
+.wavePanel .waveChip.on{border-color:var(--c);background:var(--c);color:var(--on-c)}.waveChip.on:before{background:var(--on-c)}
+.waveTakes{cursor:grabbing}.waveTakes [data-takes]{outline:1px dashed var(--line);outline-offset:1px;border-radius:var(--corner-segment)}.waveTakes .waveOver{outline:2px solid var(--on);background:var(--hover)}
+.waveDetail{display:flex;gap:12px;min-width:0;min-height:0}.waveDetail[data-kind=plain]{flex-direction:column;gap:6px}
+.waveDetail .envelopeView{flex:1;grid-template-columns:1fr 268px;grid-template-rows:auto 1fr;padding:0;border:0;background:transparent}.waveDetail .envelopeView canvas{grid-area:1/2/3/3;width:268px;height:100%}.waveDetail .envelopeView .dials{grid-area:2/1}
+.waveLfo{width:316px;height:auto;cursor:crosshair}.waveLfoSettings{flex:1;display:grid;grid-template-columns:1fr 1fr;align-content:space-between;gap:6px 10px}
+.waveLfoSettings .control{display:grid;align-content:center;justify-items:start;gap:3px;min-width:0}.waveLfoSettings select{width:100%}.waveLfoSettings [hidden]{display:none}
+.waveLinks{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0}.waveAdd{display:flex;align-items:center;gap:7px}.waveAdd select{flex:1 1 0;min-width:0}.waveAdd select:last-of-type{flex-grow:1.7}
+.waveRows{flex:1;min-height:0;overflow-y:auto}.waveLink{display:grid;grid-template-columns:104px minmax(0,1fr) 130px 52px 28px;align-items:center;gap:8px;min-height:28px}
+.waveLink>.caps{display:none}.waveLink .waveInto{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.waveLink button{min-height:var(--control-small)}.waveLink output{text-align:right}

@@ -12,7 +12,7 @@ export const groups={
  // Real-time waiting. Runs when the engine or the core changed.
  timing:{label:'Playback timing',names:[/^Phase 12 · 16 active inserts/,/^Phase 16 · scheduler lateness .*(tripleOsc|fmDuo)$/]},
  // Measurements with no limit. They cannot fail, so only a milestone runs them.
- speed:{label:'Speed measurements',names:[/^Phase 20 · process time/,/^Phase 16 · scheduler lateness .*synth$/,
+ speed:{label:'Speed measurements',names:[/^Clankbox 1\.4 · what 16 notes/,/^Phase 20 · process time/,/^Phase 16 · scheduler lateness .*synth$/,
   /^Phase 28\.1 · W25 drawing time/]},
  // Colours are the same in every browser. At the end of a phase Firefox walks through
  // all themes at one size and leaves these two to Chrome. A milestone runs them everywhere.

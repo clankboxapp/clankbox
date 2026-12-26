@@ -9,8 +9,9 @@ import {AudioEngine,disposeGraph,engine} from './audio-engine.js';
 import {capabilities,effectFor,instrumentFor} from '../core/registry.js';
 import {hasMacros} from './shared.js';
 import {stoppedParts} from './status.js';
-import {channelEvents,notesOnly} from '../core/steps-or-notes.js';
-import {stepLength} from '../core/step-notes.js';
+import {notesOnly} from '../core/steps-or-notes.js';
+import {readSteps,stepLength} from '../core/step-notes.js';
+import {hitNote,playedIn} from '../core/arp.js';
 import {scoreEvents,songLength,songScore,timeline} from '../core/clips.js';
 
 // Export uses the same mixer, source buffers, tempo map and voice dispatcher as
@@ -268,9 +269,11 @@ function patternMidi(){
  }
  for(const c of Project.channels){
   const gate=capabilities(c).stepGate;
-  for(const n of channelEvents(pattern,c.id)){
-   if(!n.step)emit(c,n.key,n.start,n.length,n.velocity);
-   else if(n.step.chance>0)emit(c,n.pitch,n.start,gate?c[gate]:1,n.velocity,true);
+  for(const n of readSteps(pattern,c.id)){
+   if(n.step.chance>0)emit(c,n.pitch,n.start,gate?c[gate]:1,n.velocity,true);
+  }
+  for(const hit of playedIn(pattern,c)){
+   const {note,key}=hitNote({...hit,pattern,channel:c},hit.start);if(hit.start<pattern.length)emit(c,key,hit.start,hit.length,note.velocity);
   }
  }
  return new Blob([midiBytes([events],{type:0,division:480,end})],{type:'audio/midi'});
@@ -298,10 +301,12 @@ function songMidi(name,scope='song'){
   if(there){merged++;there.end=Math.max(there.end,end);there.velocity=Math.max(there.velocity,strength(velocity));}
   else notes.set(place,{drum,key,at,end,velocity:strength(velocity)});
  }
- for(const {pos,pattern,i,channel,note,clip,span} of songScore(frames)){
+ for(const event of songScore(frames)){
+  const {pos,pattern,i,channel,clip,span}=event;
   if(!pattern)continue;
-  if(note){
-   if(note.velocity>0&&tracks.has(channel))emit(channel,channel,note.key,note.velocity,pos,warpEnd(pos+span,length,swing,origin));
+  if(event.note){
+   const {note,key}=hitNote(event,origin+pos);
+   if(note.velocity>0&&tracks.has(channel))emit(channel,channel,key,note.velocity,pos,warpEnd(pos+span,length,swing,origin));
    continue;
   }
   for(const c of tracks.keys()){

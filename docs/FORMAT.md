@@ -45,7 +45,7 @@ that is free in the whole song, and stay in the lower half of the range as long 
 | `version` | `9`. Versions 1–8 open and become 9 |
 | `madeBy` | The build that made the song, such as `1.0`, `1.0.1` or `28.3`. A zero in the third place is left out. Builds before 1.0 left out every zero at the end and wrote `27` for 27.0. The numbers started again with 1.0, which came after 28.3, so do not compare them to find the newer build. Songs from before v9 say `format 3`, since they never named a build. Another program writes its own name. 1–1,024 characters. Never changes |
 | `savedBy` | The build that last saved it, in the same way |
-| `needs` | Features the song uses that v9 does not have: up to 100 of `{feature, build}`, with the first build that has it. Empty today |
+| `needs` | Features the song uses that v9 does not have: up to 100 of `{feature, build}`, with the first build that has it. In 1.4 there is one, for a song in which an arpeggiator is on: `the arpeggiator (open clankbox.app for the newest version)`, build 1.4. Builds without a feature show its name, so it also says where to go |
 | `name` | Name of the song. Any length, but not only spaces |
 | `project` | The song itself, below |
 | `samples` | One entry for each sound it uses: `id`, `name`, `author`, `source`, `licence` (`unknown`, `CC0`, `CC-BY`, `own`), `tags` (a list of texts), `rootNote` (0–127 or null), and where known `size` in bytes, `hash` (SHA-256) and `original` (`id`, `name`, `size` of a sound that a link by name replaced). `author` and `source` may be empty. The audio is not in the file. A sound that is missing in the browser is silent until it is linked |
@@ -80,6 +80,10 @@ settings of the instrument, and `app`.
 - A Sampler also has `sampleId`, the ID of its sound, which it must have (null or an empty text is refused), the trim points and `zones` (up to 128: `sampleId`, `low`, `high` and `root`, all keys 0–127, `low` not above `high`). `start`, `end`, `loopStart` and
   `loopEnd` are **seconds** of the sound, with 0 ≤ `start` ≤ `loopStart` < `loopEnd` ≤ `end`.
 - A Triple Osc cycle is `""`, or a name of 1–60 characters without a colon, a colon, and 1,024 samples as 16-bit little-endian numbers in Base64.
+- A table of Wave Synth is `""`, or a name of 1–60 characters without a colon, a colon, the number of its cycles (1–32), a colon, and 1,024 samples for each cycle as 16-bit little-endian numbers in Base64.
+  `Own` without one plays the table Basics. An LFO shape is a list of 1–32 points `[x, y, bend]`: `x` from 0 to 1, never falling, the first 0, `y` and `bend` from −1 to 1. The line from one point to the next is
+  `y + (next y − y) · (1 − (1 − t)^(1 + 4 · bend))`, or `t^(1 − 4 · bend)` for a negative bend, and the last point leads to the first at `x` 1. Connections are up to 24 of `{from, to, amount}`, no pair twice,
+  `amount` from −1 to 1. `from` is `e1`–`e3` (envelopes), `l1`–`l3` (LFOs), `vel`, `key` or `rand`, `to` one of `aPos`, `aLevel`, `aPan`, `aFine`, `aSemi`, `aDetune`, `bPos`, `bLevel`, `bPan`, `bFine`, `bSemi`, `bDetune`, `subLevel`, `noiseLevel`, `noiseTone`, `f1Cut`, `f1Res`, `f1Drive`, `f2Cut`, `f2Res`, `f2Drive`, `vol`.
 - Hexa Synth has settings that are records. A patch note is `name` and `author` (up to 60 characters) and `comments` (up to 1,000). Harmonics are `a` and `p`, the level and the phase in turns
   of harmonics 1–128, each 0–1. `fm` and `rm` hold 6 × 6 numbers, one row for each operator that receives: `fm[target · 6 + source]`, counted from 0. `send` is operator 1–6 into the filter.
   `mpan`, `mfx` and `mout` are pan, chorus and output of operators 1–6 and then the filter.
@@ -89,7 +93,10 @@ settings of the instrument, and `app`.
   At rest: every `on` is false, `env` has 0.5 four times, `t` [0, 0.01, 0.3, 0.6], `s` 2 and `y` [0, 0.5, 0, 0], or [0, 1, 0.8, 0] for `Vol`. `lfo` has `spd` 0.5, `tens` 0, `sk` 0, `pw` 0.5, `t` [0, 0]
   and `y` [1, 1]. Curves are 0 at every point, or 1 for `Vol`.
 - `app` holds everything the app adds to a channel after v9, so that a new field can never clash with a setting of a plugin. Fields that were there
-  before stay where they are. It is empty today.
+  before stay where they are. An untouched channel has it empty.
+  `arp`, since 1.4, is the arpeggiator: `{on, mode, rate, octaves, gate, swing}`. `mode` is "Up", "Down", "Up and down", "As played", "Random" or "Chord".
+  `rate` is "1/4", "1/8 D", "1/4 T", "1/8", "1/8 T", "1/16", "1/16 T" or "1/32", which is 4, 3, 8/3, 2, 4/3, 1, 2/3 or 1/2 steps. `octaves` is a whole number 1–4, `gate` 0.05–1, `swing` 0–1. The notes of the pattern
+  are the ones that were written, not what it plays. It is there once somebody used it, and is a need only while a channel has `on`. `core/arp.js` is the rule for what it plays.
 - A Layer (`layer`) plays every channel in `targets`. A Layer cannot be one of them.
 - A macro has `id`, `name`, `value` (0–1) and up to 8 `mappings`: `target`, `min` and `max` (0–1, `min` not above `max`) and `invert`. A destination has one mapping only. Macros may move macros,
   but not in a circle.
@@ -172,6 +179,8 @@ of 32 steps from step 16 has the places from 48, so it differs, and so on. An ex
 | Hexa Synth, random amounts | `next` again and again, from `mix(voice ^ 0x5bd1e995)`. One number each for Pan, Volume, Pitch and Phase of operator 1, then of 2–6, then cutoff and resonance, also where the curve is off |
 | Hexa Synth, envelope variation | `next` again and again, from `mix(voice)` |
 | Hexa Synth, noise of operator `o` in unison voice `v`, both from 0 | `next` from `voice ^ (6v + o + 1) · 0x9e3779b9`, or from 1 if that is 0. Each result `r` is the sample `2r − 1` |
+| Wave Synth, starts and Random | `next` from `voice`, the first four results left out. Then one for each unison voice of oscillator A, then of B: it begins at `result · Random` of its cycle. The next result `r` is the source Random, `2r − 1` |
+| Wave Synth, noise | From the state `s` after that: left from `s`, right from `s · 48271`, both with the lowest bit set. Each step is that of `next`, read as a signed number and divided by 2^31 |
 
 **Tables of noise.** Each sample is `2r − 1` with the next result `r` of `next`. They are made at the sample rate that plays, so an export at another rate has other noise of the same kind.
 
@@ -380,7 +389,7 @@ The loader checks the format, the version and the needs before anything else, an
 | Not JSON, or cut off | `This file is damaged or incomplete, or it is not a Clankbox song.` |
 | No valid version | `This file does not say which format of Clankbox song it is. This build opens formats 1–9.` |
 | Newer version | `This song is in format {version}, saved by Clankbox {build}. This build opens formats 1–9, so it needs a newer version.` |
-| Unknown need | `This song needs Clankbox {build} or newer, because it uses {features}.` |
+| Unknown need | `This song needs Clankbox {build} or newer, because it uses {features}.` Since 1.4 also `Open clankbox.app for the newest version.` |
 | A part of the wrong kind | `Invalid Clankbox project • a part of the file is damaged` |
 | Absent or invalid project object | `Missing project object.` |
 | Missing v1 collections | `Version 1 requires patterns and Timeline clips.` |

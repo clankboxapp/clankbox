@@ -2,6 +2,13 @@
 
 What changed in each version, newest first. [docs/MANUAL.md](docs/MANUAL.md) says how to use and build Clankbox.
 
+## 1.4
+
+- **Wave Synth, a new instrument.** Two oscillators move through wave tables: 14 of our own, or one of yours from a WAV file. Up to nine voices each, a sub, noise, two filters with drive, three envelopes and three LFOs that you draw yourself. **Drag a source onto a knob** and it moves by itself. A ring around the knob shows how far. LFOs follow the tempo of the song. It comes with 27 presets: basses that growl, leads, plucks, pads and a few odd ones. You find it in **Add Channel**, **Synths**. An older Clankbox opens a song with it, keeps its settings and leaves it silent.
+- **An arpeggiator for every instrument.** Hold a chord and it plays note after note, in time. **Arp** in the Piano Roll opens it: the order (up, down, both ways, as played, random or as chords), the speed, up to four octaves, how long each note sounds and how much it swings. It plays the notes of a song, and the keys you hold: on the beat while the song plays, at once when it does not. The Piano Roll shows what is played, bright on top of the notes you drew. **Turn into notes** writes it all down as notes you can change, and one Undo brings the arpeggiator back. On a phone it is in the sound of each melody.
+- **The Reverb needs a quarter of the computing time** it needed before, and sounds exactly the same. Songs with it play more easily on phones and older computers.
+- A song in which an arpeggiator is on needs 1.4. An older version says so and where to get the newest one. All other songs open there as before.
+
 ## 1.3
 
 - **Eight new sounds that a phone can play too:** Pavement Bass, Bouncy Bass, Growl Bass, Evening Keys, Window Stab, First Light Pad, Lantern Lead and Paper Whistle. Each was measured in full and through a small speaker. The Browser lists all sounds of the Advanced Synth under **Synth sounds**, by bass, chords and lead: click to hear one, drag it to the Beat Grid or press **+**. On a phone those that suit the voice come first. All older sounds are unchanged.

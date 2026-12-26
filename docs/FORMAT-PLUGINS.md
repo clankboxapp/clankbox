@@ -13,6 +13,7 @@ or a macro may move. `log` settings move evenly in ratio, as [FORMAT.md](FORMAT.
 | `tripleOsc` | 5. Versions 1–4 open and become 5 | Triple Osc | on the channel | for its length |
 | `fmDuo` | 1 | FM Duo | on the channel | for its length |
 | `hexa` | 1 | Hexa Synth | on the channel | for its length |
+| `wave` | 1 | Wave Synth | on the channel | for its length |
 | `drumPads` | 1 | Drum pads | in `kit` | to its own end, or its length on pads with `envelope` |
 | `kick` | 1 | Kick | on the channel | to its own end |
 | `snare` | 1 | Snare | on the channel | to its own end |
@@ -177,6 +178,72 @@ or a macro may move. `log` settings move evenly in ratio, as [FORMAT.md](FORMAT.
 | `mpan` | Pan | 7 numbers, −1 to 1 |  |  | `[0,0,0,0,0,0,0]` |  |
 | `mfx` | FX | 7 numbers, −1 to 1 |  |  | `[0,0,0,0,0,0,0]` |  |
 | `mout` | Out | 7 numbers, −1 to 1 |  |  | `[1,0,0,0,0,0,0]` |  |
+
+### Wave Synth · `wave`
+
+| Setting | Name | Values | Unit | Scale | Default | Automation |
+|---|---|---|---|---|---|---|
+| `vol` | Volume of the patch | 0 to 1 | 1 = 100% |  | `0.7` | yes |
+| `mono` | Mono | `"Off"`, `"On"` |  |  | `"Off"` |  |
+| `glide` | Glide | 0 to 2 | s |  | `0` |  |
+| `velVol` | Velocity to volume | 0 to 1 | 1 = 100% |  | `0.6` |  |
+| `subOn` | Sub | `"Off"`, `"On"` |  |  | `"Off"` |  |
+| `subOct` | Octave of the sub | -3 to 0, whole |  |  | `-1` |  |
+| `subLevel` | Sub level | 0 to 1 | 1 = 100% |  | `0.5` |  |
+| `subTo` | Where the sub goes | `"Filter 1"`, `"Filter 2"`, `"Both"`, `"No filter"` |  |  | `"No filter"` |  |
+| `noiseLevel` | Noise level | 0 to 1 | 1 = 100% |  | `0` |  |
+| `noiseTone` | Noise tone | 0 to 1 | 1 = 100% |  | `1` |  |
+| `noiseTo` | Where the noise goes | `"Filter 1"`, `"Filter 2"`, `"Both"`, `"No filter"` |  |  | `"Filter 1"` |  |
+| `order` | Order of the filters | `"In a row"`, `"Side by side"` |  |  | `"In a row"` |  |
+| `links` | Connections | connections |  |  | `[]` |  |
+| `aOn` | Oscillator A | `"Off"`, `"On"` |  |  | `"On"` |  |
+| `aTable` | Table of oscillator A | `"Basics"`, `"Pulse"`, `"Bright to dark"`, `"Vowels"`, `"Throat"`, `"Growl"`, `"Fold"`, `"Sync"`, `"Glass"`, `"Organ"`, `"Comb"`, `"Hollow"`, `"Broken"`, `"Steps"`, `"Own"` |  |  | `"Basics"` |  |
+| `aOwn` | Own table of oscillator A | an own table |  |  | `""` |  |
+| `aPos` | Position of oscillator A | 0 to 1 | 1 = 100% |  | `0.66` | yes |
+| `aLevel` | Level of oscillator A | 0 to 1 | 1 = 100% |  | `0.7` | yes |
+| `aPan` | Pan of oscillator A | -1 to 1 | −1 left, 1 right |  | `0` |  |
+| `aSemi` | Pitch of oscillator A | -36 to 36, whole | semitones |  | `0` |  |
+| `aFine` | Fine tuning of oscillator A | -100 to 100 | cents |  | `0` |  |
+| `aVoices` | Unison voices of oscillator A | 1 to 9, whole |  |  | `1` |  |
+| `aDetune` | Unison detune of oscillator A | 0 to 1 | 1 = 100% |  | `0.2` |  |
+| `aSpread` | Unison spread of oscillator A | 0 to 1 | 1 = 100% |  | `0.7` |  |
+| `aPhase` | Random start of oscillator A | 0 to 1 | 1 = 100% |  | `1` |  |
+| `aTo` | Where oscillator A goes | `"Filter 1"`, `"Filter 2"`, `"Both"`, `"No filter"` |  |  | `"Filter 1"` |  |
+| `bOn` | Oscillator B | `"Off"`, `"On"` |  |  | `"Off"` |  |
+| `bTable` | Table of oscillator B | `"Basics"`, `"Pulse"`, `"Bright to dark"`, `"Vowels"`, `"Throat"`, `"Growl"`, `"Fold"`, `"Sync"`, `"Glass"`, `"Organ"`, `"Comb"`, `"Hollow"`, `"Broken"`, `"Steps"`, `"Own"` |  |  | `"Basics"` |  |
+| `bOwn` | Own table of oscillator B | an own table |  |  | `""` |  |
+| `bPos` | Position of oscillator B | 0 to 1 | 1 = 100% |  | `0.3` | yes |
+| `bLevel` | Level of oscillator B | 0 to 1 | 1 = 100% |  | `0.7` | yes |
+| `bPan` | Pan of oscillator B | -1 to 1 | −1 left, 1 right |  | `0` |  |
+| `bSemi` | Pitch of oscillator B | -36 to 36, whole | semitones |  | `0` |  |
+| `bFine` | Fine tuning of oscillator B | -100 to 100 | cents |  | `0` |  |
+| `bVoices` | Unison voices of oscillator B | 1 to 9, whole |  |  | `1` |  |
+| `bDetune` | Unison detune of oscillator B | 0 to 1 | 1 = 100% |  | `0.2` |  |
+| `bSpread` | Unison spread of oscillator B | 0 to 1 | 1 = 100% |  | `0.7` |  |
+| `bPhase` | Random start of oscillator B | 0 to 1 | 1 = 100% |  | `1` |  |
+| `bTo` | Where oscillator B goes | `"Filter 1"`, `"Filter 2"`, `"Both"`, `"No filter"` |  |  | `"Filter 1"` |  |
+| `f1On` | Filter 1 | `"Off"`, `"On"` |  |  | `"On"` |  |
+| `f1Kind` | Kind of filter 1 | `"Low 12"`, `"Low 24"`, `"Band"`, `"High 12"`, `"Notch"` |  |  | `"Low 24"` |  |
+| `f1Cut` | Cutoff of filter 1 | 20 to 20000, whole | Hz | log, step 1 | `6000` | yes |
+| `f1Res`, `f2Res` | Resonance of filter 1 | 0 to 1 | 1 = 100% |  | `0.15` | yes |
+| `f1Drive`, `f2Drive` | Drive of filter 1 | 0 to 1 | 1 = 100% |  | `0` |  |
+| `f1Key`, `f2Key` | Key tracking of filter 1 | 0 to 1 | 1 = 100% |  | `0.3` |  |
+| `f2On` | Filter 2 | `"Off"`, `"On"` |  |  | `"Off"` |  |
+| `f2Kind` | Kind of filter 2 | `"Low 12"`, `"Low 24"`, `"Band"`, `"High 12"`, `"Notch"` |  |  | `"High 12"` |  |
+| `f2Cut` | Cutoff of filter 2 | 20 to 20000, whole | Hz | log, step 1 | `200` | yes |
+| `e1A`, `e2A`, `e3A` | Attack of envelope 1 | 0.001 to 8 | s | log, step 0.001 | `0.004` |  |
+| `e1D` | Decay of envelope 1 | 0.001 to 8 | s | log, step 0.001 | `0.4` |  |
+| `e1S` | Sustain of envelope 1 | 0 to 1 | 1 = 100% |  | `0.8` |  |
+| `e1R`, `e2R`, `e3R` | Release of envelope 1 | 0.001 to 8 | s | log, step 0.001 | `0.18` |  |
+| `e2D`, `e3D` | Decay of envelope 2 | 0.001 to 8 | s | log, step 0.001 | `0.3` |  |
+| `e2S`, `e3S` | Sustain of envelope 2 | 0 to 1 | 1 = 100% |  | `0` |  |
+| `l1Shape`, `l2Shape`, `l3Shape` | Shape of LFO 1 | an LFO shape |  |  | `[[0,0,0.22],[0.25,1,-0.22],[0.5,0,0.22],[0.75,-1,-0.22]]` |  |
+| `l1Sync`, `l2Sync`, `l3Sync` | LFO 1 in time | `"Off"`, `"On"` |  |  | `"On"` |  |
+| `l1Rate` | Rate of LFO 1 | `"4 bars"`, `"2 bars"`, `"1 bar"`, `"1/2"`, `"1/4"`, `"1/4 T"`, `"1/8"`, `"1/8 T"`, `"1/16"`, `"1/16 T"`, `"1/32"` |  |  | `"1/4"` |  |
+| `l1Hz`, `l2Hz`, `l3Hz` | Speed of LFO 1 | 0.02 to 40 | Hz | log, step 0.01 | `2` |  |
+| `l1Start`, `l2Start`, `l3Start` | Start of LFO 1 | `"With song"`, `"Each note"`, `"Once"` |  |  | `"With song"` |  |
+| `l2Rate` | Rate of LFO 2 | `"4 bars"`, `"2 bars"`, `"1 bar"`, `"1/2"`, `"1/4"`, `"1/4 T"`, `"1/8"`, `"1/8 T"`, `"1/16"`, `"1/16 T"`, `"1/32"` |  |  | `"1 bar"` |  |
+| `l3Rate` | Rate of LFO 3 | `"4 bars"`, `"2 bars"`, `"1 bar"`, `"1/2"`, `"1/4"`, `"1/4 T"`, `"1/8"`, `"1/8 T"`, `"1/16"`, `"1/16 T"`, `"1/32"` |  |  | `"1/8"` |  |
 
 ### Sampler · `sampler`
 

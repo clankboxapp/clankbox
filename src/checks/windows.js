@@ -73,6 +73,7 @@ export async function windowChecks({test,assert,nap,until,log,loadDocument}){
    await until(()=>doc()?.getElementById('rows')?.children.length&&firstPicture(doc()),'the app in a frame',20000);
    at('start').click();await until(()=>at('overlay').hidden,'audio in the frame');await doc().fonts.ready;
    await add('hexa');for(const tab of ['main','op1','f1','fx']){doc().querySelector('.hexaTab[data-tab='+tab+']').click();await look('Hexa Synth '+tab,at('dialog'),'hexa');}
+   await add('wave');for(const source of ['e1','l1','vel']){doc().querySelector('.waveSources [data-source='+source+']').click();await look('Wave Synth '+source,at('dialog'),'wave');}
    await add('tripleOsc');await look('Triple Osc',at('dialog'),'tripleOsc');
    for(const b of doc().querySelectorAll('.shapeButtons [title=Custom]'))b.click();await look('Triple Osc with Custom shapes',at('dialog'),'tripleOsc');
    doc().querySelector('.channelSettingsButton').click();await drawn();await look('Channel settings',at('dialog'),'settings');
@@ -109,7 +110,7 @@ export async function windowChecks({test,assert,nap,until,log,loadDocument}){
    }
   }finally{frame.remove();await back();localStorage.removeItem('clankerstudio.dock');localStorage.removeItem('ClankerStudio.padsAdvanced');}
   log('Phase 27.5 windows, pages and effects looked at, kinds of control with focus',seen,kinds.size);
-  assert(seen===18+Object.keys(effectTypes).length&&kinds.size>20&&!wrong.length,seen+' windows, '+wrong.length+' findings: '+[...new Set(wrong)].slice(0,60).join(' | '));
+  assert(seen===21+Object.keys(effectTypes).length&&kinds.size>20&&!wrong.length,seen+' windows, '+wrong.length+' findings: '+[...new Set(wrong)].slice(0,60).join(' | '));
  });
  await test('Phase 27.5 · Hexa Synth uses full words, tooltips start with the full name and the old words are found',async()=>{
   await blank();const c=await open('hexa'),dialog=$('dialog'),wrong=[],labels={};

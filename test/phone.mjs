@@ -70,6 +70,12 @@ const tests={
   await h.tap(['.padName',0],.5);await h.move(await h.spot('#ideaField',.8,.3),await h.spot('#ideaField',.2,.3));const after=(await h.newest()).project.channels[0];assert(after.tone<.2);
   await h.say('As it was');doc=await h.newest();assert.deepEqual([doc.project.channels[0].tone,doc.project.channels[0].drive],[c.tone,c.drive]);await h.say('Punch');await h.say('Switch off');doc=await h.newest();assert.equal(doc.project.channels[0].mute,true);assert.equal(doc.project.channels[0].tone,.8);assert(before!==undefined);
  },
+ async 'Clankbox 1.4 · the arpeggiator on a phone: on, another order, off, and back as it was'(open){
+  const h=await open();await h.start();await h.tap('#ideaTab-melody');await h.wait(300);await h.tap('#ideaSound');await h.wait(200);const arp=async()=>{const doc=await h.newest();validateDocument(doc);return [doc.project.channels.map(c=>c.app.arp).filter(Boolean),doc.needs.length];};
+  await h.shot('sound of a melody');await h.say('Up');let [[a],needs]=await arp();assert.equal(a.on&&a.mode,'Up');assert.equal(needs,1);
+  await h.say('Random');[[a]]=await arp();assert.equal(a.mode,'Random');await h.say('Held notes');[[a],needs]=await arp();assert.equal(a.on,false);assert.equal(needs,0);
+  await h.say('Chord');await h.say('As it was');assert.deepEqual(await arp(),[[],0]);await h.say('Done');
+ },
  async 'notes: a tap adds, a swipe makes longer, several at once, up and down scrolls'(open){
   const h=await open();await h.start();await h.tap('#ideaTab-melody');const {p}=h,t=Date.now();let rows;while((rows=await toneRows(p)).length<5&&Date.now()-t<2000)await h.wait(20);if(Date.now()-t>=100)console.log('  late: '+h.how+' · the rows of Melody after '+(Date.now()-t+120)+' ms');assert(rows.length>=5,'rows '+rows);const at=(k,i)=>[['.toneLane',rows[k]],(i+.5)/16];
   await h.tap(...at(1,0));await h.tap(...at(3,0));await h.move(await h.spot(...at(2,4)),await h.spot(...at(2,7)));await h.shot('melody');let doc=await h.newest(),[[name,notes]]=melody(doc);validateDocument(doc);

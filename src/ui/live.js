@@ -16,6 +16,7 @@ import {projectBusy,rendering,syncDirty} from './projects.js';
 import {editable,fieldControl} from './controls.js';
 import {paintTransport,tellEmptySong} from './transport.js';
 import {noteName} from '../storage/library.js';
+import {holdForArp,leaveArp} from './live-arp.js';
 
 // Each held input keeps its original channel and voice until release, even
 // when the user switches editors, patterns or MIDI channels in the meantime.
@@ -128,12 +129,15 @@ function inputOn(token,key,velocity,source,controller=null){
  if(!engine.ctx||engine.ctx.state!=='running'||key<0||key>limits.MIDI_MAX)return;
  if(heldInputs.has(token))inputOff(token,true);
  const c=current(),time=engine.soon();
- const hit=engine.buses.get(c.id)?.audible?engine.instruments.get(c.id).trigger(key,velocity,time,undefined,true):null;
- const state={key,channel:c,velocity,source,hit,controller,take:recordingStart(c,key,velocity),sustained:false};
+ const state={key,channel:c,velocity,source,hit:null,controller,take:recordingStart(c,key,velocity),sustained:false};
  heldInputs.set(token,state);
+ if(engine.buses.get(c.id)?.audible){
+  state.arp=holdForArp(state,applyExpression);
+  if(!state.arp)state.hit=engine.instruments.get(c.id).trigger(key,velocity,time,undefined,true);
+ }
  if(controller)applyExpression(state);
  highlightKeys();
- return hit;
+ return state.hit;
 }
 function inputOff(token,force=false){
  const state=heldInputs.get(token);
@@ -141,7 +145,7 @@ function inputOff(token,force=false){
  if(!force&&state.controller?.pedal){state.sustained=true;return;}
  heldInputs.delete(token);
  const time=engine.ctx.currentTime;
- state.hit?.noteOff?.(time);
+ if(state.arp)leaveArp(state);else state.hit?.noteOff?.(time);
  if(commitRecording(state.take,time)){notesChanged();commitEdit('Record note',thisTake());}
  highlightKeys();
 }

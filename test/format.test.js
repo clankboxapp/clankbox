@@ -32,14 +32,14 @@ test('Phase 26.2 · one song of every format from 1 to 8 opens as format 9 and s
 test('Phase 26.2 · a song names what it needs, and a build without it opens nothing',()=>{
  const doc=toDocument(createProject(true),'Needs');assert.deepEqual(doc.needs,[]);assert.equal(message(doc),'');
  doc.needs=[{feature:'fractional-tempo',build:'30'},{feature:'tempo-map',build:'31.2'}];doc.project.tempo=120.5;
- assert.match(message(doc),/needs Clankbox 31\.2 or newer, because it uses fractional-tempo, tempo-map/);
+ assert.match(message(doc),/needs Clankbox 31\.2 or newer, because it uses fractional-tempo, tempo-map\. Open clankbox\.app for the newest version\./);
  for(const bad of [{},[{}],[{feature:'x'}],[{feature:'x',build:'soon'}]])assert.match(message({...doc,needs:bad}),/list of needs/);
  assert.match(message({...doc,version:10,savedBy:'31.0.0',needs:'anything',project:7}),/format 10, saved by Clankbox 31\.0\.0.*needs a newer version/);
  // A build that has the feature opens the same file.
  try{for(const {feature,build} of doc.needs)features[feature]={build,used:p=>p.tempo%1!==0};
   assert.match(message(doc),/tempo must be an integer/);doc.project.tempo=120;assert.equal(message(doc),'');
   assert.deepEqual(toDocument(createProject(true)).needs,[]);
- }finally{for(const key of Object.keys(features))delete features[key];}
+ }finally{for(const {feature} of doc.needs)delete features[feature];}
 });
 test('Phase 26.2 · an unknown field is kept and named on every part of a song',()=>{
  const {doc,places}=strangeEverywhere(open(withHexa(fixture('phase23-3')))),now=open(doc),found=unknownFields(now);

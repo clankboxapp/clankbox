@@ -11,6 +11,7 @@ import {activeDrags,flushWheel,wheelWriting} from './controls.js';
 import {projectBusy,rendering,syncDirty} from './projects.js';
 import {drawRoll,patternHere,roll} from './piano-roll.js';
 import {songEdited} from './song-roll.js';
+import {paintArp} from './arp.js';
 import {mixView,renderMixer} from './mixer.js';
 import {syncMasterDisplay} from './status.js';
 import {current,setSelected} from './dock.js';
@@ -39,6 +40,9 @@ function historyButtons(){
 // Where on a phone a change was made. Undo there only takes back what one can see.
 let placeNow=null;
 export const markPlaces=fn=>{placeNow=fn;},lastPlace=()=>Project.history.past.at(-1)?.place;
+// What else shows the song and has to look at it again after Undo and Redo.
+let restored=null;
+export const onRestore=fn=>{restored=fn;};
 // `take` gathers the edits of one recording into one undo step.
 function commitEdit(label,take=null){
  if(restoring||!label||wheelWriting)return;
@@ -112,6 +116,7 @@ function restoreMusic(next){
   for(const c of Project.channels)$('row'+c.id).querySelector('.route').value=String(c.route);
   updateMute();reflectNotes();drawGraph();drawRoll();
  }
+ paintArp();restored?.();
  if($('dialog').open){
   const editor=$('dialog').editor;
   if(editor?.lane||editor?.macros)editor.refresh();

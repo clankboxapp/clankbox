@@ -9,7 +9,8 @@ import {plugins} from '../src/core/registry.js';
 
 // The two files of version 9 as Clankbox 1.0 wrote them. They are never written again, whatever fails here.
 // A field, a plugin or a setting that comes after 1.0 is named in this list instead.
-const later=[];
+// Since 1.4: Wave Synth and the arpeggiator of a channel. test/arp.test.js and test/wave.test.js look at them.
+const later=['wave','channel app · arp','arpeggiator'];
 const sha=b=>createHash('sha256').update(b).digest('hex'),bytes=f=>readFileSync('test/locked/'+f);
 const open=(doc,said=[])=>validateDocument(structuredClone(doc),said,said);
 const locked=JSON.parse(bytes('v9.json'));
@@ -26,7 +27,7 @@ test('Clankbox 1.0 · the locked song uses every field, and opening it changes n
   'pattern clip':clips('pattern'),'audio clip':clips('audio'),'automation clip':clips('automation'),point:clips('automation').flatMap(c=>c.points),
   sound:locked.samples,'original sound':locked.samples.map(s=>s.original).filter(Boolean),zone:p.channels.flatMap(c=>c.zones??[]),pad:pads,'pad layer':pads.flatMap(x=>x.layers)};
  const missing=[];
- for(const [kind,fields] of Object.entries(known)){
+ for(const [kind,fields] of Object.entries(known))if(!later.includes(kind)){
   assert(records[kind]?.length,'the locked song has no '+kind);const there=new Set(records[kind].flatMap(r=>Object.keys(r)));
   for(const field of fields)if(field&&!there.has(field)&&!later.includes(kind+' · '+field))missing.push(kind+' · '+field);
  }

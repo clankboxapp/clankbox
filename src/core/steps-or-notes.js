@@ -6,6 +6,7 @@ import {patternRuns} from './clips.js';
 import {warp,warpEnd} from './math.js';
 import {instrumentFor,sustains} from './registry.js';
 import {readSteps} from './step-notes.js';
+import {arpOf} from './arp.js';
 
 const EVEN=1e-7,SAME=.001;
 export const inside=(p,note)=>note.start<p.length;
@@ -51,7 +52,7 @@ function clipDiffers(p,c,note,timing,runs,frames,region){
 // instrument holds, `timing.varies(key)` says that it picks layers at random.
 // `region` is the loop region in use, or null.
 export function planNotes(p,c,steps,timing,clips=[],frames=p.length,region=null){
- const changes={chance:0,between:0,end:0,clip:0,layers:0,random:0,stacked:0},runs=patternRuns(clips),notes=[];
+ const changes={chance:0,between:0,end:0,clip:0,layers:0,random:0,stacked:0,arp:arpOf(c)?steps.length:0},runs=patternRuns(clips),notes=[];
  const placed=p.notes[c.id].filter(n=>inside(p,n));
  for(const step of steps){
   const room=p.length-step.start,n={step,key:step.key,start:step.start,length:Math.min(step.length,room),velocity:step.velocity,hold:timing.hold(step.key)};

@@ -3,6 +3,7 @@
 import {channelFields} from './describe.js';
 import {effectFor,instrumentFor} from './registry.js';
 import {makeLayer,makePad} from './pads.js';
+import {arpOf,newArp} from './arp.js';
 
 // The names of the app so far. Songs of all three open, and a save writes the first.
 export const FORMAT='Clankbox',FORMATS=[FORMAT,'ClankerStudio','Pulse Studio'];
@@ -12,7 +13,9 @@ export const build=typeof CLANKER_VERSION==='undefined'?'0':CLANKER_VERSION;
 // Features of this build that v9 did not have when it was new. Each entry is
 // {build,used(project)}: the build that brought it, and whether a song uses it.
 // A save lists the ones in use, and a build without them refuses the song.
-export const features={};
+// Builds that do not know a feature show its name in their message, so it also says where to go.
+const NEWEST='open clankbox.app for the newest version';
+export const features={['the arpeggiator ('+NEWEST+')']:{build:'1.4',used:project=>project.channels.some(arpOf)}};
 export const needsOf=project=>Object.entries(features).filter(([,f])=>f.used(project)).map(([feature,{build}])=>({feature,build}));
 export const unknownSound=sound=>Object.fromEntries(Object.entries(sound).filter(([key])=>!known.sound.has(key)));
 const text=x=>typeof x==='string'&&x.length>0&&x.length<=100;
@@ -32,7 +35,7 @@ export function checkNeeds(doc){
  const missing=doc.needs.filter(n=>!Object.hasOwn(features,n.feature));
  if(!missing.length)return;
  const last=missing.reduce((a,b)=>newer(b.build,a.build)?b:a).build;
- throw new Error('This song needs Clankbox '+last+' or newer, because it uses '+missing.map(n=>n.feature).join(', ')+'.'+here);
+ throw new Error('This song needs Clankbox '+last+' or newer, because it uses '+missing.map(n=>n.feature).join(', ')+'.'+(missing.some(n=>n.feature.includes(NEWEST))?'':' '+NEWEST[0].toUpperCase()+NEWEST.slice(1)+'.')+here);
 }
 
 // Every field each record can have. A record with another one still opens. The
@@ -40,7 +43,7 @@ export function checkNeeds(doc){
 const fields={
  file:'format version madeBy savedBy needs name project samples',
  project:'channels patterns pattern '+'playlist'+' tempo numerator denominator swing mode loop metro metroVolume performance master mixer preview',
- 'channel app':'',kit:'pads',
+ 'channel app':'arp',arpeggiator:Object.keys(newArp()).join(' '),kit:'pads',
  keyboard:'octave velocity quantize countIn',
  macro:'id name value mappings',mapping:'target min max invert',target:'kind id key pluginId',
  pattern:'id name color length tracks notes',step:'on velocity pitch chance',note:'id key start length velocity pan',
@@ -91,7 +94,7 @@ export function unknownFields(doc){
    }
    if(def.arrays)look(c[def.valueKey],def.id+' setting',new Set(Object.keys(def.defaults[def.valueKey])));
   }
-  look(c.app,'channel app');
+  look(c.app,'channel app');if(c.app.arp)look(c.app.arp,'arpeggiator');
   for(const m of c.macros){look(m,'macro');for(const link of m.mappings){look(link,'mapping');look(link.target,'target');}}
  }
  for(const q of p.patterns){

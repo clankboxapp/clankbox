@@ -94,6 +94,18 @@ With **Draw**, a click or a drag to the side makes a note. Drag up or down on an
 
 **Song** at the top of the **Piano Roll** shows the channel in the whole song, with the name of each clip above its notes. You can look, listen and click the ruler there. Double-click a note to change it: its pattern opens at that note. **Pattern** takes you back.
 
+### Arpeggio
+
+**Arp** in the **Piano Roll** plays held notes one after another, with any instrument.
+
+1. Draw a chord, or hold one on the keyboard.
+2. Click **Arp**, then **Arpeggiator**.
+3. Choose an **Order** and a **Speed**.
+
+**Octaves** lets it climb further, **Gate** makes each note shorter or longer, and **Swing** moves every second one back. The notes you drew are dim now, and what plays is bright. In a recording your chord is written as you held it.
+
+**Turn into notes** writes down what it plays in every pattern of the channel and switches it off, so you can change single notes. One Undo brings it back. **Random** plays another order at each place in the song, and writes down the first one. Steps of the **Beat Grid** play as they are.
+
 Every key of the **Piano Roll** shows its name. Middle C, MIDI note 60, is shown as C5. Some programs call it C3 or C4.
 
 ## Drum pads
@@ -139,6 +151,17 @@ You find it in **Essentials**. Three oscillators sound together.
 - **Connections** decides what you hear: an operator plays From its column Into the row, the Filter 1 row sends to the filter, and nothing sounds without Out or FX. Point at a knob to see a zero.
 - Each operator has Pan, Volume, Pitch and Phase articulations with an envelope, an LFO and six mappings. Click **Envelope**, **LFO** or a mapping, switch on **Use this curve** and drag its points. Right-click an envelope point to move the S marker.
 
+## Wave Synth
+
+**Add Channel**, **Synths**, **Wave Synth**. Go through the presets first: **Warehouse Growl** is a bass that talks, **Glass Cutter** a bright lead, **Slow Morning** a pad.
+
+- Each oscillator moves through a table of waves. Drag across the picture and listen how **Position** changes the sound.
+- Drag **LFO 1** from the lower half onto a knob. A ring shows how far the knob moves by itself, and **Amount** in the list sets it. **×** takes it off again.
+- Click an LFO to draw it. Drag its points, bend the lines between them, and double-click for a new point. With **In time** on it follows your tempo.
+- For a growl: **Mono** on, a bass note, **LFO 1** on **Position** and on **Cutoff**, and some **Drive**.
+- For a wide sound raise **Voices** and **Detune**. For a deep one switch on **Sub**.
+- **Load table** takes a WAV with one cycle, or with cycles of 2,048 samples in a row. The table stays inside your song.
+
 ## FM Duo
 
 Choose **FM Duo** in **Essentials** for bells, keys and bass.
@@ -149,7 +172,7 @@ Choose **FM Duo** in **Essentials** for bells, keys and bass.
 
 ## Which instrument settings can move during a song
 
-**Triple Osc** and **FM Duo** both support automation of channel volume and pan. **Triple Osc** can also move **Cutoff** and **Resonance**, and **FM Duo** its **Wave**. A change of another setting is heard from the next note on.
+**Triple Osc** and **FM Duo** both support automation of channel volume and pan. **Triple Osc** can also move **Cutoff** and **Resonance**, and **FM Duo** its **Wave**. **Wave Synth** can move **Volume**, **Position**, **Level**, **Cutoff** and **Resonance**. A change of another setting is heard from the next note on.
 
 ## Layout and themes
 

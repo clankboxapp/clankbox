@@ -453,5 +453,5 @@ class SilentInstrument extends Instrument{
  trigger(){return null;}
 }
 
-export {envelopeCurve,KeyboardVoice,Drum,TripleOsc,FMDuo,HeldSine,Layer,SampleVoice,Sampler,SilentInstrument,Synth,reverseSample,
+export {envelopeCurve,KeyboardVoice,makeRoom,yieldToLater,Drum,TripleOsc,FMDuo,HeldSine,Layer,SampleVoice,Sampler,SilentInstrument,Synth,reverseSample,
  samplerDefaults};

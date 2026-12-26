@@ -6,6 +6,7 @@ import {metadata,validMetadata,validZones} from './sounds.js';
 import {canSidechain,sidechainSource} from './routing.js';
 import {validTarget,validPoints,macroGraph,checkMappings} from './automation.js';
 import {FORMATS,checkNeeds,projectVersion} from './format.js';
+import {validArp} from './arp.js';
 // Project JSON keeps references, never sample bytes, audio nodes or the undo log.
 // Validate the entire graph before touching the live session or allocating DSP.
 const projectMigrations={
@@ -215,6 +216,7 @@ function validate(doc,dropped=[],repaired=null){
  check(patterns.has(p.pattern),'selected pattern does not exist');
  for(const c of p.channels){
   check(volume(c)&&num(c.pitch,-36,36)&&Array.isArray(c.targets)&&obj(c.app),'channel settings for channel '+c.id);
+  check(c.app.arp===undefined||validArp(c.app.arp),'arpeggiator on channel '+c.id);
   check(integer(c.route,limits.MASTER,limits.LAST_INSERT),'channel '+c.id+' must route to master or Insert 1–'+limits.LAST_INSERT);
   check(pluginIdentity(c),'plugin ID or version on channel '+c.id);
   check(Array.isArray(c.macros)&&c.macros.length<=limits.MACROS,'macro count on '+c.name);

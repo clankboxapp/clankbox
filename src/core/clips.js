@@ -2,6 +2,7 @@ import {clamp,range,unswung} from './math.js';
 import {Project,newId,selectedPattern,patternById} from './project.js';
 import {sustains} from './registry.js';
 import {automationEvents,slicePoints} from './automation.js';
+import {playedIn} from './arp.js';
 // Clips use sixteenths for placement. Audio offsets and lengths are seconds,
 // Sync keeps a clip's beat length constant by resampling the source.
 import * as limits from './limits.js';
@@ -121,18 +122,18 @@ function songScore(frames){
    const i=(x-clip.start+clip.offset)%p.length;
    events.push({pos:x-left,pattern:p,i,clip});
   }
-  const first=from-(from-clip.start+clip.offset)%p.length;
+  const first=from-(from-clip.start+clip.offset)%p.length,played=new Map(Project.channels.map(c=>[c,playedIn(p,c)]));
   for(let start=first;start<stop;start+=p.length){
    for(const channel of Project.channels){
-    for(const note of p.notes[channel.id]){
-     const x=start+note.start;
-     const end=Math.min(x+note.length,stop,start+p.length);
-     if(note.start>=p.length||end<=from||x>=stop)continue;
+    for(const {note,start:at,length,...hit} of played.get(channel)){
+     const x=start+at;
+     const end=Math.min(x+length,stop,start+p.length);
+     if(at>=p.length||end<=from||x>=stop)continue;
      // If a region begins inside a held chord, start the remaining gate.
      // Drum hits and one-shots belong only to their original onset.
      if(x<from&&!sustains(channel))continue;
      const onset=Math.max(from,x);
-     events.push({pos:onset-left,pattern:p,channel,note,clip,span:end-onset});
+     events.push({pos:onset-left,pattern:p,channel,note,clip,span:end-onset,...hit});
     }
    }
   }
@@ -148,8 +149,8 @@ function scoreEvents(frames){
   events.push({pos,pattern,i});
   if(i!==0)return;
   for(const c of Project.channels){
-   for(const n of pattern.notes[c.id]){
-    if(n.start>=0&&n.start<pattern.length)events.push({pos:pos+n.start,pattern,channel:c,note:n});
+   for(const {note,start,length,...hit} of playedIn(pattern,c)){
+    if(start>=0&&start<pattern.length)events.push({pos:pos+start,pattern,channel:c,note,...hit,...hit.octave===undefined?{}:{span:length}});
    }
   }
  });

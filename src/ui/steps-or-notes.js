@@ -13,6 +13,7 @@ import {current} from './dock.js';
 import {$,btn,el,toast} from './dom.js';
 import {notesChanged,patternHere,roll} from './piano-roll.js';
 import {reflectSteps} from './rack.js';
+import {arpOf} from '../core/arp.js';
 
 export const USES_NOTES='This channel uses notes here. Edit them in the Piano Roll.';
 export const count=(n,one,many)=>n===1?'1 '+one:n+' '+many;
@@ -50,7 +51,8 @@ const reasons=[
  ['clip',n=>count(n,'step','steps')+' would sound different in the Timeline, where a clip or the loop region cuts notes but lets steps ring.'],
  ['layers',n=>count(n,'step plays','steps play')+' layered instruments that hold '+(n===1?'it':'them')+' for different lengths. One note cannot hold both, so all would last as long as the longest.'],
  ['random',n=>count(n,'step picks its layer','steps pick their layers')+' at random. '+(n===1?'It will pick again, once.':'They will pick again, once.')],
- ['stacked',n=>count(n,'step has','steps have')+' a note in the same place. Both play now, so '+(n===1?'it sounds':'they sound')+' louder.']];
+ ['stacked',n=>count(n,'step has','steps have')+' a note in the same place. Both play now, so '+(n===1?'it sounds':'they sound')+' louder.'],
+ ['arp',n=>'The arpeggiator of this channel plays notes and leaves steps alone, so it would play '+(n===1?'this one.':'these '+n+'.')]];
 function ask(title,lines,go){
  const box=modal(title);
  for(const line of lines)box.append(el('p','',line));
@@ -155,6 +157,7 @@ export function convertNotes(c=current(),p=patternHere()){
  if(longer||shorter)lines.push((longer&&shorter?count(longer,'note','notes')+' will sound longer, '+shorter+' shorter.':
   count(longer||shorter,'note','notes')+' will sound '+(longer?'longer.':'shorter.'))+' A step has no length of its own.');
  if(random)lines.push(reasons.find(([key])=>key==='random')[1](random).replace(/step/g,'note'));
+ if(arpOf(c))lines.push('The arpeggiator plays notes only, so each step will sound once.');
  if(hidden)lines.push(count(hidden,'hidden note','hidden notes')+' after the pattern end will be removed.');
  if(lines.length)ask('Convert notes to steps',lines,go);else go();
 }

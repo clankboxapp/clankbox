@@ -187,6 +187,7 @@
    <div id="noteTools" class="segment"><button id="drawNotes" title="Draw notes or drag existing ones">Draw</button><button id="paintNotes" title="Stamp notes across the grid in one drag">Paint</button><button id="selectNotes" title="Select notes with a box or Shift-click">Select</button><button id="eraseNotes" title="Drag to remove notes">Erase</button><button id="moveNotes" data-icon="hand" title="Drag to move the view. No note changes (V)">Move</button></div>
    <label>Snap <select id="noteSnap" title="Piano Roll snap and record quantization. Line follows the finest grid line shown at this zoom."></select></label>
    <label>Chord <select id="chord" title="Draw intervals above the clicked root"></select></label>
+   <button id="arpButton" title="Arpeggiator: play held notes one after another, on any instrument" aria-controls="arpTools">Arp</button>
    <button id="quantize" title="Quantize selected notes (Q)">Quantize</button>
    <button id="repeatNotes" title="Repeat the selection, or all notes, to the right (Ctrl+B)">Repeat</button>
    <button id="human" title="Vary selected timing and velocity">Humanize</button>
@@ -196,6 +197,15 @@
    <button id="transposeUp" title="Transpose up a semitone (↑)">+1</button>
    <button id="octDown" title="Transpose down an octave (Shift+↓)">−12</button>
    <button id="octUp" title="Transpose up an octave (Shift+↑)">+12</button></div>
+  </div>
+  <div id="arpTools" class="rollTools" role="group" aria-label="Arpeggiator" hidden>
+   <label class="switch" title="Play the notes of this channel one after another, in the song and under your hands"><input id="arpOn" type="checkbox">Arpeggiator</label>
+   <label>Order <select id="arpMode" title="In which order held notes play"></select></label>
+   <label>Speed <select id="arpRate" title="How long each note takes"></select></label>
+   <label>Octaves <select id="arpOctaves" title="Over how many octaves it goes up"></select></label>
+   <div id="arpGate" class="control barControl" title="How much of its time each note sounds"></div>
+   <div id="arpSwing" class="control barControl" title="How late every second note comes"></div>
+   <button id="arpNotes" title="Write down what the arpeggiator plays, as notes in every pattern of this channel, and switch it off">Turn into notes</button>
   </div>
   <div id="rollMain">
    <div id="rollSurface"><canvas id="pianoCanvas" aria-label="Piano Roll grid" title="Draw or move notes. Alt bypasses snap. Double-click to edit. Drag the right edge to resize. Right-click to erase. The middle button moves the view."></canvas><canvas id="rollCursor"></canvas></div>

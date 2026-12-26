@@ -71,20 +71,21 @@ function say(text,tag='p',css='infoLine'){
 const screens=[
  '{Browser} holds the sounds you can use, built in and your own.',
  '{Beat Grid} is where you make a pattern, one row for each sound.',
- '{Piano Roll} is for melodies and chords. {Song} shows the whole song.',
- '{Timeline} puts patterns one after another, so they become a song.',
- '{Mixer} sets how loud each sound is and adds effects.'
+ '{Piano Roll} is for melodies and chords. {Song} shows the whole song. {Arp} plays chords note by note.',
+ '{Timeline} joins patterns into a song.',
+ '{Mixer} sets how loud each sound is and adds effects.',
+ 'In {Wave Synth}, drag a source onto a knob to move it.'
 ];
 const saving=[
- 'Clankbox keeps a copy of unsaved work in this browser every half minute, in case of a crash. Your song is saved only when you click {Save in browser}.',
- 'Saved songs stay in this browser on this computer. Deleting the browser’s site data deletes them too. For songs you care about, click {Save to file}. The chain beside it makes a link and stores the song locked on clankbox.app.',
+ 'Every half minute Clankbox keeps a copy in case of a crash. Your song is saved only when you click {Save in browser}.',
+ 'Saved songs stay in this browser. Deleting its site data deletes them too. For songs you care about, click {Save to file}. The chain beside it makes a link and stores the song locked on clankbox.app.',
  'With sounds you recorded or imported, choose {Song with sounds}. Then it plays on another computer too.'
 ];
 const silent=[
  'Is something playing? Press Space. {Pattern} plays only the pattern you see, {Song} plays the {Timeline}.',
  'Is it turned down? Check {Master} at the top, the volume of your computer and whether the browser tab is muted.',
- 'Is a channel muted? A lit {M} silences a row. A lit {S} silences all the others.',
- 'Do the bars in the {Master} panel move, but you hear nothing? Then the sound goes to other speakers. Check the sound output of your computer.'
+ 'Is a channel muted? A lit {M} silences its row, a lit {S} all others.',
+ 'Do the bars in the {Master} panel move? Then the sound goes to other speakers. Check the sound output of your computer.'
 ];
 function list(lines,tag='ul'){
  const box=el(tag,'helpList');for(const line of lines)box.append(say(line,'li',''));return box;

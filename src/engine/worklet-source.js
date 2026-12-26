@@ -102,7 +102,9 @@ registerProcessor('clankerstudio-blend',ClankerStudioBlend);
 // Each folder's code sits in a block of its own with the constants its
 // descriptor names, so two plugins cannot clash.
 const pluginCode=([id,source])=>'{\n'+Object.entries(plugins.get(id).constants??{}).map(([name,value])=>'const '+name+'='+JSON.stringify(value)+';\n').join('')+source+'}\n';
+// In the audio thread sampleRate is a question to the browser, and slow: asked for every sample, it was three quarters
+// of what the Reverb cost. So all of the code finds a number of its own under that name.
 function workletCode(processorSource,pluginAudio){
- return crusherModule+'\nconst SPECS='+JSON.stringify(workletSpecs())+',KEY_DELAY='+limits.KEY_DELAY+',FINISHER_LOOKAHEAD='+limits.FINISHER_LOOKAHEAD+';\n'+processorSource+pluginAudio.map(pluginCode).join('');
+ return 'const sampleRate=globalThis.sampleRate;\n'+crusherModule+'\nconst SPECS='+JSON.stringify(workletSpecs())+',KEY_DELAY='+limits.KEY_DELAY+',FINISHER_LOOKAHEAD='+limits.FINISHER_LOOKAHEAD+';\n'+processorSource+pluginAudio.map(pluginCode).join('');
 }
 export {writePCM,workletCode};

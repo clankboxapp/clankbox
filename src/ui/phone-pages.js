@@ -19,6 +19,8 @@ import {commitEdit,travelHistory} from './history.js';
 import {activeColumn,activePattern,displayed,setDisplayed} from './dock.js';
 import {paintTransport,setTempo} from './transport.js';
 import {syncDirty} from './projects.js';
+import {arpOf} from '../core/arp.js';
+import {setArp} from './arp.js';
 import {newBeat,nothingYet,nowSong,phoneMenu,redraw,turnWords,turnedPage} from './phone.js';
 import {drawTap,installTap,leaveTap,tapSheet} from './tap-in.js';
 
@@ -529,6 +531,8 @@ export function closeSheet(){
  if(sheet==='tap')leaveTap();
  sheet='';$('ideaSheet').hidden=true;$('ideaSheet').replaceChildren();$('ideaSheet').className='';$('ideaMenu').setAttribute('aria-expanded','false');later();
 }
+// After Undo a window would go on showing what was taken back, so it closes. Tap it in draws itself anew, and its Start over is an Undo.
+export const closeOld=()=>{if(sheet!=='tap')closeSheet();};
 export function choices(names,on,pick){
  const box=el('div','ideaPick');names.forEach((name,i)=>{const b=btn(name,name,()=>{pick(i);[...box.children].forEach((q,k)=>toggle(q,k===i));});toggle(b,i===on);box.append(b);});return box;
 }
@@ -617,7 +621,7 @@ function mixSheet(box){
 // Up may move two of them. The number is the most that sounds good.
 const FIELDS={
  synth:{x:['cutoff'],y:[['q',14],['noise',.25]]},tripleOsc:{x:['cutoff'],y:[['q',14]],open:['filterOn','Off','On']},
- fmDuo:{x:['init'],y:[['modCoarse',9]]},hexa:{x:['f1Cut'],y:[['f1Res',.85]]},sampler:{x:['cutoff'],y:[['resonance',12]],open:['filter','off','lowpass']}
+ fmDuo:{x:['init'],y:[['modCoarse',9]]},hexa:{x:['f1Cut'],y:[['f1Res',.85]]},wave:{x:['f1Cut'],y:[['f1Res',.7],['f1Drive',.5]],open:['f1On','Off','On']},sampler:{x:['cutoff'],y:[['resonance',12]],open:['filter','off','lowpass']}
 };
 // Three characters for each drum: decay, tone, drive. A kick needs some drive, or a small speaker plays nothing of it.
 const CHARACTERS={
@@ -680,8 +684,14 @@ function soundSheet(box,c){
  }):c.type==='layer'||def.outputs?.(c).size?null:el('p','','No mixer track is free for an echo.');
  const foot=el('div','ideaPick'),mute=btn(c.mute?'Switch on':'Switch off','Mute this sound or not',()=>{engine.change(()=>{c.mute=!c.mute;engine.sync();});mute.textContent=c.mute?'Switch on':'Switch off';done((c.mute?'Switch off ':'Switch on ')+c.name);});
  foot.append(mute,btn('As it was','Back to how it was when you opened this',()=>{
-  engine.change(()=>{engine.invalidateScore();Object.assign(own(),structuredClone(keep));const mine=now();for(const id of new Set([mine.route,route]))if(id)Project.mixer[id-1]=structuredClone(mixer[id-1]);mine.route=route;mine.volume=volume;engine.sync();});done('Sound as it was');sheet='';openSheet('sound:'+c.id);play();
+  engine.change(()=>{engine.invalidateScore();Object.assign(own(),structuredClone(keep));const mine=now();for(const id of new Set([mine.route,route]))if(id)Project.mixer[id-1]=structuredClone(mixer[id-1]);mine.route=route;mine.volume=volume;if(arpBefore)mine.app.arp=structuredClone(arpBefore);else delete mine.app.arp;engine.sync();});done('Sound as it was');sheet='';openSheet('sound:'+c.id);play();
  }),btn('Done','Close',closeSheet,'primary'));
+ const arpBefore=structuredClone(c.app.arp);
+ // The arpeggiator, for sounds that play notes. Speed, octaves and the rest wait on the computer.
+ if(!percussive(c)&&!def.kit){
+  const orders=['Up','Down','Random','Chord'],on=arpOf(now()),names=['Held notes',...orders];
+  stack.append(Object.assign(choices(names,on?orders.indexOf(on.mode)+1:0,i=>{setArp(now(),i?{on:true,mode:orders[i-1]}:{on:false});done(i?'Arpeggio '+orders[i-1]:'Switch arpeggiator off');}),{id:'ideaArp',className:'ideaPick many'}));
+ }
  stack.append(loud,...(echo?[echo]:[]),foot);box.append(stack);
 }
 

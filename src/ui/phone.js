@@ -14,14 +14,14 @@ import {$,btn,canvas2d,el,toast,toggle} from './dom.js';
 import {askName,confirmAction} from './controls.js';
 import {activeColumn,activePattern,displayed,setHeld} from './dock.js';
 import {renderRack} from './rack.js';
-import {commitEdit,lastPlace,markPlaces,travelHistory} from './history.js';
+import {commitEdit,lastPlace,markPlaces,onRestore,travelHistory} from './history.js';
 import {releaseInputs} from './live.js';
 import {setTempo,startAudio} from './transport.js';
 import {needsPrompt,loadDocument,projectDocument,projectKey,saveProject,sessionName,setSessionName,showProjectName} from './projects.js';
 import {storageState} from './storage.js';
 import {songSeek} from './playlist.js';
 import {linkWaiting,showOnStart} from './song-link.js';
-import {backToWork,buildPages,canLook,clickBeside,closeBeside,closeSheet,drawPages,editPlace,go,keepWork,lookCloser,lookingClose,newSong,openSheet,playWhat,pressing,refreshTour,settingsOf,showsNow,slider,surpriseMe,songPage,startAt,told,touring} from './phone-pages.js';
+import {backToWork,buildPages,canLook,clickBeside,closeBeside,closeOld,closeSheet,drawPages,editPlace,go,keepWork,lookCloser,lookingClose,newSong,openSheet,playWhat,pressing,refreshTour,settingsOf,showsNow,slider,surpriseMe,songPage,startAt,told,touring} from './phone-pages.js';
 import {safe} from './browser.js';
 
 const TURN='Turn your phone to make beats',LIGHTS=12,GLOW=1400,KEEP=1500;
@@ -269,7 +269,8 @@ export function installPhone(){
  const send=btn(shareWord,shareWord==='Share'?'Send this song to somebody':'Copy a link to this song',share,'primary');send.id='phoneShare';
  top.append(what,tools,undo,btn('Show me how','Choose what you want to see',()=>openSheet('help')),...(linksWork()?[send]:[]));
  const sheet=el('div');sheet.id='ideaSheet';sheet.hidden=true;side.append(top);buildPages(side);desk.append(rail,side,sheet);
- desk.addEventListener('pointerdown',closeBeside,true);desk.addEventListener('click',clickBeside,true);desk.addEventListener('pointerdown',()=>{if(document.fullscreenElement)forFile=false;},true);markPlaces(()=>on&&wide?editPlace():undefined);desk.addEventListener('click',fillSoon,true);desk.addEventListener('pointerup',fillSoon);
+ desk.addEventListener('pointerdown',closeBeside,true);desk.addEventListener('click',clickBeside,true);desk.addEventListener('pointerdown',()=>{if(document.fullscreenElement)forFile=false;},true);markPlaces(()=>on&&wide?editPlace():undefined);
+ onRestore(()=>{if(on){closeOld();dirty=true;}});desk.addEventListener('click',fillSoon,true);desk.addEventListener('pointerup',fillSoon);
  document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement){filled=true;fillNext=false;}else if(filled){filled=false;if(on&&wide&&!stayOut){if(forFile)fillNext=true;else stayOut=true;}forFile=false;}dirty=true;});desk.addEventListener('contextmenu',e=>e.preventDefault());installStay();
 
  const lamps=el('canvas'),name=el('h2'),start=btn('Play','Play or stop',()=>{if(engine.playing)engine.halt();else{playWhat(true);setHeld(false);startAudio(true);}dirty=true;},'primary');lamps.id='playerLights';lamps.setAttribute('aria-hidden','true');name.id='playerName';start.id='playerPlay';

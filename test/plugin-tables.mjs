@@ -10,7 +10,7 @@ import {articulation} from '../src/core/hexa.js';
 const json=v=>JSON.stringify(v),code=v=>'`'+v+'`',list=v=>v.map(x=>code(json(x))).join(', ');
 const units={'%':'1 = 100%',gain:'factor',pan:'−1 left, 1 right',st:'semitones',ct:'cents',cents:'cents',s:'s',ms:'ms',Hz:'Hz',dB:'dB',oct:'octaves','×':'factor',':1':'to 1','°':'degrees',MIDI:'key number',Q:'Q',steps:'steps',voices:'voices',bits:'bits',samples:'samples','':''};
 // Settings that are lists or records. The shapes stand in docs/FORMAT.md.
-const shapes=[[/^info$/,'a patch note'],[/^op\dHarm$/,'harmonics'],[/^(op\dArt|f1Art)/,'an articulation'],[/^[fr]m$/,'36 numbers, −1 to 1'],[/^send$/,'6 numbers, −1 to 1'],[/^m(pan|fx|out)$/,'7 numbers, −1 to 1'],[/^o\dCycle$/,'a cycle. May be missing']];
+const shapes=[[/^[ab]Own$/,'an own table'],[/^l\dShape$/,'an LFO shape'],[/^links$/,'connections'],[/^info$/,'a patch note'],[/^op\dHarm$/,'harmonics'],[/^(op\dArt|f1Art)/,'an articulation'],[/^[fr]m$/,'36 numbers, −1 to 1'],[/^send$/,'6 numbers, −1 to 1'],[/^m(pan|fx|out)$/,'7 numbers, −1 to 1'],[/^o\dCycle$/,'a cycle. May be missing']];
 function dataDefault(key,p){
  const v=p.default;
  if(/Harm$/.test(key))return 'harmonic 1 at level 1, the others at 0, every phase 0';

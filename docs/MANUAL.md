@@ -1,4 +1,4 @@
-# Clankbox 1.3
+# Clankbox 1.4
 
 Open `Clankbox.html` to make music. A build writes the same page as `index.html`. **Help** or **?** shows the basics, and [GUIDE.md](GUIDE.md) is the long guide. To take a song with your own sounds to another computer, use **Save to file → Song with sounds**.
 
@@ -48,7 +48,7 @@ A desktop browser DAW for writing beats, playing instruments, arranging patterns
 
 **Keep one launch address.** File URLs can have browser-specific storage rules. A different browser, profile, file path, scheme, host or port may show a different library. In particular, `localhost` and `127.0.0.1` are distinct hosts.
 
-Without AudioWorklet, the studio processors pass dry audio and retain their settings, Triple Osc uses a substitute sound path and Hexa Synth is silent. The Master badge, the Mixer and the Export panel list them. Use localhost and check **Browser → … → Plugins**. In this fallback mode, the mixer uses gain crossfades and a waveshaper for bit-depth reduction. The crusher's sample-hold control is hidden. If the live graph uses worklets but they fail to initialize offline, export reports the failure. Without `crypto.subtle`, the built-in JavaScript SHA-256 routine hashes the original bytes. Tests compared that routine against known output. A browser with Web Crypto entirely disabled was not tested.
+Without AudioWorklet, the studio processors pass dry audio and retain their settings, Triple Osc uses a substitute sound path, and Hexa Synth and Wave Synth are silent. The Master badge, the Mixer and the Export panel list them. Use localhost and check **Browser → … → Plugins**. In this fallback mode, the mixer uses gain crossfades and a waveshaper for bit-depth reduction. The crusher's sample-hold control is hidden. If the live graph uses worklets but they fail to initialize offline, export reports the failure. Without `crypto.subtle`, the built-in JavaScript SHA-256 routine hashes the original bytes. Tests compared that routine against known output. A browser with Web Crypto entirely disabled was not tested.
 
 <a id="s3"></a>
 ## 3. Interface tour
@@ -92,7 +92,11 @@ Zoom out with **−** or Ctrl-wheel to see at least 16 bars even with a short pa
 
 **Paste and Repeat.** After a copy the caret sits at the exact end of the copied notes, off the grid too, and Paste starts there. Click the ruler first to paste somewhere else, also over existing notes. **Repeat** (Ctrl+B) moves its copies by the length of the phrase, from the first start to the last end, rounded up to a whole step. If that is longer than a beat, it rounds up to a whole beat. So 2.5 steps repeat after 3, and 5 steps after 8 in 4/4. Repeat leaves the copied notes on the clipboard alone. Both grow the pattern as drawing does.
 
-**Steps in the Piano Roll.** Each enabled step of the open channel is an outline at C5 plus its pitch. A dashed outline has a probability below 100%. The length is how long the step sounds: the gate for a sampler, 0.48 seconds for Triple Osc, FM Duo and Hexa Synth, one step for Advanced Synth and Held sine, the whole sound for a pad with its envelope on, and one step for one-shots, which always play to their own end. Steps move from cell to cell and never onto another enabled step. They have no pan and cannot be resized. Select all, Copy, Paste, Repeat, Quantize and Humanize act on notes only.
+**The arpeggiator.** **Arp** opens its row, and the switch **Arpeggiator** there works for the channel in all patterns. The notes stay as they are written. While they are held they play one after another. **Order** is Up, Down, Up and down, As played, Random or Chord, **Speed** goes from 1/4 to 1/32 with dotted and triplet times, **Octaves** from 1 to 4. **Gate** is how much of its time a note sounds, 5 to 100%, and **Swing** moves every second one later, up to half its time, on top of the swing of the song. The count begins with each chord. Notes that begin up to a quarter of its time late still belong to the chord, and a chord let go that much late does not reach into the next. Two notes on one key are one. Velocity and pan come from the note. Random draws from the place in the song, so it is the same in every export and new in every round. A Layer arpeggiates what it sends to its targets, and their own arpeggiators do not count there. Playback, WAV, stems, MIDI files and the Song view have what it plays. Beat Grid steps are left alone.
+
+Keys held on the keyboard, the screen or a MIDI keyboard are arpeggiated too: on the beat while the song plays, and from the first key on when it does not. Pitch bend and the mod wheel move what sounds. A recording keeps the held notes. **Turn into notes** writes what plays into every pattern of the channel and switches the arpeggiator off, as one undo step.
+
+**Steps in the Piano Roll.** Each enabled step of the open channel is an outline at C5 plus its pitch. A dashed outline has a probability below 100%. The length is how long the step sounds: the gate for a sampler, 0.48 seconds for Triple Osc, FM Duo, Hexa Synth and Wave Synth, one step for Advanced Synth and Held sine, the whole sound for a pad with its envelope on, and one step for one-shots, which always play to their own end. Steps move from cell to cell and never onto another enabled step. They have no pan and cannot be resized. Select all, Copy, Paste, Repeat, Quantize and Humanize act on notes only.
 
 **Edit → Convert notes to steps** works when every note starts on a step, no two share one, the keys lie between C3 and C7 and nothing is panned. Otherwise a message counts what does not fit. A step has no length of its own, so held instruments ask first: “3 notes will sound longer, 2 shorter.” Both conversions are also in the channel’s right-click menu.
 
@@ -189,6 +193,18 @@ Use **Browser → … → Plugins** to inspect this build. The list also shows u
 - **Filter 1** — Type, bandwidth (OFF, x1, x2, x3), Cutoff, Resonance, Cutoff env., Res. env., Filter levels (Low, Band, High), a response graph and the Cutoff and Resonance articulations.
 - **FX** — chorus Layers (off to 8), Depth, Speed, Delay, Spread, Cross (±128) and Volume.
 - Automatable: Volume, Mod X, Mod Y, Cutoff, Resonance and the Volume of each operator. Every readout opens a text box when clicked, and every change can be undone.
+
+### Wave Synth
+
+**Add Channel → Synths → Wave Synth** (`wave`, v1). Try **Warehouse Growl**, **Glass Cutter** or **Slow Morning**. A wave table is a row of up to 32 cycles, and **Position** moves through them.
+
+- **Oscillator A and B** — a table (Basics, Pulse, Bright to dark, Vowels, Throat, Growl, Fold, Sync, Glass, Organ, Comb, Hollow, Broken, Steps, or your own), Position, Level, Pan, Pitch (±36 st), Fine (±100 ct), Voices (1 to 9) with Detune (up to ±60 ct at 100%) and Spread, and Random, the part of a cycle within which a note begins. Drag across the picture to move through the table. **To** sends it through Filter 1, Filter 2, Both, or No filter.
+- **Load table** — a WAV with 8, 16, 24, 32 or 64 bit. A file of up to 4,096 samples is one cycle. A longer one holds cycles of 2,048 samples in a row, or of the length that the file itself names. From more than 32 cycles, 32 are taken evenly. The left side of a stereo file counts. The table is kept inside the song, up to 87 KB for each oscillator, so a song with one may not fit into a long link.
+- **Sub, Noise, Voice** — a sine up to three octaves below the note, stereo noise with a tone control, Volume, Glide, Velocity and **Mono**.
+- **Filter 1 and 2** — Low 12, Low 24, Band, High 12 and Notch, with Cutoff, Resonance, Drive and Key tracking. Drag the curve: across for Cutoff, up for Resonance. **Order** puts them in a row or side by side.
+- **Drag onto a knob** — Envelope 1 (the volume), 2 and 3, LFO 1 to 3, Velocity, Key and Random. A connection has an Amount from −100% to 100%. LFOs, Key and Random move a knob to both sides, the others to one. 100% is the whole way of a knob, 8 octaves of a cutoff, 24 semitones of Pitch, 100 cents of Fine, and for Pan the way from the middle to one side. A patch has up to 24 connections. The two lists and **Connect** do the same from the keyboard.
+- **LFOs** — up to 32 points. Drag a point, or the line between two to bend it. Double-click adds or removes a point, and Shift leaves the grid. With the focus on the picture, Left and Right choose a point, Up and Down move it, Shift moves it in time, Insert adds and Delete removes. **In time** follows the tempo and the time signature, otherwise Speed is 0.02 to 40 Hz. **Start** lets it follow the song, begin with each note, or run once.
+- Automatable: Volume, Position and Level of both oscillators, and Cutoff and Resonance of both filters.
 
 ### FM Duo
 

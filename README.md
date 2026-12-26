@@ -16,8 +16,10 @@ No account. Works offline. Nothing locked.
 - **Beat Grid** with 8 to 256 steps. Each step has its own volume, pitch and chance of playing.
 - **Steps or notes.** In each pattern, an instrument plays steps on the Beat Grid or notes you draw in the Piano Roll.
 - **Piano Roll** with scales, chords, and a button that loosens stiff timing. It can also show one instrument over the whole song.
+- **Arpeggiator** for every instrument. Hold a chord, and it plays note after note.
 - **Timeline** for arranging patterns and recordings, and drawing changes over time.
 - **Mixer** with 16 inserts, 4 sends and 6 effect slots on each.
+- **Wave Synth** moves through wave tables. Drag an LFO onto a knob, and the knob moves by itself.
 - **More instruments:** FM Duo, Advanced Synth, a sampler, 32 drum pads, 13 built-in drum sounds and two drum kits.
 - **Effects:** EQ, compressor, limiter, reverb, delay, chorus, distortion and more.
 - **Recording** from your microphone, and WAV export, as one file or one for each channel.

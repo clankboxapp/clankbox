@@ -9,6 +9,7 @@ import {library} from '../storage/library.js';
 import {Voice,notePan,tagEvent} from './voices.js';
 import {instrumentFor,synthBank,synthKinds} from '../core/registry.js';
 import {kitSound} from '../core/kits.js';
+import {hitNote} from '../core/arp.js';
 import {Drum,SilentInstrument,Synth} from './instruments.js';
 import {AutomationPlayback} from './automation-playback.js';
 import {clipRate,clipVersion,scoreEvents,songScore,timeline} from '../core/clips.js';
@@ -275,7 +276,7 @@ class AudioEngine{
   // Notes, patterns and channels must reference the actual editable objects.
   // The timeline clones and joins clips, so compare those by value.
   const same=(a,b)=>a&&Object.keys(a).length===Object.keys(b).length&&
-   Object.keys(b).every(k=>a[k]===b[k]||((k==='clip'||k==='audio'||k==='automation')&&JSON.stringify(a[k])===JSON.stringify(b[k])));
+   Object.keys(b).every(k=>a[k]===b[k]||((k==='clip'||k==='audio'||k==='automation'||k==='among')&&JSON.stringify(a[k])===JSON.stringify(b[k])));
   const mismatch=frames.origin!==this.frames.origin||frames.length!==this.frames.length||
    fresh.length!==this.events.length||frames.some((f,i)=>!same(this.frames[i],f))||
    fresh.some((event,i)=>!same(this.events[i],event));
@@ -457,7 +458,7 @@ class AudioEngine{
   if(event.automation){this.automation.dispatch(event.automation,time,start-event.pos);return;}
   if(event.silence)return;
   if(event.audio){this.playAudio(event,time);return;}
-  const {pattern,i,channel,note,clip}=event;
+  const {pattern,i,channel,clip}=event;
   time=this.whole(time);
   // A loop region counts from the start of the song, so its first pass is what
   // the full song has there.
@@ -471,14 +472,16 @@ class AudioEngine{
    tagEvent(v,{patternId:pattern.id,...fields});
    if(clip)for(const voice of v?.children||[v])if(voice){voice.clipId=clip.id;voice.clipVersion=clipVersion(clip);}
   };
-  if(note){
-   if(Math.abs(this.monitored.get(note)-start)<1e-7)return;
+  if(event.note){
+   const {note,key}=hitNote(event,origin+start),heard=this.monitored.get(note);
+   // Played by hand just now, and heard already. The arpeggiator makes many hits of one note.
+   if(Math.abs(heard-start)<1e-7||event.octave!==undefined&&start>=heard-1e-7&&start<heard+note.length)return;
    if(note.velocity>0&&this.buses.get(channel.id).audible){
     const span=event.span??Math.min(note.length,pattern.length-note.start);
     const duration=(warpEnd(start+span,this.frames.length,Project.swing,this.frames.origin)-this.warp(start))*this.stepSeconds;
     locate(channel.id,1,note.id);
     this.eventSeed=(place^Math.imul(pattern.id,65537)^Math.imul(clip?.id||0,32771)^note.id)>>>0;
-    const v=this.instruments.get(channel.id).trigger(note.key,note.velocity,time,
+    const v=this.instruments.get(channel.id).trigger(key,note.velocity,time,
      instrumentFor(channel).oneShot?undefined:Math.max(.001,duration));
     tag(v,{channelId:channel.id,noteId:note.id});notePan(v,note.pan);
    }

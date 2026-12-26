@@ -122,7 +122,7 @@ export async function themeChecks({test,assert,nap,until,log,loadDocument}){
    const end=at('plCanvas').getBoundingClientRect().bottom;for(let i=at('trackTitles').children.length-1;i>=0&&!at('dialog').open;i--)if(at('trackTitles').children[i].getBoundingClientRect().bottom<end)await clipAt(i,'dblclick');return 'dialog';},
   'Timeline track':async()=>{await leave();right(at('trackTitles').children[0]);await frames();return 'dialog';},
   'Rename strip':async()=>{await leave();await split('mixer');await menu('Rename strip',()=>right(at('mixStrip3')));return 'dialog';},
-  'Hexa Synth':()=>add('hexa'),'Hexa Synth, operator 1':tab('op1'),'Hexa Synth, filter':tab('f1'),'Hexa Synth, chorus':tab('fx'),
+  'Hexa Synth':()=>add('hexa'),'Hexa Synth, operator 1':tab('op1'),'Hexa Synth, filter':tab('f1'),'Hexa Synth, chorus':tab('fx'),'Wave Synth':()=>add('wave'),
   'Triple Osc':()=>add('tripleOsc'),
   'Channel settings':async()=>{q('.channelSettingsButton').click();await frames();return 'dialog';},
   'FM Duo':()=>add('fmDuo'),'Advanced Synth':()=>add('synth'),Kick:()=>add('kick'),'808 Bass':()=>add('bass'),Layer:()=>add('layer'),
