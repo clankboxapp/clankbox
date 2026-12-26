@@ -10,7 +10,8 @@ import {current,paneActive,setZoom,zoom} from './dock.js';
 import {audition,drawGraph,gridSize,removeChannel} from './rack.js';
 import {projectBusy,rendering,switchingProject} from './projects.js';
 import {settings} from './instrument.js';
-import {copyNotes,deleteNotes,moveNotesTool,pasteNotes,quantizeNotes,repeatNotes,selectAllNotes,transposeNotes,zoomRoll} from './piano-roll.js';
+import {copyNotes,deleteNotes,moveNotesTool,pasteNotes,quantizeNotes,repeatNotes,roll,selectAllNotes,transposeNotes,zoomRoll} from './piano-roll.js';
+import {lookOnly,songKey} from './song-roll.js';
 import {copyClips,deleteClips,duplicateClips,moveTool,pasteClips,selectClips,zoomSong} from './playlist.js';
 import {keyboardInput} from './live.js';
 import {closePads} from './pads.js';
@@ -57,7 +58,7 @@ function installShortcuts(){
     return;
    }
    if(paneActive('roll')){
-    const fn={a:selectAllNotes,b:repeatNotes,c:copyNotes,v:pasteNotes}[key];
+    const fn=roll.whole?'abcv'.includes(key)&&lookOnly:{a:selectAllNotes,b:repeatNotes,c:copyNotes,v:pasteNotes}[key];
     if(fn){e.preventDefault();if(!e.repeat)fn();}
    }
    return;
@@ -72,14 +73,14 @@ function installShortcuts(){
    e.preventDefault();if(!e.repeat){const name=removeEffect(mixView.id,mixView.slot);if(name)toast(name+' removed. Ctrl + Z brings it back.');}return;
   }
   if(paneActive('roll')&&!e.target.closest('[role=slider]')){
-   const fn={delete:deleteNotes,backspace:deleteNotes,q:quantizeNotes,
+   const fn=roll.whole&&songKey(key)||{delete:deleteNotes,backspace:deleteNotes,q:quantizeNotes,
     arrowup:()=>transposeNotes(e.shiftKey?12:1),arrowdown:()=>transposeNotes(e.shiftKey?-12:-1),
     '+':()=>zoomRoll(1.25),'=':()=>zoomRoll(1.25),'-':()=>zoomRoll(.8)}[key];
    if(fn){e.preventDefault();fn();return;}
    if(key==='v'){e.preventDefault();if(!e.repeat)moveNotesTool();return;}
   }
   const commands={
-   ' ':async()=>{if(engine.playing)return engine.halt(true);const timeline=paneActive('arrange');await startAudio(true);if(timeline)tellPatternOnly();},
+   ' ':async()=>{if(engine.playing)return engine.halt(true);const timeline=paneActive('arrange')||paneActive('roll')&&roll.whole;await startAudio(true);if(timeline)tellPatternOnly();},
    enter:()=>engine.halt(),r:()=>$('record').click(),l:()=>{$('loop').click();toast(Project.loop?'Loop is on.':'Loop is off. Playing stops at the end.');},m:()=>$('metro').click(),
    f4:()=>$('viewLive').click(),f5:()=>$('viewPlaylist').click(),f6:()=>$('viewRack').click(),f7:()=>$('viewRoll').click(),f8:()=>$('viewBrowser').click(),f9:()=>$('viewMixer').click(),g:()=>$('graphBtn').click(),
    '?':()=>$('help').click(),i:()=>settings(current()),delete:()=>removeChannel(current())

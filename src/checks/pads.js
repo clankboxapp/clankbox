@@ -1,3 +1,4 @@
+import {calm} from './calm.js';
 import {$} from '../ui/dom.js';
 import {Project,createProject,makeChannel,makePattern,patternClip,pianoNote,newId,sampleRefs,toDocument} from '../core/project.js';
 import {kits,makeLayer,makePad,padNames,padSamples,spreadLayers} from '../core/pads.js';
@@ -256,9 +257,9 @@ export async function padChecks({test,assert,nap,log,key,until,edit:change,loadD
   // Right-click plays without selecting. Left-click plays and selects.
   const press=(i,button)=>{const b=panel.querySelector('.pad[data-pad="'+i+'"]');b.setPointerCapture=()=>{};
    b.dispatchEvent(new PointerEvent('pointerdown',{button,pointerId:1,bubbles:true,cancelable:true}));};
-  const before=JSON.stringify(c);press(1,2);await nap(20);
+  const before=JSON.stringify(c);press(1,2);await calm(20);
   assert(q('.pad.selected').dataset.pad==='0'&&[...engine.voices].some(v=>v.pad===1),'right-click');
-  press(2,0);await nap(20);assert(q('.pad.selected').dataset.pad==='2'&&[...engine.voices].some(v=>v.pad===2),'left-click');
+  press(2,0);await calm(20);assert(q('.pad.selected').dataset.pad==='2'&&[...engine.voices].some(v=>v.pad===2),'left-click');
   assert(JSON.stringify(c)===before,'playing a pad changed the project');
   q('.padBanks').lastChild.click();assert(q('.pad.selected').dataset.pad==='18'&&q('.padSide').textContent.includes('This pad is empty'),'Bank B empty state');
   closePads();assert(!$('padPanel'),'closed');
@@ -304,7 +305,7 @@ export async function padChecks({test,assert,nap,log,key,until,edit:change,loadD
   // A pad click while recording writes its key.
   const count=patternHere().notes[c.id].length;
   Project.record=true;engine.play();await nap(200);
-  inputOn('pad0',48,.9,'pad');await nap(80);inputOff('pad0');engine.halt();Project.record=false;await nap(40);
+  inputOn('pad0',48,.9,'pad');await nap(80);inputOff('pad0');engine.halt();Project.record=false;await calm(40);
   assert(patternHere().notes[c.id].length===count+1,'recorded pad');closePads();renderRack();
  });
  await test('Phase 19 · every factory kit has sound, headroom and a balanced beat',async()=>{
@@ -372,7 +373,7 @@ export async function padChecks({test,assert,nap,log,key,until,edit:change,loadD
   assert(shown.value==='loaded'&&shown.selectedOptions[0].textContent.includes(cycleName(c.o1Cycle)),'loaded shape is named');
   assert(!Project.samples.length&&peakOf(cycleSamples(c.o1Cycle))>.99,'no library reference');
   $('dialog').close();await nap(40);
-  $('add').click();$('content').querySelector('[data-plugin=synth]').click();await nap(40);
+  $('add').click();$('content').querySelector('[data-plugin=synth]').click();await calm(40);
   assert(!$('content').textContent.includes('Custom shape'),'Advanced Synth has no Custom');$('dialog').close();
  });
  closePads();for(const id of added)library.cache.delete(id);

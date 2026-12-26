@@ -48,7 +48,22 @@ const synthBank={
  'Chip Lead':preset([['square',0,.7],['square',1,.24],['triangle',0,.29,0,7]],['lowpass',7500,.7,0],[.002,.09,.55,.055],{mono:true,lfo1:['pitch',6,.045,'square']}),
  'Strings':preset([['sawtooth',0,.78],['sawtooth',0,.63,-10],['sawtooth',-1,.46,5]],['lowpass',2450,1,10],[.22,.46,.79,.85],{unison:3,spread:21,lfo1:['pitch',5.4,.035],noise:.017}),
  'Organ':preset([['sine',0,.83],['sine',1,.61],['sine',1,.36,0,7]],['lowpass',6800,.6,2],[.011,.06,.91,.12],{sub:.31,lfo1:['amp',5.8,.2]}),
- 'FX Sweep':preset([['sawtooth',0,.46],['sawtooth',1,.35,15],['square',0,.19,-14]],['bandpass',230,4.2,51],[.08,.92,.68,1.2],{filter:[1.6,.53,.52,1.2],noise:.8,lfo1:['pitch',.45,.68],lfo2:['filter',5,.22,'triangle']})
+ 'FX Sweep':preset([['sawtooth',0,.46],['sawtooth',1,.35,15],['square',0,.19,-14]],['bandpass',230,4.2,51],[.08,.92,.68,1.2],{filter:[1.6,.53,.52,1.2],noise:.8,lfo1:['pitch',.45,.68],lfo2:['filter',5,.22,'triangle']}),
+ // Since 1.3. Each has something above 450 Hz, or a small speaker plays nothing of it.
+ 'Pavement Bass':preset([['square',-1,.6],['sawtooth',0,1],['square',1,.85,4]],['lowpass',3300,2,14],[.003,.22,.75,.09],{filter:[.002,.16,.4,.09],mono:true,glide:.03}),
+ 'Bouncy Bass':preset([['triangle',-1,.8],['square',0,.95],['sine',2,.85]],['lowpass',1900,8,22],[.003,.24,.5,.08],{filter:[.002,.12,.2,.08],mono:true,glide:.06}),
+ 'Growl Bass':preset([['square',-1,.6],['sawtooth',0,1,-7],['square',1,.5,7]],['lowpass',1500,9,18],[.006,.2,.9,.12],{filter:[.02,.25,.6,.12],mono:true,glide:.05,lfo1:['filter',4,.35,'triangle']}),
+ 'Evening Keys':preset([['triangle',0,.6],['sine',1,.66,4],['square',0,.16,-6]],['lowpass',3400,.8,10],[.004,.8,.45,.35],{filter:[.003,.4,.25,.3],lfo2:['amp',4.2,.1]}),
+ 'Window Stab':preset([['sawtooth',0,.82,-7],['sawtooth',1,.58,7],['square',0,.4]],['lowpass',2000,3,26],[.002,.38,.22,.2],{filter:[.002,.25,.15,.15]}),
+ 'First Light Pad':preset([['sawtooth',0,.75,-6],['triangle',1,.75,5],['sawtooth',0,.56,9]],['lowpass',2500,.7,8],[.18,.6,.85,1.1],{filter:[.5,.6,.6,1],unison:3,spread:20,noise:.012,lfo1:['filter',.2,.1]}),
+ 'Lantern Lead':preset([['sawtooth',0,.95,-6],['sawtooth',0,.85,6],['square',1,.48]],['lowpass',5200,1.5,6],[.006,.2,.85,.14],{glide:.04,mono:true,lfo1:['pitch',5.2,.03]}),
+ 'Paper Whistle':preset([['triangle',0,.95],['sine',1,.6],['square',0,.14]],['lowpass',5200,.8,4],[.018,.16,.85,.16],{noise:.015,glide:.05,mono:true,lfo1:['pitch',5.6,.045]})
+};
+// What each of them is good for, the newest first.
+const synthKinds={
+ Bass:['Pavement Bass','Bouncy Bass','Growl Bass','Sub Bass','Acid 303','Wobble Bass'],
+ Chords:['Evening Keys','Window Stab','First Light Pad','Dusk Pad','Strings','Organ','Bell','Brass'],
+ Lead:['Lantern Lead','Paper Whistle','Glass Pluck','Supersaw Lead','Chip Lead','FX Sweep']
 };
 
 // Paths refer to the existing nested patch data. Enum bounds are indices.
@@ -337,5 +352,5 @@ function workletSpecs(){
    automationRate:p.options?'k-rate':'a-rate'})),
   ...(def.internal??[]).map(name=>({name,minValue:0,maxValue:1e6,defaultValue:0,automationRate:'k-rate'}))]]));
 }
-export {plugins,workletSpecs,kit,drumNames,oscillatorShapes,synthBank,pluginRef,instrumentRegistry,effectTypes,
+export {plugins,workletSpecs,kit,drumNames,oscillatorShapes,synthBank,synthKinds,pluginRef,instrumentRegistry,effectTypes,
  defaultsFor,resolvePlugin,instrumentFor,effectFor,capabilities,sustains,missingPlugins,bindPlugins};

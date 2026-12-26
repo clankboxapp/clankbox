@@ -33,7 +33,7 @@ export const LINK_LENGTH=200000, LINK_BYTES=32*MiB, LINK_PIECE=1024, LINK_NOTE=2
 // A short link: the largest locked song that the website keeps, and how many milliseconds storing and fetching may take.
 export const SHORT_PACKET=100*1024, SHORT_STORE=6000, SHORT_FETCH=15000;
 export const THUMBNAIL=256, FFT_SIZE=2048, BINS=FFT_SIZE/2;
-export const EXPORT_WARNING_MIB=512, PCM_FRAMES=32768, RENDER_SECONDS=.25;
+export const EXPORT_WARNING_MIB=512, PCM_FRAMES=32768, RENDER_SECONDS=.25, ZIP_PIECE=4*1024*1024, STEMS_AT_ONCE=4;
 // The end an export finds by itself: at most this long, silent below -80 dB, and a moment after the last sound.
 export const TAIL_SECONDS=12, TAIL_SILENCE=1e-4, TAIL_MOMENT=.1;
 // Silence a new compressor of the browser gets live, enough for the longest release.

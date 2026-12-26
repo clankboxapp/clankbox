@@ -33,7 +33,7 @@ async function phonePage(until,use){
  }finally{frame.remove();await back();await tidy();useTheme(themeNames[0]);if(kept===null)localStorage.removeItem(key);else localStorage.setItem(key,kept);}
 }
 // A small speaker plays hardly anything below 450 Hz. Two filters in a row, and then the loudest 50 ms in dB.
-function onPhone(x,rate){
+export function onPhone(x,rate){
  for(const q of [.541,1.307]){
   const w=2*Math.PI*450/rate,a=Math.sin(w)/(2*q),c=Math.cos(w),g=(1+c)/2,k=1+a;let x1=0,x2=0,y1=0,y2=0;
   x=x.map(v=>{const y=(g*(v-2*x1+x2)+2*c*y1-(1-a)*y2)/k;x2=x1;x1=v;y2=y1;y1=y;return y;});
@@ -89,7 +89,7 @@ export async function phonePageChecks({test,assert,until,loadDocument}){
     for(const c of Project.channels.filter(c=>instrumentFor(c)).slice(0,playing?3:40)){openSheet('sound:'+c.id);drawPhone();closeSheet();}same('the windows of the sounds');
     go('melody');drawPhone();for(let k=1;k<Math.min(playing?3:30,shown('#ideaWhat .ideaPart').length);k++){shown('#ideaWhat .ideaPart')[k].click();drawPhone();everyBar(()=>{tones+=shown('.tone').length;});}same('Melody');
     go('song');drawPhone();const blocks=shown('.ideaBlock').length;assert(blocks||!Project.playlist.clips.some(c=>c.type==='pattern'),name+' has no parts on Song');for(let k=0;k<Math.min(4,blocks);k++){shown('.ideaBlock')[k].click();drawPhone();}same('Song');
-    for(const w of ['menu','mix','add','new','parts']){openSheet(w);drawPhone();}closeSheet();same('the small windows');
+    for(const w of ['menu','mix','kit','add','new','parts']){openSheet(w);drawPhone();}closeSheet();same('the small windows');
     // A song that ends by itself may have stopped by now.
     if(playing&&engine.playing)$('phonePlay').click();
    }
@@ -205,7 +205,7 @@ export async function phonePageChecks({test,assert,until,loadDocument}){
    for(const line of audit(root))if(!line.startsWith('edge')||root===at('dialog'))wrong.push(where+' · '+line);if(doc().documentElement.scrollWidth>view().innerWidth)wrong.push(where+' · wider than the screen');};
   const large=(where,nodes,w,h)=>{for(const n of nodes){const r=box(n);if(r.width&&(r.width<w-.5||r.height<h-.5))wrong.push(where+' · '+(n.id||n.textContent||n.className)+' is '+r.width.toFixed(1)+' × '+r.height.toFixed(1));}};
   const press=(root,word)=>{const b=[...root.querySelectorAll('button')].find(b=>b.textContent.trim()===word&&seen(b));assert(b,'there is no '+word);b.click();};
-  assert(mode()==='tall','an upright phone shows '+mode());assert(/^Clankbox 1\.2/.test(at('startVersion').textContent)&&!/Phone \d/.test(at('wake').textContent),'the start window says '+at('wake').textContent);
+  assert(mode()==='tall','an upright phone shows '+mode());assert(/^Clankbox \d+\.\d/.test(at('startVersion').textContent)&&!/Phone \d/.test(at('wake').textContent),'the start window says '+at('wake').textContent);
   look('the start window',at('wake'));at('start').click();await until(()=>at('overlay').hidden&&at('playerPlay').textContent.trim()==='Stop','the song after one tap');
   assert(at('playerWords').textContent==='Turn your phone to make beats'&&at('playerTurn').querySelector('button').textContent==='Turn it for me','upright it says '+at('playerTurn').textContent);
   const lamps=()=>at('playerLights').toDataURL(),first=lamps();await until(()=>lamps()!==first,'lights that move with the beat');
@@ -223,13 +223,13 @@ export async function phonePageChecks({test,assert,until,loadDocument}){
     at('ideaNew').click();await drawn();look(where+'a new part',at('ideaSheet'));at('ideaNew').click();
     at('ideaTap').click();await drawn();look(where+'Tap it in',at('ideaSheet'));large(where+'Tap it in',all('#ideaSheet button'),39,39);{const r=box(at('ideaPad'));if(r.width<300||r.height<80)wrong.push(where+' · the button for taps is '+Math.round(r.width)+' × '+Math.round(r.height));if(at('ideaSheet').scrollHeight>at('ideaSheet').clientHeight+1)wrong.push(where+' · Tap it in does not fit');}
     at('ideaPad').dispatchEvent(new (view().PointerEvent)('pointerdown',{bubbles:true,cancelable:true,button:0}));await until(()=>!at('ideaSheet').querySelector('button:disabled'),'the tap in its box');await drawn();look(where+'after a tap',at('ideaSheet'));press(at('ideaSheet'),'Start over');press(at('ideaSheet'),'Done');if(at('phonePlay').textContent.trim()==='Stop')at('phonePlay').click();
-    at('ideaMenu').click();await drawn();look(where+'menu',at('ideaSheet'));press(at('ideaSheet'),'Mix');await drawn();look(where+'mix',at('ideaSheet'));press(at('ideaSheet'),'Done');
+    at('ideaMenu').click();await drawn();look(where+'menu',at('ideaSheet'));press(at('ideaSheet'),'Mix');await drawn();look(where+'mix',at('ideaSheet'));press(at('ideaSheet'),'Done');at('ideaCloser').click();await drawn();look(where+'looking closer',at('phone'));if(q('.padLane').children.length!==8)wrong.push(where+' · looking closer shows '+q('.padLane').children.length);at('ideaCloser').click();at('ideaMenu').click();press(at('ideaSheet'),'Drum kit');await drawn();look(where+'drum kit',at('ideaSheet'));large(where+'drum kit',all('#ideaSheet button'),39,39);press(at('ideaSheet'),'Done');
     q('.padName').click();await drawn();look(where+'a drum sound',at('ideaSheet'));press(at('ideaSheet'),'Done');
     await page('melody');at('ideaSound').click();await drawn();look(where+'a melody sound',at('ideaSheet'));press(at('ideaSheet'),'Done');at('ideaParts').click();await drawn();look(where+'the parts',at('ideaSheet'));at('ideaParts').click();
     await page('song');q('.ideaBlock').click();await drawn();look(where+'a chosen part',at('phone'));q('.ideaBlock').click();await drawn();at('ideaAdd').click();await drawn();look(where+'what comes next',at('ideaSheet'));at('ideaAdd').click();
     at('phoneShare').click();await until(()=>at('dialog').open&&!at('dialogFoot').lastChild.disabled,'the link');look(where+'Share',at('dialog'));at('dialog').close();
     at('openProject').click();await until(()=>at('dialog').open&&/Example songs/.test(at('content').textContent),'My songs');await drawn();look(where+'My songs',at('dialog'));assert(at('dialogTitle').textContent==='My songs'&&!/drop|JSON|Project/.test(at('content').textContent),'My songs says '+at('content').textContent);at('dialog').close();
-    at('ideaTab-drums').click();[...all('#ideaTop button')].find(b=>b.textContent==='Show me how').click();await until(()=>at('ideaTip'),'Show me how');look(where+'Show me how',at('ideaTip'));press(at('ideaTip'),'Stop');
+    at('ideaTab-drums').click();[...all('#ideaTop button')].find(b=>b.textContent==='Show me how').click();await drawn();look(where+'the questions',at('ideaSheet'));large(where+'the questions',all('#ideaSheet button'),39,39);press(at('ideaSheet'),'Everything, step by step');await until(()=>at('ideaTip'),'Show me how');look(where+'Show me how',at('ideaTip'));press(at('ideaTip'),'Stop');
    }
   }
   // Turned by the button, on a phone that does not turn the page. The same pages, a quarter turn to the right.

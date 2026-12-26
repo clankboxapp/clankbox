@@ -2,6 +2,7 @@ import * as limits from '../core/limits.js';
 import {Project,sampleRefs,selectedPattern} from '../core/project.js';
 import {library,projectSamples} from '../storage/library.js';
 import {checkExport,encodeWav,patternMidi,renderAudio,renderSeconds,songMidi,untilSilent} from '../engine/export.js';
+import {renderStems,stemList,stemsSize} from '../engine/stems.js';
 import {engine} from '../engine/audio-engine.js';
 import {$,btn,el,options} from './dom.js';
 import {historyButtons,waitingForSamples} from './history.js';
@@ -32,14 +33,14 @@ function exportPanel(){
  // A song ends with its last echo. A loop or a single pattern needs its exact length. What someone chose stays.
  let chosen=false;const suggest=()=>{if(!chosen)tail.value=scope.value==='song'?'auto':'0';},auto=()=>tail.value==='auto';
  const note=el('p','infoLine');note.id='exportTail';note.setAttribute('aria-live','polite');
- const details=el('p','infoLine'),about=el('p','infoLine'),status=el('p','infoLine'),told=el('p','infoLine'),bar=el('progress');
+ const details=el('p','infoLine'),about=el('p','infoLine'),pieces=el('p','infoLine'),status=el('p','infoLine'),told=el('p','infoLine'),bar=el('progress');
  bar.style.width='100%';bar.max=1;bar.value=0;bar.hidden=true;bar.setAttribute('aria-label','WAV export progress');
  const memory=el('p','infoLine');
  memory.id='exportMemory';memory.setAttribute('aria-live','polite');
  const continuous=typeof OfflineAudioContext.prototype.suspend!=='function'||typeof OfflineAudioContext.prototype.resume!=='function';
  const length=seconds=>{const tenths=Math.round(seconds*10);return Math.floor(tenths/600)+' min '+tenths%600/10+' s';};
  function info(){
-  const range=renderSeconds(scope.value),most=auto()?limits.TAIL_SECONDS:Number(tail.value),duration=range+most;
+  const range=renderSeconds(scope.value),most=auto()?limits.TAIL_SECONDS:Number(tail.value),duration=range+most,files=stemList(scope.value).length;
   span.textContent=length(auto()?range:duration);
   note.hidden=!auto();note.textContent='The end is added by itself, until it is silent and at most '+limits.TAIL_SECONDS+' seconds.';
   const {bytes,warn}=exportMemory(Math.round(duration*engine.ctx.sampleRate),Number(depth.value));
@@ -48,6 +49,7 @@ function exportPanel(){
    (continuous?' This browser renders continuously and schedules the entire selection in memory.':'')+
    (warn?' High memory use (≥ '+inMB(exportWarning)+'). The tab may run out of memory. Export shorter loop regions.':'');
   details.textContent=engine.ctx.sampleRate+' Hz · '+(auto()?'at most ':'')+inMB(duration*engine.ctx.sampleRate*Number(depth.value)/4,1);
+  pieces.hidden=!files;pieces.textContent='Stems are '+count(files,'WAV file')+' in a zip, one for each channel that sounds, all with the same start and length and without the effects of the master. At most '+inMB(stemsSize(files,duration,Number(depth.value)))+'.';
   about.textContent='WAV includes the mixer, sends and master effects. MIDI holds the notes of '+(scope.value==='pattern'?'the pattern, including muted parts':'the Timeline as you hear them, without muted parts')+
    '. It can’t hold sounds, effects, volumes, automation or audio clips.';
  }
@@ -56,7 +58,7 @@ function exportPanel(){
  const missing=[...sampleRefs(Project)].filter(id=>!library.cache.get(id)?.normal);
  if(missing.length)box.append(el('p','warning','Missing audio will be silent • '+missing.map(id=>Project.samples.find(s=>s.id===id)?.name||id).join(', ')));
  const faults=playbackIssues();if(faults)box.append(faults);
- box.append(about,bar,status,told);told.setAttribute('role','status');
+ box.append(about,pieces,bar,status,told);told.setAttribute('role','status');
  const clock=el('p','infoLine');
  clock.hidden=true;box.append(clock);
  const strip=el('div');strip.id='cancelStrip';strip.hidden=true;strip.setAttribute('role','alert');
@@ -75,9 +77,9 @@ function exportPanel(){
    ...(made.tuned.length?['A drum has one key in a MIDI file, so the pitch of '+made.tuned.join(', ')+' is not in it.']:[]),
    ...(made.merged?[count(made.merged,'note')+' lay on top of another of the same sound and '+(made.merged===1?'is':'are')+' one with it.']:[])].join(' ');
  }));
- const wav=btn('Export WAV','Render and download the mix',safe(async()=>{
+ const render=stems=>safe(async()=>{
   if(rendering||projectBusy||waitingForSamples||importing||micSession)throw new Error('Finish the current operation before exporting.');
-  told.textContent='';const controls=[midi,wav,scope,depth,tail];
+  told.textContent='';const controls=[midi,stem,wav,scope,depth,tail];
   const controller=new AbortController(),job={signal:controller.signal,bits:Number(depth.value),parts:[]};
   const start=performance.now();
   const stamp=seconds=>Math.floor(seconds/60)+'m '+String(Math.floor(seconds%60)).padStart(2,'0')+'s';
@@ -94,14 +96,22 @@ function exportPanel(){
    engine.halt();setRendering(true);activeExport=controller;
    bar.hidden=clock.hidden=cancel.hidden=cancel.disabled=false;
    for(const c of controls)c.disabled=true;
+   if(stems){
+    const made=await renderStems({scope:scope.value,tail:Number(tail.value)||0,auto:auto(),bits:job.bits,signal:job.signal,nameOf:(name,i)=>String(i+1).padStart(2,'0')+' '+fileName(name)+'.wav'},progress);
+    if(!$('dialog').open)controller.abort();checkExport(job);
+    download(made.blob,fileName(sessionName+' - '+label()+' stems')+'.zip');progress(1,'Stems ready');
+    if(auto())span.textContent=length(made.seconds);
+    told.textContent=[count(made.files.length,'file')+' in a zip · '+inMB(made.blob.size,1)+' · each '+length(made.seconds)+'.',
+     ...(made.loud.length?[made.loud.join(', ')+(made.loud.length===1?' is':' are')+' louder than a WAV can hold and clipped. Turn the master down and export again.']:[])].join(' ');
+    return;
+   }
    const range=renderSeconds(scope.value),whole=await renderAudio(scope.value,auto()?limits.TAIL_SECONDS:Number(tail.value),progress,job);
    checkExport(job);
    const audio=auto()?untilSilent(whole,range):whole,added=Math.round((audio.duration-range)*10)/10;
    const blob=await encodeWav(audio,job.bits,progress,job);
    checkExport(job);
-   const label=scope.value==='pattern'?selectedPattern().name:scope.value;
    if(!$('dialog').open)controller.abort();checkExport(job);
-   download(blob,fileName(sessionName+' - '+label)+'.wav');
+   download(blob,fileName(sessionName+' - '+label())+'.wav');
    progress(1,'WAV ready');
    if(auto()){
     span.textContent=length(audio.duration);details.textContent=audio.sampleRate+' Hz · '+inMB(blob.size,1);
@@ -118,12 +128,14 @@ function exportPanel(){
    for(const c of controls)c.disabled=false;
    historyButtons();
   }
- }),'primary','download');
- for(const button of [midi,wav]){
+ });
+ const label=()=>scope.value==='pattern'?selectedPattern().name:scope.value;
+ const wav=btn('Export WAV','Render and download the mix',render(false),'primary','download'),stem=btn('Export stems','One WAV for each channel, all in a zip',render(true));
+ for(const button of [midi,stem,wav]){
   const proceed=button.onclick;
   button.onclick=()=>reviewBefore(projectSamples(Project),proceed);
  }
- $('dialogFoot').append(cancel,midi,wav);
+ $('dialogFoot').append(cancel,midi,stem,wav);
 }
 function closePanel(){
  if(switchingProject)return;

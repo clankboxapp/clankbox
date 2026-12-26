@@ -15,12 +15,12 @@ No account. Works offline. Nothing locked.
 - **Triple Osc** mixes three waves into one sound. **Hexa Synth** has six parts that bend each other's tone, for bells, basses and pads.
 - **Beat Grid** with 8 to 256 steps. Each step has its own volume, pitch and chance of playing.
 - **Steps or notes.** In each pattern, an instrument plays steps on the Beat Grid or notes you draw in the Piano Roll.
-- **Piano Roll** with scales, chords, and a button that loosens stiff timing.
+- **Piano Roll** with scales, chords, and a button that loosens stiff timing. It can also show one instrument over the whole song.
 - **Timeline** for arranging patterns and recordings, and drawing changes over time.
 - **Mixer** with 16 inserts, 4 sends and 6 effect slots on each.
-- **More instruments:** FM Duo, Advanced Synth, a sampler, 32 drum pads and 13 built-in drum sounds.
+- **More instruments:** FM Duo, Advanced Synth, a sampler, 32 drum pads, 13 built-in drum sounds and two drum kits.
 - **Effects:** EQ, compressor, limiter, reverb, delay, chorus, distortion and more.
-- **Recording** from your microphone, and WAV export.
+- **Recording** from your microphone, and WAV export, as one file or one for each channel.
 - **A song in a link.** Send it to a friend, and one tap opens it.
 - **On your phone.** Hold it sideways for three simple pages: Drums, Melody and Song. Start an idea there and finish it on a computer.
 - **MIDI files** in and out.

@@ -1,3 +1,4 @@
+import {calm} from './calm.js';
 import {fullRun} from './groups.js';
 import earlierText from '../../test/fixtures/triple-osc-earlier.json';
 import {NOISE_BUFFERS,PHASE_STEPS,MAX_PARTIALS} from '../core/limits.js';
@@ -231,7 +232,7 @@ export async function oscillatorChecks({test,assert,nap,log,loadDocument,until})
    const info=targetInfo(target,Project),voice=hits.find(v=>v.channel===info.owner);
    assert(Math.abs(voice.automatable[target.key].value-info.axis.value(.5))<.01,'seek '+target.key);
   }
-  engine.halt();await nap(40);
+  engine.halt();await calm(40);
   assert(!engine.automation.active,'automation remained on stop');
   const buffer=await renderAudio('region');
   assert(buffer.getChannelData(0).some(x=>Math.abs(x)>.005),'region silent');

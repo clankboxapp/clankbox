@@ -2,6 +2,19 @@
 
 What changed in each version, newest first. [docs/MANUAL.md](docs/MANUAL.md) says how to use and build Clankbox.
 
+## 1.3
+
+- **Eight new sounds that a phone can play too:** Pavement Bass, Bouncy Bass, Growl Bass, Evening Keys, Window Stab, First Light Pad, Lantern Lead and Paper Whistle. Each was measured in full and through a small speaker. The Browser lists all sounds of the Advanced Synth under **Synth sounds**, by bass, chords and lead: click to hear one, drag it to the Beat Grid or press **+**. On a phone those that suit the voice come first. All older sounds are unchanged.
+- **Two drum kits, Concrete and Moss.** One is short, hard and bright, the other long, round and soft. In the **Browser**, click one to hear it and **+** to use it for all drums of your song. Steps and names stay, and one Undo brings the old sounds back. On a phone they are in **Menu**, **Drum kit**, and in the sounds of each drum.
+- **The whole song in the Piano Roll.** **Song** at its top shows one channel over the whole Timeline, as it is heard, with the name and colour of each clip above it. It is for looking and listening. Double-click a note and its pattern opens there, ready to edit.
+- **Surprise me** is in the menu now and changes less: one or two hits, and never the first beat.
+- **Export stems.** A zip with one WAV for each channel, all with the same start and length, for finishing a song in another program. Hats that end each other and kicks that duck the bass stay as in the song. The effects of the master are left out.
+- **Look closer, on phones.** Spread two fingers, or tap **Closer**, and you see half as many boxes, twice as wide. Pinch to see the whole bar again.
+- **Show me how** on a phone answers one question: how to add a note, make it longer, change a sound, look closer or send the song. Or it shows everything, step by step, as before. The music goes on.
+- **Melody on a phone** has room for the names of its sounds. **Chord** is now called **3 notes at once**, and **Redo** is in the menu.
+- **Tap it in** first shows for two seconds how it goes. The large button lights up in the rhythm of an example. Tap whenever you like.
+- **Tap it in with Bluetooth headphones:** a tap that came just after the first ones had landed could end up a box or two late. Now it stays where you heard it.
+
 ## 1.2.1
 
 - **Tap it in, on phones.** Choose a drum and tap a rhythm on one large button, as loosely as you like. When you stop, it stands in the boxes, tidied up. **Straighter**, **Tidy** and **Looser** say how much, and all of it can move one box earlier or later. It works along with the beat and also without one.

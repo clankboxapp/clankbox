@@ -7,8 +7,9 @@ import {AudioRoute,MixerEngine} from './mixer.js';
 import {busPaths,hasMacros} from './shared.js';
 import {library} from '../storage/library.js';
 import {Voice,notePan,tagEvent} from './voices.js';
-import {instrumentFor} from '../core/registry.js';
-import {Drum,SilentInstrument} from './instruments.js';
+import {instrumentFor,synthBank,synthKinds} from '../core/registry.js';
+import {kitSound} from '../core/kits.js';
+import {Drum,SilentInstrument,Synth} from './instruments.js';
 import {AutomationPlayback} from './automation-playback.js';
 import {clipRate,clipVersion,scoreEvents,songScore,timeline} from '../core/clips.js';
 import {loadCrusher} from './worklets.js';
@@ -25,13 +26,16 @@ function closeBus(bus){
 // Only clock ticks cross the worker boundary. Web Audio timestamps remain on
 // the device clock. A late tick widens the window and it then decays gradually.
 let maxSchedulerLate=0,lateMoments=0;
+// What the Browser plays to show a kit or a sound: [drum, step], and [key, step, length].
+const PREVIEW_STEP=.125,KIT_BEAT=[['kick',0],['closed',2],['snare',4],['closed',6],['kick',7],['kick',8],['open',10],['snare',12]],
+ TUNES={Bass:[[41,0,1.6],[41,3,.8],[48,4,1.6],[44,6,3]],Chords:[[60,0,5],[63,0,5],[67,0,5]],Lead:[[65,0,1.6],[68,2,1.6],[72,4,4]]};
 const tickSource="setInterval(()=>postMessage(performance.timeOrigin+performance.now()),"+limits.TICK_MS+")";
 class AudioEngine{
  constructor(){
   this.voices=new Set();this.buses=new Map();this.instruments=new Map();this.retiring=new Map();
   this.automation=new AutomationPlayback(this,transitions);
   this.monitored=new WeakMap();
-  this.scheduling=false;this.eventPlace=[];this.state='stopped';this.position=0;this.frames=timeline();this.lookahead=this.leastAhead=limits.LOOKAHEAD_MIN;this.latencyHint='interactive';this.lead=0;this.scoreBuilds=0;
+  this.scheduling=false;this.eventPlace=[];this.state='stopped';this.position=0;this.frames=timeline();this.lookahead=this.leastAhead=limits.LOOKAHEAD_MIN;this.latencyHint='interactive';this.lead=0;this.scoreBuilds=0;this.scoreTurn=0;
  }
  async unlock(){
   if(!this.ctx){
@@ -78,6 +82,7 @@ class AudioEngine{
    this.sync();
  }
  stereoMeters(source){
+  if(this.needed)return [];
   const split=this.ctx.createChannelSplitter(2);
   source.connect(split);
   return [0,1].map(i=>{
@@ -150,6 +155,19 @@ class AudioEngine{
   const c=makeChannel(type);c.id=-1;
   new Drum(this,c).trigger(60,1,this.soon(),c.decay);
  }
+ // One preview at a time, or the end of the last one lies over the next.
+ previews=[];
+ stopPreviews(){for(const v of this.previews)if(!v.cancelled&&v.sources.length)v.stop(this.ctx.currentTime);this.previews=[];}
+ previewKit(name){
+  this.stopPreviews();const now=this.soon(),own=type=>Object.assign(makeChannel(type),{id:-1},kitSound(name,type));
+  const drums={kick:own('kick'),snare:own('snare'),closed:own('closed'),open:own('open')};
+  for(const [type,at] of KIT_BEAT)this.previews.push(new Drum(this,drums[type]).trigger(60,.9,now+at*PREVIEW_STEP,drums[type].decay));
+ }
+ previewSynth(name){
+  this.stopPreviews();const c=Object.assign(makeChannel('synth'),{id:-1,synth:synthBank[name]}),now=this.soon(),voice=new Synth(this,c);
+  const kind=Object.keys(synthKinds).find(k=>synthKinds[k].includes(name));
+  for(const [key,at,length] of TUNES[kind])this.previews.push(voice.trigger(key,c.volume,now+at*PREVIEW_STEP,length*PREVIEW_STEP));
+ }
  hit(c,velocity=1,pitch=0){
   if(!this.buses.get(c.id).audible)return;
   return this.instruments.get(c.id).trigger(60+pitch,velocity,this.soon());
@@ -191,6 +209,12 @@ class AudioEngine{
   if(!this.playing)return this.position;
   return this.unwarp(this.phaseAt(time));
  }
+ // Where the song was at a moment that has been heard. Sound is on its way for a while, over Bluetooth for long, and the
+ // song may have changed since. So this goes back before the last change, as far as the beat ran on without a gap.
+ heardAt(time){
+  if(!this.playing)return this.position;
+  return this.unwarp(Math.max(this.heardFrom,(time-this.anchor)/this.stepSeconds));
+ }
  frame(step){
   if(!this.frames.length||(!Project.loop&&step>=this.frames.length))return null;
   return this.frames[Math.floor(step)%this.frames.length];
@@ -225,7 +249,7 @@ class AudioEngine{
   if(this.worker){this.worker.terminate();this.worker=null;}
   if(this.tickUrl){URL.revokeObjectURL(this.tickUrl);this.tickUrl=null;}
  }
- invalidateScore(){this.scoreDirty=true;}
+ invalidateScore(){this.scoreDirty=true;this.scoreTurn++;}
  refreshFrames(){
   const key=[Project.mode,Project.pattern,Project.mode==='song'&&Project.loop&&Project.playlist.useRegion].join('/');
   if(this.scoreDirty||key!==this.frameKey){
@@ -258,7 +282,7 @@ class AudioEngine{
   if(mismatch)throw new Error('Score cache differs from a fresh timeline.');
  }
  begin(position,time,wait=this.waitAt(position)){
-  this.startPhase=this.warp(position)-wait;
+  this.startPhase=this.heardFrom=this.warp(position)-wait;
   // On a sample too, so every hit falls on the same one as in an export.
   const {sampleRate}=this.ctx;this.anchor=frameAt(time-this.startPhase*this.stepSeconds,sampleRate)/sampleRate+this.between;
   this.cacheScore();
@@ -367,7 +391,11 @@ class AudioEngine{
    this.halt(false,true);return;
   }
   this.position=restart?0:to?goal:playing&&Project.loop?phase:phase%this.frames.length;
-  if(playing)this.begin(this.position,pendingStart,restart?undefined:Math.min(wait,this.waitAt(this.position)));
+  const {heardFrom}=this;
+  if(playing){
+   this.begin(this.position,pendingStart,restart?undefined:Math.min(wait,this.waitAt(this.position)));
+   if(!restart&&!to)this.heardFrom=Math.min(heardFrom,this.startPhase);
+  }
   else if(this.state==='paused'&&(this.automation.active||this.frames.clips?.some(c=>c.type==='automation'))){
    this.cacheScore();this.automation.chase(this.position,this.ctx.currentTime,true);
   }else if(this.automation.active||hasMacros())this.automation.reset(this.ctx.currentTime,true);
@@ -383,7 +411,7 @@ class AudioEngine{
   if(duration<=0)return;
   this.limit(time);
   const track=Project.playlist.tracks[clip.track];
-  const v=new Voice(this,{id:-2},time,duration,this.inserts[track.route],1,0);
+  const v=new Voice(this,{id:-2},time,duration,this.only&&this.only.track!==clip.track?this.aside:this.inserts[track.route],1,0);
   v.clipId=clip.id;v.clipVersion=clipVersion(clip);
   const source=this.ctx.createBufferSource();source.buffer=buffer;source.playbackRate.value=rate;
   source.connect(v.sum);v.track(source);

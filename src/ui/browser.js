@@ -4,7 +4,8 @@ import * as limits from '../core/limits.js';
 import {note} from './problems.js';
 import {pad,range} from '../core/math.js';
 import {Project,byId,makeChannel,sampleRefs} from '../core/project.js';
-import {drumNames,instrumentFor,kit,missingPlugins} from '../core/registry.js';
+import {drumNames,instrumentFor,kit,missingPlugins,synthBank,synthKinds} from '../core/registry.js';
+import {kitDrums,kitNames,kitSound,useKit} from '../core/kits.js';
 import {library,noteName,parseBank,sizeLabel,timeLabel} from '../storage/library.js';
 import {historyUses} from '../core/history.js';
 import {bowedId,factoryPCM,starter,starterZones} from '../core/starter.js';
@@ -14,7 +15,7 @@ import {SampleVoice,samplerDefaults} from '../engine/instruments.js';
 import {builtins} from '../plugins.js';
 import {$,btn,el,icon,options,toast,toggle,tint} from './dom.js';
 import {current,updateViews,views} from './dock.js';
-import {addChannel,insertChannel,renderRack,selectChannel} from './rack.js';
+import {addChannel,insertChannel,insertChannels,renderRack,selectChannel} from './rack.js';
 import {actionButton,askName,confirmAction,field,modal,popup} from './controls.js';
 import {libraryReady,reviewBefore,shareBank} from './storage.js';
 import {drawPeaks} from './waveform.js';
@@ -48,7 +49,7 @@ function browse(folder){
  views.Browser=true;updateViews();renderLibrary();
 }
 function folderChoices(){
- return [['drums','Built-in drums'],['sounds','Sounds'],['all','My Samples'],['favorites','★ Favorites'],[folderKey('My Samples'),'Unfiled'],
+ return [['drums','Built-in drums'],['synths','Synth sounds'],['sounds','Sounds'],['all','My Samples'],['favorites','★ Favorites'],[folderKey('My Samples'),'Unfiled'],
   ...[...library.folders].filter(f=>f!=='My Samples').map(f=>[folderKey(f),f])];
 }
 // Generate only visible thumbnails. Yield between recipes so opening the
@@ -80,6 +81,22 @@ function thumbnail(item){
  }else drawPeaks(context,item.peaks,limits.THUMBNAIL,44,colors.wave);
  return canvas;
 }
+const KIND_COLORS={Bass:channelColors.fizz,Chords:channelColors.orchid,Lead:channelColors.sky};
+function soundRow(name,help,hear,sign,color,addHelp,add){
+ const row=el('div','sound');tint(row,color);row.append(btn(name,help,hear,'',sign),btn('',addHelp,add,'icon','plus'));return row;
+}
+function addSynth(name){
+ const c=makeChannel('synth'),kind=Object.keys(synthKinds).find(k=>synthKinds[k].includes(name));
+ insertChannel(Object.assign(c,{name,preset:name,synth:structuredClone(synthBank[name]),color:KIND_COLORS[kind],route:kind==='Bass'?2:3}));
+}
+// A song without drums gets the five that a beat needs.
+function loadKit(name){
+ stopPreview();
+ if(kitDrums(Project).length){
+  let changed=0;engine.change(()=>{engine.invalidateScore();changed=useKit(Project,name);});
+  commitEdit('Use the kit '+name);renderRack();toast(name+': '+changed+(changed===1?' drum sounds':' drums sound')+' different now. Steps and names stay.');
+ }else insertChannels(['kick','snare','clap','closed','open'].map(type=>Object.assign(makeChannel(type),kitSound(name,type))),null,'Add the kit '+name);
+}
 function renderLibrary(){
  const choices=folderChoices();options($('folderView'),choices,folderView);
  const list=$('library'),previous=list.scrollTop;
@@ -89,7 +106,7 @@ function renderLibrary(){
  if(!importing)libraryStatus();
  const sounds=folderView==='sounds',filter=$('licenceFilter');
  toggle($('soundsTab'),sounds);filter.hidden=!sounds;
- $('libraryHeading').textContent=sounds?'Sounds':folderView==='drums'?'Drum synths':'Samples';
+ $('libraryHeading').textContent=sounds?'Sounds':folderView==='drums'?'Drum synths':folderView==='synths'?'Advanced Synth':'Samples';
  if(folderView==='drums'){
   const matching=drumNames.filter(key=>kit[key].label.toLowerCase().includes(query));
   $('count').textContent=matching.length;
@@ -99,7 +116,21 @@ function renderLibrary(){
    preview.draggable=true;preview.ondragstart=e=>e.dataTransfer.setData('application/x-clankerstudio-drum',type);
    row.append(preview,btn('','Add '+name+' to the Beat Grid',()=>addChannel(type),'icon','plus'));list.append(row);
   }
-  if(!matching.length)list.append(el('p','small','No matching drums'));
+  const sets=kitNames.filter(name=>(name+' drum kits').toLowerCase().includes(query));
+  if(sets.length)list.append(el('h3','soundGroup','Drum kits'));
+  for(const name of sets)list.append(soundRow(name,'Preview the kit '+name,()=>{stopPreview();engine.previewKit(name);},'drumPads',channelColors.lemon,'Use '+name+' for all drums of the song',()=>loadKit(name)));
+  if(!matching.length&&!sets.length)list.append(el('p','small','No matching drums'));
+ }else if(folderView==='synths'){
+  let count=0;
+  for(const [kind,names] of Object.entries(synthKinds)){
+   const matching=names.filter(name=>(name+' '+kind).toLowerCase().includes(query));count+=matching.length;
+   if(matching.length)list.append(el('h3','soundGroup',kind));
+   for(const name of matching){
+    const row=soundRow(name,'Preview '+name+' • Drag to the Beat Grid to add',()=>{stopPreview();engine.previewSynth(name);},'synth',KIND_COLORS[kind],'Add '+name+' to the Beat Grid',()=>addSynth(name));
+    row.firstChild.draggable=true;row.firstChild.ondragstart=e=>e.dataTransfer.setData('application/x-clankerstudio-drum','synth:'+name);list.append(row);
+   }
+  }
+  $('count').textContent=count;if(!count)list.append(el('p','small','No matching sounds'));
  }else{
   const matching=(sounds?library.sounds():[...library.index.values()]).filter(item=>
    (sounds?(!filter.value||item.licence===filter.value):folderView==='all'||(folderView==='favorites'&&item.favorite)||folderKey(item.folder)===folderView)&&
@@ -143,6 +174,7 @@ function previewState(id){
 function stopPreview(){
  previewToken++;
  if(previewVoice&&!previewVoice.cancelled)previewVoice.stop(engine.ctx.currentTime);
+ if(engine.ctx)engine.stopPreviews();
  previewVoice=null;previewState(null);
 }
 const previewSample=safe(async item=>{
@@ -469,6 +501,7 @@ function installBrowser(){
   const onPad=padDrop(e),{rack,channel}=dropDestination(e.target),data=e.dataTransfer;
   const drum=data.getData('application/x-clankerstudio-drum'),id=data.getData('application/x-clankerstudio-sample');
   if(rack&&drumNames.includes(drum)){addChannel(drum);return;}
+  if(rack&&Object.hasOwn(synthBank,drum.replace(/^synth:/,''))){addSynth(drum.slice(6));return;}
   if(onPad&&library.item(id)){await onPad.put([library.item(id)]);return;}
   if(rack&&library.item(id)){await installSample(library.item(id),channel);return;}
   const files=[...data.files],items=[...data.items].filter(i=>i.kind==='file');

@@ -1,4 +1,5 @@
 // Phase 28.3: Report a problem. What it knows after a fault, and what it keeps to itself.
+import {calm} from './calm.js';
 import {Project,createProject,makeFx,toDocument} from '../core/project.js';
 import {withBroken} from './broken.js';
 import {encodeWav} from '../engine/export.js';
@@ -35,7 +36,7 @@ export async function problemChecks({test,assert,until,nap,loadDocument}){
   const real=performance.now;performance.now=()=>real.call(performance)+7e4;
   const toast=$('toast');let shown=0;const seen=new MutationObserver(()=>{if(toast.textContent.includes('went wrong'))shown++;});seen.observe(toast,{childList:true});
   try{
-   for(let i=0;i<40;i++)problem(new TypeError('x is not a function'));problem(new RangeError('another one'));await nap(20);
+   for(let i=0;i<40;i++)problem(new TypeError('x is not a function'));problem(new RangeError('another one'));await calm(20);
    assert(!toast.hidden&&toast.textContent.startsWith('Something went wrong. Your song is still open.'),'it says '+toast.textContent);assert(shown===1,'told '+shown+' times');
    button('Report',toast).click();assert($('dialogTitle').textContent==='Report a problem','the button opens '+$('dialogTitle').textContent);$('dialog').close();
    const list=data(reportText(await collect())).Errors,first=list.find(e=>e.Message==='TypeError · x is not a function');

@@ -1,4 +1,5 @@
 // Phase 28.1: how long a big song keeps the page busy with drawing.
+import {calm} from './calm.js';
 import {Project,toDocument} from '../core/project.js';
 import {bigSong} from './big-song.js';
 import {engine,maxSchedulerLate,setMaxSchedulerLate} from '../engine/audio-engine.js';
@@ -30,11 +31,11 @@ export async function smoothChecks({test,assert,nap,until,loadDocument,log}){
   const picture=()=>$('graph').toDataURL(),grid=()=>$('rows').cloneNode(true),button=()=>$('track'+Project.channels[0].id).children[0];
   for(const p of [1,2,3,0,5]){
    const first=button();
-   pick(Project.patterns[p].id);await until(()=>!rack.stepsWaiting?.(),'steps still wait');await nap(60);
+   pick(Project.patterns[p].id);await until(()=>!rack.stepsWaiting?.(),'steps still wait');await calm(60);
    assert(displayed===Project.patterns[p].id&&button()===first,'the buttons were built again');
    const quick=[grid(),picture()];rack.renderRack();await nap(60);const built=[grid(),picture()];
    assert(quick[0].isEqualNode(built[0]),'pattern '+(p+1)+' differs from a new grid');assert(quick[1]===built[1],'the graph of pattern '+(p+1)+' differs');
-   pick(Project.patterns[p?0:1].id);pick(Project.patterns[p].id);await until(()=>!rack.stepsWaiting?.(),'steps still wait');await nap(60);
+   pick(Project.patterns[p?0:1].id);pick(Project.patterns[p].id);await until(()=>!rack.stepsWaiting?.(),'steps still wait');await calm(60);
    assert(grid().isEqualNode(built[0]),'two quick changes left old steps');
   }
  });

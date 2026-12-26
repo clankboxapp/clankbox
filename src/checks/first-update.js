@@ -1,5 +1,6 @@
 // Clankbox 1.0.1: what the owner and a first-time tester found in 1.0. Sizes are tried on the
 // shipped page in a frame. ship.mjs follows the second recipe of Help and holds the real mouse.
+import {calm} from './calm.js';
 import * as limits from '../core/limits.js';
 import {Project,createProject,makePattern,patternById,patternClip,stateMark,toDocument} from '../core/project.js';
 import {newAutomation} from '../core/automation.js';
@@ -126,7 +127,7 @@ export async function firstUpdateChecks({test,assert,until,nap,loadDocument}){
    const max=[plX.scrollWidth-plX.clientWidth,plY.scrollHeight-plY.clientHeight],far=[180,70].map((v,i)=>Math.min(v,max[i]));
    assert(same(view(),far)&&far[0]>50&&far[1]>20,'the view is at '+view()+' and not '+far);assert(/^grab/.test(hand),'the pointer is '+hand);
    assert(songCanvas.style.cursor!==hand,'the hand stays');
-   await mouse(b,a);await nap(40);assert(same(view(),[0,0]),'back at '+view());
+   await mouse(b,a);await calm(40);assert(same(view(),[0,0]),'back at '+view());
    assert(stateMark()===before&&edits()===count&&[...arrangement.selected].join()===chosen,'moving the view changed the song or the selection');
    // Ctrl: a row, as a drag did before.
    await mouse(at(1,5),at(16*4+2,5),{ctrlKey:true});const row=clips().filter(c=>c.track===5).map(c=>c.start);
@@ -137,7 +138,7 @@ export async function firstUpdateChecks({test,assert,until,nap,loadDocument}){
    // The middle button, with every tool, also on a clip.
    for(const tool of ['Draw','Select','Split','Erase']){
     plTool(tool);plX.scrollLeft=0;plY.scrollTop=0;await nap(40);const mark=stateMark(),point=at(3,0);
-    await mouse([point[0]+200,point[1]+60],[point[0]+80,point[1]+10],{button:1,buttons:4});await nap(40);assert(view()[0]>50&&view()[1]>20&&stateMark()===mark&&!arrangement.box,tool+' with the middle button: '+view());
+    await mouse([point[0]+200,point[1]+60],[point[0]+80,point[1]+10],{button:1,buttons:4});await calm(40);assert(view()[0]>50&&view()[1]>20&&stateMark()===mark&&!arrangement.box,tool+' with the middle button: '+view());
    }
    const stop=new MouseEvent('mousedown',{button:1,bubbles:true,cancelable:true});songCanvas.dispatchEvent(stop);assert(stop.defaultPrevented,'the browser starts its own scrolling');
    // Select on empty space still draws its box.
@@ -170,14 +171,14 @@ export async function firstUpdateChecks({test,assert,until,nap,loadDocument}){
    assert(on(a)===10&&on(b)===0&&seen>=2,'steps '+on(a)+' and '+on(b));assert($('toast').hidden,'it said it again');
    assert(now()!==b.id||[...$('rows').querySelectorAll('.stepHead')].every(h=>h.hidden),'a frame runs through a pattern that is silent');
    // A click on the ruler is no new start. Choosing another pattern stays with that one.
-   songSeek(4);await nap(60);assert(held&&engine.playing,'seeking let it go');
+   songSeek(4);await calm(60);assert(held&&engine.playing,'seeking let it go');
    pickPattern(b.id);await nap(700);assert(displayed===b.id&&held,'the chosen pattern left');
    box(5).click();assert(on(b)===1&&on(a)===10,'the chosen pattern was not the one edited');
-   engine.halt();await nap(60);assert(displayed===b.id,'Stop left the pattern');
+   engine.halt();await calm(60);assert(displayed===b.id,'Stop left the pattern');
    // Playing again follows again.
    await startAudio(true);assert(!held,'still held');for(const q of [a,b])await until(()=>displayed===q.id&&now()===q.id,'following again '+q.name,6000);
    // Paused counts as well, and a new song starts free.
-   engine.halt(true);pickPattern(a.id);await nap(60);assert(displayed===a.id&&held,'paused: '+displayed);
+   engine.halt(true);pickPattern(a.id);await calm(60);assert(displayed===a.id&&held,'paused: '+displayed);
    await load(createProject());assert(!held,'the next song is held');
    setMode('pat');box(1).click();assert(!held&&$('toast').hidden,'in Pattern it said '+$('toast').textContent);
   }finally{engine.halt();setMode('pat');}

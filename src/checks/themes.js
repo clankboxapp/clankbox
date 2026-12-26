@@ -83,6 +83,7 @@ export async function themeChecks({test,assert,nap,until,log,loadDocument}){
  // Every place, in the order in which one leads to the next. Each says what to read.
  const places={
   'Beat Grid, a channel muted':async()=>{await split('rack');q('.mute',row(1)).click();await frames();return 'studio';},
+  'Synth sounds in the Browser':async()=>{const f=at('folderView');f.value='synths';f.dispatchEvent(new Event('change'));await frames();return 'studio';},
   'split view':async()=>{await split('rack','roll');return 'studio';},
   'live keys':async()=>{at('viewLive').click();await frames();return 'studio';},
   Timeline:async()=>{at('viewLive').click();await split('arrange');return 'studio';},

@@ -1,5 +1,6 @@
 // Phase 27.5: the look of the plugin windows. Sizes are tried on the shipped page
 // in a frame, as in look.js. Everything else runs in this page.
+import {calm} from './calm.js';
 import {firstPicture,firstVisitor} from './shipped-page.js';
 import {Project,createProject,toDocument} from '../core/project.js';
 import {effectTypes} from '../plugins.js';
@@ -187,13 +188,13 @@ export async function windowChecks({test,assert,nap,until,log,loadDocument}){
    dialog.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyA',key:'a',bubbles:true}));const now=heard();dialog.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyA',key:'a',bubbles:true}));
    assert(now===was+1,'after '+before+' the A key plays '+(now-was)+' sounds');
   }
-  dialog.close();await nap(40);assert(!dialog.open&&!dialog.classList.contains('sampling')&&!dialog.dataset.window,'the closed window keeps '+dialog.className);
+  dialog.close();await calm(40);assert(!dialog.open&&!dialog.classList.contains('sampling')&&!dialog.dataset.window,'the closed window keeps '+dialog.className);
  });
  await test('Phase 27.5 · a window opened right after another keeps its frame, and a plain window has none',async()=>{
   await blank();const dialog=$('dialog');
-  await open('fmDuo');dialog.close();addChannel('hexa');settings(Project.channels.at(-1));await nap(60);
+  await open('fmDuo');dialog.close();addChannel('hexa');settings(Project.channels.at(-1));await calm(60);
   assert(dialog.open&&dialog.dataset.window==='hexa'&&Math.round(dialog.offsetWidth)===Math.round(windows.hexa[0]*Number(dialog.style.getPropertyValue('--fit'))),'the frame is '+dialog.dataset.window+' '+dialog.offsetWidth);
-  dialog.close();$('help').click();await nap(40);
+  dialog.close();$('help').click();await calm(40);
   assert(dialog.open&&!dialog.classList.contains('plugin')&&dialog.offsetWidth<700&&getComputedStyle(dialog.querySelector('.logo')).display==='none','Help looks like a plugin');dialog.close();
  });
 }

@@ -1,3 +1,4 @@
+import {calm} from './calm.js';
 import phase8Text from '../../test/fixtures/phase8.json';
 import {QUANTUM,SETTLE_SECONDS} from '../core/limits.js';
 import phase9Text from '../../test/fixtures/phase9.json';
@@ -378,7 +379,7 @@ async function runChecks(results,suites){
  engine.play();await nap(125);
  const currentSource=()=>[...engine.voices].find(v=>v.clipId===clip.id&&!v.cancelled)?.sources[0];
  assert(currentSource()?.playbackRate.value===2,'live rate');
- setTempo(150);await nap(100);
+ setTempo(150);await calm(100);
  assert(currentSource()?.playbackRate.value===1.5,'tempo change live');
  engine.halt();splitClip(get(),4);
  assert(Math.abs(get().length-.6)<1e-9&&Math.abs(Project.playlist.clips[1].offset-.6)<1e-9,'synced split');
@@ -507,7 +508,7 @@ async function runChecks(results,suites){
   playlistVisible(false);
 
 
- $('song').click();key('F5',{});await nap(100);
+ $('song').click();key('F5',{});await calm(100);
  assert(arrangement.visible&&Project.mode==='song'&&timeline().length===128,'F5');
  const pl=()=>Project.playlist,clips=()=>pl().clips;
  const a=arrangement,point=(x,y)=>[songX(x),songY(y)+20],dragClip=(x,y,x2,y2,opt)=>gesture(songCanvas,point(x,y),point(x2,y2),opt);
@@ -610,7 +611,8 @@ async function runChecks(results,suites){
  const master=Project.master;master.mute=true;const silent=await renderAudio('pattern');assert(!loud(silent),'mute failed');
  await loadDocument(initial);$('exportNow').click();assert($('dialog').open,'export panel');
  let files=[];setDownload((blob,name)=>files.push([blob.size,name]));
- for(const b of $('dialogFoot').querySelectorAll('button'))b.click();
+ // Stems have checks of their own in stems.js.
+ for(const b of $('dialogFoot').querySelectorAll('button'))if(b.textContent!=='Export stems')b.click();
  await until(()=>!rendering,'export dialog',15000);
  assert(files.length===2,'export menu '+$('content').textContent);
  await log('downloads',files.length);$('dialog').close();
@@ -665,13 +667,13 @@ async function runChecks(results,suites){
   engine.invalidateScore();engine.change(()=>{});commitEdit('Arrange');await saveProject('Test 400');
   const record=await library.read('projects',projectKey);await loadDocument(record.doc,record.key);playlistVisible(true);
   await verify('move',()=>editPlaylist('Move clip',()=>Project.playlist.clips[301].track=9));
-  songSeek(399*16);engine.play();await nap(140);
+  songSeek(399*16);engine.play();await calm(140);
   assert(engine.playing&&engine.voices.size&&engine.lookahead>=.1&&engine.lookahead<=.25,'seek and ticks');
   const n=engine.scoreBuilds;
   for(let i=0;i<50;i++)engine.change(()=>Project.channels[0].tone=.4+i*.002);
-  await nap(80);assert(engine.scoreBuilds===n,'tone rebuilt score');
+  await calm(80);assert(engine.scoreBuilds===n,'tone rebuilt score');
   for(let i=0;i<50;i++){Project.patterns[0].notes[Project.channels.at(-1).id][0].start=i*.001;notesChanged();}
-  await nap(120);assert(engine.scoreBuilds===n+1,'multiple score builds');
+  await calm(120);assert(engine.scoreBuilds===n+1,'multiple score builds');
   await log('ticker',engine.worker?'worker':'fallback');engine.halt();
  });
  await test('400 overlapping clips, chunked versus continuous render',async()=>{
@@ -1212,7 +1214,7 @@ async function runChecks(results,suites){
   songSeek(3184);engine.play();await nap(90);
   const count=engine.scoreBuilds,point=Project.playlist.clips.at(-1).points[0];
   for(let i=0;i<50;i++)engine.change(()=>{point.value=i/100;engine.invalidateScore();});
-  await nap(150);
+  await calm(150);
   assert(engine.playing&&engine.scoreBuilds===count+1&&engine.lookahead<=.25,'coalescing or playback');
   engine.verifyScore();engine.halt();
  });

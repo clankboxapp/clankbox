@@ -1,5 +1,6 @@
 // Clankbox 1.0: what someone found who saw it for the first time. A real click on the tempo
 // and a real drop are in test/ship.mjs, because a made-up event does neither.
+import {calm} from './calm.js';
 import {Project,createProject,makeFx,patternById,toDocument} from '../core/project.js';
 import {library} from '../storage/library.js';
 import {$} from '../ui/dom.js';
@@ -73,7 +74,7 @@ export async function firstTimerChecks({test,assert,until,nap,loadDocument}){
    for(const [first,second] of [['rack','mixer'],['rack','arrange'],['rack','roll'],['mixer','arrange']]){
     await load();showDock({mode:'cols',first,second,active:first});await nap(60);
     const at=first+' and '+second+' · ';let edits=0;
-    const edit=async(what,run)=>{const was=Project.history.past.length;await run();await nap(20);assert(Project.history.past.length>was,at+what+' changed nothing');edits+=Project.history.past.length-was;settled(at+what,false);};
+    const edit=async(what,run)=>{const was=Project.history.past.length;await run();await calm(20);assert(Project.history.past.length>was,at+what+' changed nothing');edits+=Project.history.past.length-was;settled(at+what,false);};
     const channel=()=>Project.channels[1],menu=text=>{$('row'+channel().id).querySelector('.left').oncontextmenu(new MouseEvent('contextmenu',{clientX:90,clientY:90}));choose(text);};
     if(first==='rack'){
      await edit('Rename channel',()=>{menu('Rename');say('Renamed');});

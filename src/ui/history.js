@@ -10,6 +10,7 @@ import {advanceHistory,historyBytes,musicalSnapshot,reconcile,recordEdit} from '
 import {activeDrags,flushWheel,wheelWriting} from './controls.js';
 import {projectBusy,rendering,syncDirty} from './projects.js';
 import {drawRoll,patternHere,roll} from './piano-roll.js';
+import {songEdited} from './song-roll.js';
 import {mixView,renderMixer} from './mixer.js';
 import {syncMasterDisplay} from './status.js';
 import {current,setSelected} from './dock.js';
@@ -52,7 +53,7 @@ function commitEdit(label,take=null){
  act('Changed',label);
  lastMusic=data;historyButtons();syncDirty();syncMasterDisplay();
  // Step edits, tempo, swing and gate length all change what the roll shows. The clips of an open Timeline show notes too.
- drawRoll();reflectNotes();drawPlaylist();
+ songEdited();drawRoll();reflectNotes();drawPlaylist();
 }
 function restoreMusic(next){
  const beforeChannels=Project.channels;
@@ -101,7 +102,7 @@ function restoreMusic(next){
   if(!current())setSelected(Project.channels[0].id);
   engine.sync();
  },false,true);
- $('menu').hidden=true;roll.selection.clear();roll.box=null;
+ $('menu').hidden=true;roll.selection.clear();roll.box=null;songEdited();
  $('signature').value=Project.numerator+'/'+Project.denominator;
  paintTransport();
  if(rebuild||!patternHere())renderRack();

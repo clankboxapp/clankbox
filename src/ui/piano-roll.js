@@ -22,10 +22,11 @@ import {scales} from '../core/scale.js';
 import {channelState} from '../core/steps-or-notes.js';
 import {boxesBack,convertNotes,convertSteps,gateNotes,timingOf} from './steps-or-notes.js';
 import {PLAYED} from './note-box.js';
+import {drawSong,drawSongLine,installSongRoll,openUnder,readParts,readSong,showWhole,songFresh,songGesture,songHover,songShown,songSpan} from './song-roll.js';
 
 // Piano roll coordinates are in sixteenths and MIDI pitches, independent of zoom.
 const intervals={Single:[0],Maj:[0,4,7],Min:[0,3,7],'7th':[0,4,7,10],Maj7:[0,4,7,11],Min7:[0,3,7,10],Sus2:[0,2,7],Sus4:[0,5,7],Dim:[0,3,6],Aug:[0,4,8]};
-const roll={visible:false,tool:'draw',before:'draw',h:19,zoom:1,step:50,gutter:sizes.rollKeys,ruler:sizes.ruler,selection:new Set(),
+const roll={visible:false,whole:false,tool:'draw',before:'draw',h:19,zoom:1,step:50,gutter:sizes.rollKeys,ruler:sizes.ruler,selection:new Set(),
  lastLength:null,clipboard:[],caret:0,focus:null,center:60,open:true,top:0,box:null,lastCursor:null,song:null,manualHeight:false,manualWidth:false,viewportHeight:0,viewportWidth:0};
 const pitchScroll=$('pitchScroll'),timeScroll=$('timeScroll');
 const patternHere=()=>patternById(displayed);
@@ -102,6 +103,9 @@ function syncEditors(){
  for(const id of ['rollChannel','liveChannel'])options($(id),choices,c.id);
  options($('rollPattern'),Project.patterns.map(p=>[p.id,p.name]),p.id);
  tint($('roll'),c.color);tint($('livePanel'),c.color);
+ // Another song opens in the Pattern view.
+ if(roll.song!==Project.history&&roll.whole)showWhole(false);
+ if(roll.whole){songChanged();return;}
  const identity=p.id+'/'+selected;
  // A zoom by hand holds for the song it was made in.
  if(roll.song!==Project.history){roll.song=Project.history;roll.manualHeight=roll.manualWidth=false;roll.open=true;}
@@ -111,8 +115,16 @@ function syncEditors(){
  }
  reflectNotes();layoutRoll();
 }
+// While the song plays, the pattern shown changes. The Song view stays as it is then.
+let drawn='';
+function songChanged(){
+ if(songFresh())readParts();else readSong();
+ const now=selected+'/'+songSpan();
+ if(now!==drawn){drawn=now;roll.open=!roll.manualHeight;}
+ reflectNotes();layoutRoll();
+}
 function openRoll(c=current()){
- selectChannel(c);showPane('roll','rack');syncEditors();
+ showWhole(false);selectChannel(c);showPane('roll','rack');syncEditors();
 }
 function closeRoll(){
  if(roll.visible)hidePane('roll');else if(dock.mode==='single')showPane('rack');
@@ -138,7 +150,7 @@ export function openAt(keys,room,rowHeights,least){
 }
 const usualRow=room=>clamp(Math.floor(room/OCTAVES),LEAST_ROW,MOST_ROW);
 function placeRoll(room){
- const shown=visibleNotes().length?visibleNotes():stepNotes(),far=($('rollSurface').clientWidth-roll.gutter)/roll.step;
+ const shown=roll.whole?songShown():visibleNotes().length?visibleNotes():stepNotes(),far=($('rollSurface').clientWidth-roll.gutter)/roll.step;
  const near=shown.filter(n=>n.start<far),normal=roll.manualHeight?roll.h:usualRow(room);
  const at=openAt((near.length?near:shown).map(n=>n.key),room,roll.manualHeight?[normal]:range(normal-LEAST_ROW+1).map(i=>normal-i),roll.manualHeight?normal:LEAST_ROW);
  roll.h=at.h;return at.top;
@@ -156,11 +168,11 @@ function layoutRoll(){
  }
  roll.viewportHeight=height;readKeys();
  if(!roll.manualHeight&&!roll.open&&taller)roll.h=usualRow(height-roll.ruler);
- const n=rollSpan();
- const basis=Math.max(14,(width-roll.gutter)/16),len=patternHere().length,offset=timeScroll.scrollLeft/roll.step,refit=!roll.manualWidth&&(roll.open||width!==roll.viewportWidth);
- if(refit)roll.zoom=len<=16?1:clamp((width-roll.gutter-14)/len,LEAST_STEP,basis)/basis;
+ const n=roll.whole?songSpan():rollSpan();
+ const basis=Math.max(14,(width-roll.gutter)/16),len=roll.whole?n:patternHere().length,offset=timeScroll.scrollLeft/roll.step,refit=!roll.manualWidth&&(roll.open||width!==roll.viewportWidth);
+ if(refit)roll.zoom=len<=16?1:roll.whole?(width-roll.gutter-14)/len/basis:clamp((width-roll.gutter-14)/len,LEAST_STEP,basis)/basis;
  roll.viewportWidth=width;
- roll.zoom=clamp(roll.zoom,Math.max(.001,(width-roll.gutter-14)/n/basis),10);
+ roll.zoom=clamp(roll.zoom,(width-roll.gutter-14)/n/basis,10);
  roll.step=basis*roll.zoom;
  timeScroll.firstChild.style.width=Math.ceil(n*roll.step)+'px';if(refit)timeScroll.scrollLeft=offset*roll.step;
  const top=roll.open?placeRoll(height-roll.ruler):null;
@@ -186,18 +198,14 @@ function zoomRoll(factor,vertical=false){
  }
  layoutRoll();
 }
-function drawRoll(){
- if(!roll.visible)return;
- const canvas=$('pianoCanvas'),w=canvas.clientWidth,h=canvas.clientHeight;
- if(!w||!h)return;
- readKeys();
- const g=canvas2d(canvas,w,h),left=roll.gutter,top=roll.ruler,len=patternHere().length;
- const fit=(text,room)=>{
-  if(g.measureText(text).width<=room)return text;
-  while(text&&g.measureText(text+'…').width>room)text=text.slice(0,-1);
-  return text+'…';
- };
- const color=current().color;
+const fitter=g=>(text,room)=>{
+ if(g.measureText(text).width<=room)return text;
+ while(text&&g.measureText(text+'…').width>room)text=text.slice(0,-1);
+ return text+'…';
+};
+// The rows of the scale and the keys at the left.
+function drawKeys(g,w,h){
+ const left=roll.gutter,top=roll.ruler,color=current().color,fit=fitter(g);
  g.fillStyle=colors.night;g.fillRect(0,0,w,h);
  g.font=canvasFont();
  for(let key=0;key<=limits.MIDI_MAX;key++){
@@ -219,6 +227,15 @@ function drawRoll(){
    g.fillText(padKeys?fit(keyLabel(key),short-12):noteName(key),7,y+roll.h/2+(roll.h>=15?3.5:3));
   }
  }
+}
+function drawRoll(){
+ if(!roll.visible)return;
+ const canvas=$('pianoCanvas'),w=canvas.clientWidth,h=canvas.clientHeight;
+ if(!w||!h)return;
+ readKeys();
+ const g=canvas2d(canvas,w,h),left=roll.gutter,top=roll.ruler,len=patternHere().length,fit=fitter(g),color=current().color;
+ if(roll.whole){drawSong(g,w,h);roll.lastCursor=null;drawSongLine();return;}
+ drawKeys(g,w,h);
  g.font=canvasFont();
  g.save();g.beginPath();g.rect(left,top,w-left,h-top);g.clip();
  const line=$('noteSnap').value==='line',grid=snapUnit()||1,span=rollSpan();
@@ -293,6 +310,7 @@ function drawRoll(){
 }
 function drawRollCursor(){
  if(!roll.visible)return;
+ if(roll.whole){drawSongLine();return;}
  const phase=engine.at(engine.ctx?.currentTime||0),frame=engine.frame(phase);
  const at=engine.state==='stopped'||!frame||frame.pattern.id!==displayed?null:frame.i+phase%1,x=at===null?-1:timeX(at);
  if(roll.lastCursor===x)return;
@@ -508,6 +526,7 @@ function editNote(n){
 }
 function pianoGesture(e){
  if(![0,1,2].includes(e.button))return;
+ if(roll.whole){songGesture(e);return;}
  e.preventDefault();
  if(e.button===1){moveView(e,timeScroll,pitchScroll);return;}
  const p=patternHere(),id=selected,origin=rollPoint(e),len=p.length;
@@ -715,13 +734,15 @@ function installPianoRoll(){
  // Otherwise the browser starts its own scrolling.
  $('pianoCanvas').onmousedown=e=>{if(e.button===1)e.preventDefault();};
  $('pianoCanvas').ondblclick=e=>{
+  if(roll.whole){openUnder(e);return;}
   const point=rollPoint(e);
   if(point.y<roll.ruler||point.x<roll.gutter)return;
   const n=noteAt(point);if(n&&!n.step)editNote(n);
  };
  $('pianoCanvas').onpointermove=e=>{
   if(e.buttons)return;
-  const point=rollPoint(e),hit=noteAt(point);
+  const point=rollPoint(e);if(roll.whole){songHover(point);return;}
+  const hit=noteAt(point);
   $('pianoCanvas').style.cursor=point.x<roll.gutter||point.y<roll.ruler?'pointer':
    roll.tool==='move'?'grab':roll.tool==='erase'?'not-allowed':!hit?'crosshair':
    !hit.step&&point.x>=timeX(hit.start+hit.length)-Math.min(8,hit.length*roll.step*.35)?'ew-resize':'move';
@@ -762,9 +783,9 @@ function installPianoRoll(){
  $('editSound').onclick=()=>settings(current());
  $('rollPattern').onchange=e=>pickPattern(Number(e.target.value));
  for(const id of ['rollChannel','liveChannel'])$(id).onchange=e=>{selectChannel(byId(Number(e.target.value)));e.target.blur();};
- rollTool('draw');
+ rollTool('draw');installSongRoll();
 }
 
-export {blackKey,copyNotes,deleteNotes,drawRoll,keyLabel,drawRollCursor,installPianoRoll,moveNotesTool,notesChanged,openRoll,
+export {blackKey,copyNotes,deleteNotes,drawKeys,drawRoll,keyY,layoutRoll,rollPoint,timeX,keyLabel,drawRollCursor,installPianoRoll,moveNotesTool,notesChanged,openRoll,
  pasteNotes,patternHere,pitchScroll,quantizeNotes,roll,seekRoll,selectAllNotes,
  recordUnit,repeatNotes,snapAt,snapUnit,stepNotes,syncEditors,timeScroll,transposeNotes,zoomRoll};

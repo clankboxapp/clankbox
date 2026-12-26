@@ -1,5 +1,6 @@
 // Phase 22: say what is really running, a dry Blank, honest Triple Osc presets,
 // shape buttons, search words and three findings from Phase 21.
+import {calm} from './calm.js';
 import {$} from '../ui/dom.js';
 import {Project,createProject,makeChannel,makeFx,pianoNote,toDocument} from '../core/project.js';
 import {factoryCycles} from '../core/cycles.js';
@@ -166,7 +167,7 @@ export async function trustChecks({test,assert,nap,log,key,until,loadDocument}){
   assert(invert.getAttribute('aria-pressed')==='false'&&invert.getAttribute('aria-label'),'toggle');
   invert.click();assert(c.o2Invert==='On'&&invert.getAttribute('aria-pressed')==='true','invert on');
   travelHistory(false);assert(c.o2Invert==='Off'&&invert.getAttribute('aria-pressed')==='false','invert undo');
-  shapes(2)[6].click();await nap(30);
+  shapes(2)[6].click();await calm(30);
   assert(c.o2Shape==='Custom'&&c.o2Cycle&&[...$('content').querySelectorAll('.cycleCell')].filter(x=>x.checkVisibility()).length===(c.o1Shape==='Custom'?2:1),'custom picker');
   const at=(row,name)=>q('[data-param=o'+row+name+']').getBoundingClientRect();
   // The three oscillators stand side by side. The same control is at the same height
@@ -184,7 +185,7 @@ export async function trustChecks({test,assert,nap,log,key,until,loadDocument}){
   assert(hint(2).includes('Share of what row 3 leaves')&&!hint(2).includes('Row 1')&&hint(3).includes('Share of the whole mix'),'hints '+hint(2)+' | '+hint(3));
   // A preset repaints both controls.
   const select=q('.presetTools select');const option=[...select.options].find(o=>o.textContent.includes('Raw square lead'));
-  select.value=option.value;select.onchange();await nap(20);assert(lit(1)==='Square'&&lit(2)==='Square','preset refresh');
+  select.value=option.value;select.onchange();await calm(20);assert(lit(1)==='Square'&&lit(2)==='Square','preset refresh');
   close();
  });
  // Finding things ---------------------------------------------------------------
@@ -209,7 +210,7 @@ export async function trustChecks({test,assert,nap,log,key,until,loadDocument}){
   await blank();setTempo(141);await saveProject();const saved=projectKey;assert(saved!=null&&!checkDirty(),'saved');
   await showProjects();await until(()=>button('Delete',$('content')),'project list');
   const row=[...$('content').querySelectorAll('.fileRow')].find(r=>r.textContent.includes('141 BPM'));assert(row,'row');
-  press('Delete',row);press('Delete saved project');await until(()=>projectKey===null,'deletion');await nap(30);
+  press('Delete',row);press('Delete saved project');await until(()=>projectKey===null,'deletion');await calm(30);
   assert(checkDirty()&&$('saveNow').classList.contains('unsaved'),'still marked saved');close();
   $('newProject').click();await until(()=>title()==='New Project','new project');$('content').querySelector('.projectChoice').click();
   await until(()=>title()==='Unsaved changes','prompt');press('Cancel');await until(()=>!projectBusy&&!switchingProject&&!title(),'cancel');
@@ -217,7 +218,7 @@ export async function trustChecks({test,assert,nap,log,key,until,loadDocument}){
  });
  await test('Phase 22 · W2 the usage list names this project\'s undo history',async()=>{
   await blank();const item=await library.add(await wav(),{name:'Undo me.wav',folder:'My Samples'});
-  await installSample(item);travelHistory(false);await nap(30);assert(!Project.channels.some(c=>c.sampleId===item.id),'undo');
+  await installSample(item);travelHistory(false);await calm(30);assert(!Project.channels.some(c=>c.sampleId===item.id),'undo');
   const depth=Project.history.future.length;
   await deleteSample(item);
   assert([...$('content').querySelectorAll('li')].some(x=>x.textContent==='This project’s undo history'),'list '+$('content').textContent);

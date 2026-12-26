@@ -1,5 +1,6 @@
 // Phase 23: paste and repeat phrases, steps in the piano roll, note names,
 // and two findings about processors that stop.
+import {calm} from './calm.js';
 import {$} from '../ui/dom.js';
 import {Project,createProject,makeChannel,makeFx,patternClip,pianoNote,toDocument} from '../core/project.js';
 import {engine} from '../engine/audio-engine.js';
@@ -51,8 +52,8 @@ export async function repeatChecks({test,assert,nap,log,key,gesture,until,loadDo
  const undoes=async(label,before,fn)=>{
   const n=Project.history.past.length;await fn();
   assert(Project.history.past.length===n+1,label+' took '+(Project.history.past.length-n)+' undo steps');
-  const after=shape();key('z');await nap(30);assert(shape()===before,label+' undo '+shape());
-  key('y');await nap(30);assert(shape()===after,label+' redo');
+  const after=shape();key('z');await calm(30);assert(shape()===before,label+' undo '+shape());
+  key('y');await calm(30);assert(shape()===after,label+' redo');
  };
  const x=t=>roll.gutter+t*roll.step-piano.timeScroll.scrollLeft;
  const y=k=>roll.ruler+(127-k+.5)*roll.h-piano.pitchScroll.scrollTop;
@@ -114,9 +115,9 @@ export async function repeatChecks({test,assert,nap,log,key,gesture,until,loadDo
    close();master(false);assert(visible(),'no warning in the top bar');
    $('faults').click();assert($('dialogTitle').textContent==='Playback status'&&$('content').querySelectorAll('.playbackIssues li').length===3,'top bar list');close();
    master(true);assert(!visible(),'two warnings at once');master(false);
-   hush();addChannel('hexa');await nap(50);
+   hush();addChannel('hexa');await calm(50);
    assert(said().includes('Hexa')&&said().includes('silent'),'adding said '+said());
-   hush();engine.hit(Project.channels.at(-1));addChannel('kick');await nap(50);assert(!said(),'said again: '+said());
+   hush();engine.hit(Project.channels.at(-1));addChannel('kick');await calm(50);assert(!said(),'said again: '+said());
   }finally{engine.workletsReady=ready;await loadDocument(doc);close();master(shown);}
  });
  // R5 ----------------------------------------------------------------------

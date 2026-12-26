@@ -1,6 +1,7 @@
 // Phase 25: a channel uses steps or notes in each pattern. The rack row, the
 // gate in front of every command that adds either, both conversions, recording,
 // and three small fixes.
+import {calm} from './calm.js';
 import {$} from '../ui/dom.js';
 import {Project,createProject,newStep,patternClip,performanceSettings,pianoNote,toDocument} from '../core/project.js';
 import {channelEvents,channelState,notesOnly} from '../core/steps-or-notes.js';
@@ -151,7 +152,7 @@ export async function stepsOrNotesChecks({test,assert,nap,log,key,gesture,until,
   for(const t of Object.values(p().tracks))while(t.length<256)t.push(newStep());p().length=256;renderRack();
   const scroller=$('rackScroller'),mark=$('marks').children[200],place=()=>box().getBoundingClientRect().left-mark.getBoundingClientRect().left,before=place();
   assert(scroller.scrollWidth>scroller.clientWidth*2,'nothing to scroll');
-  scroller.scrollLeft=900;await nap(20);assert(Math.abs(place()-before)<.1,'the box does not follow');
+  scroller.scrollLeft=900;await calm(20);assert(Math.abs(place()-before)<.1,'the box does not follow');
   const last=group(Project.channels[0]).children[255].getBoundingClientRect();
   assert(Math.abs(box().getBoundingClientRect().right-last.right)<8,'ends '+box().getBoundingClientRect().right+' '+last.right);scroller.scrollLeft=0;
  });
@@ -275,7 +276,7 @@ export async function stepsOrNotesChecks({test,assert,nap,log,key,gesture,until,
   await recording(false,async()=>{
    await start('tom',[{i:2,v:{chance:.5}}]);const before=music(),n=Project.history.past.length;$('record').click();
    $('play').click();await until(()=>$('dialog').open,'the question');assert(/Recording writes notes.*probability/.test(text())&&!engine.playing,'text '+text());
-   press('Cancel');await nap(30);assert(!engine.playing&&music()===before,'Cancel');
+   press('Cancel');await calm(30);assert(!engine.playing&&music()===before,'Cancel');
    $('play').click();await until(()=>$('dialog').open,'the question');press('Convert anyway');await until(()=>engine.playing,'play');
    assert(state()==='notes','not converted');engine.halt();assert(music()===before&&Project.history.past.length===n&&/steps are back/.test(said()),'an empty take said '+said());
   });

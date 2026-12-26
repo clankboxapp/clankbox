@@ -95,7 +95,8 @@ class MixerStrip{
    if(this.first)param.value=value;else rampMix(param,value,this.mixer.ctx.currentTime);
   };
   // A missing processor contributes no wet audio. Keep the strip's dry path.
-  this.chain(data.slots.map(slot=>effectFor(slot)?slot:null));
+  const {needed}=this.mixer.engine;
+  this.chain(data.slots.map(slot=>effectFor(slot)&&(!needed||needed.has(data.id))?slot:null));
   set(this.fader.gain,data.volume);set(this.pan.pan,data.pan);
   this.matrix.set(data.width,data.invert,set);
   this.silent=data.mute||!audible;
@@ -147,7 +148,12 @@ class MixerEngine{
  unlinkKey(fx){
   const link=this.keys.get(fx);
   if(!link)return;
-  this.keys.delete(fx);disconnectLink(this.strips[link.from].fxOut,fx.keyInput);
+  this.keys.delete(fx);disconnectLink((this.ears??this).strips[link.from].fxOut,fx.keyInput);
+ }
+ // The file of one channel: its Compressors listen to a mixer that plays the whole song.
+ listenTo(other){
+  const links=[...this.keys];for(const [fx] of links)this.unlinkKey(fx);this.ears=other;
+  for(const [fx,link] of links){other.strips[link.from].fxOut.connect(fx.keyInput);this.keys.set(fx,link);}
  }
  keyTargets(){
   const wanted=new Map();

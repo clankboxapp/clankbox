@@ -227,7 +227,7 @@ function envelopeCurve(param,env,start,scale){
 class SynthVoice extends Voice{
  constructor(engine,c,time,velocity,note,from,hold){
   const patch=c.synth;
-  super(engine,c,time,Infinity,engine.buses.get(c.id).gain,velocity*.48,0);
+  super(engine,c,time,Infinity,c.id===-1?engine.preview:engine.buses.get(c.id).gain,velocity*.48,0);
   this.note=note;this.release=patch.amp.release;this.oscillators=[];
   const ctx=this.ctx;
   const filter=this.filter(patch.type,patch.cutoff,patch.q);

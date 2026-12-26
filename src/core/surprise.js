@@ -1,4 +1,4 @@
-// Surprise me: two or three boxes of a bar change. The first beat stays, so it is still the same song.
+// Surprise me: one or two boxes of a bar change. The first beat stays, its kick above all, so it is still the same song.
 // `rows` are {part,boxes}: what kind of drum it is, and which of its boxes are full. Gives [{row,box,on,velocity}].
 const LIKES={ // How much each kind of drum likes the four places in a beat, and how loud it is there.
  kick:[[.6,.5,2.4,3],.8],snare:[[.2,2,1,2.6],.42],clap:[[.2,.6,1,1.6],.5],hat:[[1,3,3,3],.55],open:[[0,.2,3,.5],.6],other:[[.7,1.6,1.8,1.6],.6]
@@ -8,7 +8,7 @@ export const partOf=(type,name)=>{
  return /kick|808|\bbd\b/.test(s)?'kick':/snare|rim|\bsd\b/.test(s)?'snare':/clap|snap/.test(s)?'clap':/open|crash|ride/.test(s)?'open':/closed|hat|shaker/.test(s)?'hat':'other';
 };
 export function surprise(rows,beat,random=Math.random){
- const picks=[],about=2+(random()<.6?1:0),busy=new Map();
+ const picks=[],about=1+(random()<.6?1:0),busy=new Map();
  const all=rows.flatMap(({part,boxes},row)=>{
   const [likes,velocity]=LIKES[part]??LIKES.other,full=boxes.filter(Boolean).length/Math.max(1,boxes.length);
   return boxes.map((on,box)=>{

@@ -1,5 +1,6 @@
 // Phase 28.3: a song and its own sounds in one file. ship.mjs does the same with
 // the shipped page and a browser whose data was cleared in between.
+import {calm} from './calm.js';
 import * as limits from '../core/limits.js';
 import {SONG_SIGNATURE} from '../environment.js';
 import {Project,createProject,makeChannel,newStep,pianoNote,samplerDefaults,toDocument} from '../core/project.js';
@@ -174,7 +175,7 @@ export async function songFileChecks({test,assert,until,nap,loadDocument}){
   drop(named(blob),named(blob));await until(()=>$('toast').textContent.includes('one song file'),'two at once');assert(sessionName==='Empty','opened one of two');
   drop(named(blob));await until(()=>sessionName==='<b>Bold</b>','the dropped song');assert(library.index.size===count+items.length,'its sounds');await until(()=>!switchingProject,'the end of opening');
   drop(new File([json],'x.json'));await until(()=>sessionName==='Plain','the dropped JSON');
-  $('dialog').open||await saveToFile('x');assert($('content').textContent.includes('<img src=x'),'the name is not shown as text');close();await nap(30);
+  $('dialog').open||await saveToFile('x');assert($('content').textContent.includes('<img src=x'),'the name is not shown as text');close();await calm(30);
   assert(!window.hacked&&!document.querySelector('img[src="x"]'),'a name ran as code');
   // Dropping on the open list works, on another window it does not.
   $('openProject').click();await until(()=>$('dialog').open&&button('Open file'),'the list');drop(new File([json.replace('"Plain"','"Listed"')],'y.json'));await until(()=>sessionName==='Listed','dropped on the list');

@@ -21,15 +21,15 @@ test('Clankbox phone · an echo gets a track of its own and changes nothing else
  // An echo from a computer: the slider moves it and never throws its track away.
  const r=createProject(),d=r.channels[2];d.route=9;r.mixer[8].volume=.7;r.mixer[8].slots[2]=makeFx('delay',.3);assert(echoAmount(r,d)>.5);setEcho(r,d,.2);assert(Math.abs(r.mixer[8].volume*(1-r.mixer[8].slots[2].mix)-.49)<1e-9);setEcho(r,d,0);assert.equal(dropEcho(r,d),false);assert.equal(d.route,9);
 });
-test('Clankbox phone · Surprise me changes two or three boxes and never the first beat',()=>{
+test('Clankbox phone · Surprise me changes one or two boxes and never the first beat',()=>{
  let seed=7;const random=()=>(seed=seed*16807%2147483647)/2147483647,on=l=>Array.from({length:16},(_,i)=>l.includes(i));
  const beats=[[['kick',[0,4,8,12]],['snare',[]],['clap',[4,12]],['hat',[2,6,10,14]],['open',[]]],[['hat',[...Array(16).keys()]],['kick',[...Array(16).keys()]]],[['other',[]]]];
  for(const beat of beats){
   const rows=beat.map(([part,l])=>({part,boxes:on(l)})),seen=new Set();
   for(let k=0;k<400;k++){
-   const picks=surprise(rows,4,random);assert(picks.length===2||picks.length===3,'changes '+picks.length);assert.equal(new Set(picks.map(q=>q.row+'/'+q.box)).size,picks.length);
+   const picks=surprise(rows,4,random);assert(picks.length===1||picks.length===2,'changes '+picks.length);assert.equal(new Set(picks.map(q=>q.row+'/'+q.box)).size,picks.length);
    for(const q of picks){assert(q.box>=4&&q.box<16);assert.equal(q.on,!rows[q.row].boxes[q.box]);if(q.on)assert(q.velocity>.2&&q.velocity<=1);}
-   assert(picks.filter(q=>!q.on).length<=(rows.every(r=>r.boxes.every(Boolean))?3:1));seen.add(JSON.stringify(picks));
+   assert(picks.filter(q=>!q.on).length<=(rows.every(r=>r.boxes.every(Boolean))?2:1));seen.add(JSON.stringify(picks));
   }
   assert(seen.size>50,'only '+seen.size+' ideas');
  }

@@ -1,5 +1,6 @@
 // Phase 21: a user's work survives lost sounds, recovery, downloads and
 // duplicate effect IDs.
+import {calm} from './calm.js';
 import {$} from '../ui/dom.js';
 import {Project,createProject,makeChannel,makeFx,makePattern,mixTracks,newId,patternClip,pianoNote,stripById,
  toDocument} from '../core/project.js';
@@ -55,7 +56,7 @@ export async function protectChecks({test,assert,nap,log,until,loadDocument}){
   assert($('content').textContent.includes('different recording')&&kept(),'warning');
   press('Replace sound');await until(()=>Project.channels.at(-1).sampleId===other.id,'replacement');
   assert(Project.playlist.clips.at(-1).sampleId===other.id&&library.cache.has(other.id)&&checkDirty(),'clip and dirty state');
-  $('dialog').close();travelHistory(false);await nap(30);assert(kept(),'undo');
+  $('dialog').close();travelHistory(false);await calm(30);assert(kept(),'undo');
  });
  await test('Phase 21 · R1 the same audio relinks under another name, and an old reference can go back',async()=>{
   await clearSounds();
@@ -70,9 +71,9 @@ export async function protectChecks({test,assert,nap,log,until,loadDocument}){
   assert($('toast').textContent.includes('name and size'),'message '+$('toast').textContent);
   const record=projectDocument().samples.find(s=>s.id===renamed.id).original;
   assert(record?.id===first.id&&record.name==='After.wav'&&record.size===first.size,'original reference is not recorded');
-  travelHistory(false);await nap(30);
+  travelHistory(false);await calm(30);
   assert(Project.channels.at(-1).sampleId===first.id&&!projectDocument().samples.some(s=>s.hash),'undo the link');
-  travelHistory(true);await nap(30);assert(Project.channels.at(-1).sampleId===renamed.id,'redo the link');
+  travelHistory(true);await calm(30);assert(Project.channels.at(-1).sampleId===renamed.id,'redo the link');
   // Still possible after saving and reopening.
   await loadDocument(JSON.parse(JSON.stringify(projectDocument())));
   await showProjects();press('Check sounds');press('Unlink');
@@ -168,7 +169,7 @@ export async function protectChecks({test,assert,nap,log,until,loadDocument}){
   assert(Project.tempo===143&&checkDirty(),'recover an earlier record');
   const key=await saveProject('Kept',true);assert(!(await tempos()).includes(143)||!(await row(143)),'a save ends it');
   assert((await tempos()).includes(98),'saving one song dropped another');
-  press('Discard',await row(98));press('Discard recovery');await until(()=>!$('dialog').open,'discard');await nap(40);
+  press('Discard',await row(98));press('Discard recovery');await until(()=>!$('dialog').open,'discard');await calm(40);
   assert(!(await tempos()).includes(98),'explicit discard');
   await library.write(['projects','sessions'],s=>{s('projects').delete(key);s('sessions').clear();});
  });

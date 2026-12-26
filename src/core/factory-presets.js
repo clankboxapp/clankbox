@@ -1,3 +1,4 @@
+import {kitNames,kitSound} from './kits.js';
 // Variations override only the listed settings. Existing defaults remain the first patch.
 const variations={
  sampler:{'Slow swell':{attack:.38},'Quick fade':{decay:.15,sustain:.05},'Half speed':{rate:.5},
@@ -31,5 +32,6 @@ export function factoryBank(def,defaults){
  }
  const bank={Default:defaults};
  for(const [name,patch] of Object.entries(edits||{}))bank[name]={...defaults,...patch};
+ if(def.kit)for(const name of kitNames)bank[name]={...defaults,...kitSound(name,def.id)};
  return bank;
 }

@@ -1,5 +1,6 @@
 // Phase 23.3: findings of an independent review. Random hits of one channel,
 // the warning after a download, clicks on a hanging note, and Convert.
+import {calm} from './calm.js';
 import {$} from '../ui/dom.js';
 import {Project,byId,createProject,newStep,patternClip,pianoNote,toDocument} from '../core/project.js';
 import {songScore,timeline} from '../core/clips.js';
@@ -100,7 +101,7 @@ export async function reviewChecks({test,assert,nap,log,key,gesture,until,loadDo
  const lost=()=>writeProjectFile('Asked',null,()=>{});
  const warned=async label=>{
   assert(checkDirty()&&needsPrompt(),label+': closing the tab would not ask');
-  toBlank();await nap(60);
+  toBlank();await calm(60);
   assert(title()==='Unsaved changes'&&/not confirmed/.test($('content').textContent)&&/no recovery copy/i.test($('content').textContent),
    label+': no warning, '+title()+' '+$('content').textContent);
   press('Cancel');close();
@@ -195,7 +196,7 @@ export async function reviewChecks({test,assert,nap,log,key,gesture,until,loadDo
  const on=()=>p().tracks[c.id].flatMap((s,i)=>s.on?i:[]).join(),starts=()=>p().notes[c.id].map(n=>n.start).join();
  const once=async(before,past,label)=>{
   const after=state();assert(Project.history.past.length===past+1,label+' took '+(Project.history.past.length-past)+' undo steps');
-  key('z');await nap(30);assert(state()===before,label+': undo');key('y');await nap(30);assert(state()===after,label+': redo');
+  key('z');await calm(30);assert(state()===before,label+': undo');key('y');await calm(30);assert(state()===after,label+': redo');
  };
  const choices=async(ask,all,label)=>{
   const before=state(),past=Project.history.past.length,later=Project.history.future.length;

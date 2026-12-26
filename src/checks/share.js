@@ -1,5 +1,6 @@
 // Clankbox 1.1, stage 1: a song in a link. test/song-link.test.js reads the packing, and
 // ship.mjs opens a link with a real mouse on the shipped page.
+import {calm} from './calm.js';
 import {firstVisitor} from './shipped-page.js';
 import {LINK_NOTE,PROJECT_NAME} from '../core/limits.js';
 import {Project,createProject,makeChannel,stateMark,toDocument} from '../core/project.js';
@@ -85,7 +86,7 @@ export async function shareChecks({test,assert,until,nap,loadDocument}){
     location.hash=bad;await offered();assert(/cut or changed|newer Clankbox/.test($('content').textContent)&&![...$('dialogFoot').querySelectorAll('button')].some(b=>/Open/.test(b.textContent)),'it says '+$('content').textContent);
     press('Close');await until(clean,'the empty address');assert(stateMark(Project)===mark&&sessionName==='Working','the song changed');
    }
-   $('help').click();location.hash=link;await nap(150);assert($('dialogTitle').textContent==='Clankbox help','the link took the window away');$('dialog').close();await offered();
+   $('help').click();location.hash=link;await calm(150);assert($('dialogTitle').textContent==='Clankbox help','the link took the window away');$('dialog').close();await offered();
    // The last link counts, and markup in a name is only text.
    $('dialog').close();await until(clean,'the empty address');const name='<img src=x onerror=alert(1)>'+'y'.repeat(300);
    location.hash=await part(doc('Earlier'));location.hash=await part(doc(name));await offered();await until(()=>$('content').textContent.includes('<img'),'the last link');
@@ -115,7 +116,7 @@ export async function shareChecks({test,assert,until,nap,loadDocument}){
    // Enter on the button. The key goes past the shortcuts of the start screen, which would start another song.
    {const {frame,at}=await open(link,[1366,768]);
    try{
-    const e=new frame.contentWindow.KeyboardEvent('keydown',{key:'Enter',code:'Enter',bubbles:true,cancelable:true});at('openLink').dispatchEvent(e);await nap(50);assert(!e.defaultPrevented&&!at('overlay').hidden,'the start screen took the key');
+    const e=new frame.contentWindow.KeyboardEvent('keydown',{key:'Enter',code:'Enter',bubbles:true,cancelable:true});at('openLink').dispatchEvent(e);await calm(50);assert(!e.defaultPrevented&&!at('overlay').hidden,'the start screen took the key');
     at('openLink').click();await until(()=>at('overlay').hidden&&at('projectName').textContent===name,'the song of the link');
     assert(!frame.contentWindow.location.hash.includes('song')&&at('tempo').value==='97'&&at('saveNow').classList.contains('unsaved'),'the address, the tempo or the unsaved mark');
     assert(!at('dialog').open&&!at('play').classList.contains('on'),'a window is open, or it plays');

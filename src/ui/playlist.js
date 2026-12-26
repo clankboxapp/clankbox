@@ -128,7 +128,7 @@ function patternMarks(p){
  return marks;
 }
 // How much is left of the colours of a clip that does not sound.
-const SILENT=.37;
+export const SILENT=.37;
 function drawPlaylist(){
  if(!arrangement.visible)return;
  const a=arrangement,pl=Project.playlist,w=songCanvas.clientWidth,h=songCanvas.clientHeight;

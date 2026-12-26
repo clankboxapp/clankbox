@@ -1,4 +1,5 @@
 // Clankbox 1.0: songs from before it, and the two files that are never written again.
+import {calm} from './calm.js';
 import text234 from '../../test/fixtures/saved-by-23.4.json';
 import text279 from '../../test/fixtures/saved-by-27.9.json';
 import text283 from '../../test/fixtures/saved-by-28.3.json';
@@ -104,7 +105,7 @@ export async function releaseChecks({test,assert,until,nap,loadDocument}){
    assert(out.files.length===1&&out.files[0][0]==='Twice.json','written '+out.files.map(f=>f[0]));assert(!out.said.some(s=>s.startsWith('Saved')),'it said '+out.said);
    // With a window for the place: it never opens for a broken file.
    const picker=window.showSaveFilePicker;let asked=0;
-   try{window.showSaveFilePicker=async()=>{asked++;throw Error('asked');};await saveToFile('Twice');button('Song with sounds').click();await until(()=>$('dialogTitle').textContent==='Nothing was saved'&&$('dialog').open,'the second refusal');await nap(50);assert(!asked,'it asked for a place');}finally{window.showSaveFilePicker=picker;}
+   try{window.showSaveFilePicker=async()=>{asked++;throw Error('asked');};await saveToFile('Twice');button('Song with sounds').click();await until(()=>$('dialogTitle').textContent==='Nothing was saved'&&$('dialog').open,'the second refusal');await calm(50);assert(!asked,'it asked for a place');}finally{window.showSaveFilePicker=picker;}
   }finally{library.original=original;close();await empty(items);}
  });
 }

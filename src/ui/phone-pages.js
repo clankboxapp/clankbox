@@ -5,7 +5,8 @@ import * as limits from '../core/limits.js';
 import {blend,channelColors,colors,corners,sizes} from '../theme.js';
 import {clamp,range} from '../core/math.js';
 import {Project,barSize,beatSize,byId,makePattern,newId,newStep,patternById,patternClip,pianoNote} from '../core/project.js';
-import {capabilities,instrumentFor} from '../core/registry.js';
+import {capabilities,instrumentFor,synthKinds} from '../core/registry.js';
+import {kitDrums,kitNames,kitSound,useKit} from '../core/kits.js';
 import {channelEvents,channelState,inside} from '../core/steps-or-notes.js';
 import {clipSpan,copyRun} from '../core/clips.js';
 import {canEcho,dropEcho,echoAmount,setEcho} from '../core/echo.js';
@@ -38,11 +39,22 @@ export function showBar(i){if(bar!==i){bar=i;redraw();}}
 const pattern=()=>patternById(displayed)??Project.patterns[0];
 // One view holds a bar. A long one is cut into equal views and short ones share a view, so that a box always has room for a thumb.
 const LEAST=8,MOST=20;
-export function viewSize(n=barSize()){
+function wholeSize(n){
  if(n<LEAST)return n*Math.ceil(LEAST/n);
  let cut=1;while(n/cut>MOST||n%cut)cut++;return n/cut;
 }
-export function viewName(i,n=barSize()){const size=viewSize(n),at=i*size;return Math.floor(at/n)+1+(size<n?'abcdefgh'[at%n/size]:'');}
+// Looking closer: half as many boxes, twice as wide. Five boxes stay whole, and so does a bar of seven or eleven.
+let close=false;
+const FEWEST=3,halfSize=n=>{const size=wholeSize(n);let cut=2;while(cut<=size/FEWEST&&size%cut)cut++;return cut<=size/FEWEST?size/cut:size;};
+export const viewSize=(n=barSize())=>close?halfSize(n):wholeSize(n);
+export const canLook=()=>halfSize(barSize())<wholeSize(barSize()),lookingClose=()=>close;
+// `x` is the place that stays in sight, in steps.
+export function lookCloser(want,x=bar*viewSize()){
+ if(want===close||want&&!canLook())return;
+ if(sheet)closeSheet();close=want;const p=pattern(),there=clamp(Math.floor(x/viewSize()),0,bars(p)-1);
+ bar=there;redraw();if(want)told('closer');
+}
+export function viewName(i,n=barSize()){const size=viewSize(n),at=i*size;return Math.floor(at/n)+1+(size<n?'abcdefghijklmnopqrstuvwxyz'[at%n/size]??'':'');}
 const bars=p=>Math.max(1,Math.ceil(p.length/viewSize()));
 const count=(p,at=bar)=>Math.min(viewSize(),p.length-at*viewSize());
 
@@ -82,18 +94,21 @@ export const edit=change=>engine.change(()=>{engine.invalidateScore();change();}
 function done(label){
  commitEdit(label);redraw();
  // What was changed in a bar that does not play is heard next. See toBar.
- if(page!=='song'&&sheet!=='mix'&&!sheet.startsWith('sound')&&engine.playing&&bars(pattern())>1&&Math.floor(activeColumn/viewSize())!==bar)next=bar;
+ const n=musicBar(),at=Math.floor(bar*viewSize()/n);
+ if(page!=='song'&&sheet!=='mix'&&sheet!=='kit'&&!sheet.startsWith('sound')&&engine.playing&&pattern().length>n&&Math.floor(activeColumn/n)!==at)next=at;
 }
 // Shortly before the bar line the clock goes to the same moment before the changed bar. So nothing is cut and no beat is missing.
 const SOON=.4;
 // For that moment the clock stands at the end of another bar. The light does not follow it there.
 let hop=null,shone=-1;
+// A bar as one hears it, however much of it stands on the screen. Very short ones go together.
+const musicBar=()=>Math.max(barSize(),wholeSize(barSize()));
 function toBar(){
  if(next===null)return;
- const p=pattern(),n=viewSize();if(!engine.playing||Project.mode!=='pat'||Project.pattern!==displayed||next>=bars(p)){next=null;return;}
+ const p=pattern(),n=musicBar(),all=Math.ceil(p.length/n);if(!engine.playing||Project.mode!=='pat'||Project.pattern!==displayed||next>=all){next=null;return;}
  const at=engine.at(engine.ctx.currentTime)%p.length,here=Math.floor(at/n),rest=Math.min((here+1)*n,p.length)-at;
  if(here===next){next=null;return;}
- if((here+1)%bars(p)===next||rest>SOON||rest<.05)return;
+ if((here+1)%all===next||rest>SOON||rest<.05)return;
  const to=next;next=null;hop={step:(to*n-1+p.length)%p.length,until:performance.now()+400};engine.change(()=>{},false,true,at=>{const left=Math.min((here+1)*n,p.length)-at%p.length;return left>0&&left<1?(to*n-left+p.length)%p.length:at%p.length;});
 }
 const hear=(c,key=limits.STEP_KEY,velocity=LOUD)=>{if(!engine.playing&&engine.ctx)engine.hit(c,velocity,key-limits.STEP_KEY);};
@@ -116,8 +131,8 @@ export function playWhat(song=page==='song'){
  });
  syncDirty();paintTransport();
 }
-export function keepWork(){work={part:displayed,bar};}
-export function backToWork(){if(work&&patternById(work.part)){if(displayed!==work.part)setDisplayed(work.part);bar=Math.min(work.bar,bars(pattern())-1);}}
+export function keepWork(){work={part:displayed,at:bar*viewSize()};}
+export function backToWork(){if(work&&patternById(work.part)){if(displayed!==work.part)setDisplayed(work.part);bar=Math.min(Math.floor(work.at/viewSize()),bars(pattern())-1);}}
 export function openPart(id){
  next=null;
  if(displayed!==id){setDisplayed(id);bar=0;findNotes();}
@@ -175,7 +190,7 @@ function buildDrums(list){
  });
  box.replaceChildren(...rows.map(r=>r.node));lit=-1;
 }
-const rowsKey=list=>list.map(r=>[r.id,r.name,r.c.color,r.c.type].join()).join('|')+'/'+barSize()+'/'+beatSize();
+const rowsKey=list=>list.map(r=>[r.id,r.name,r.c.color,r.c.type].join()).join('|')+'/'+viewSize()+'/'+barSize()+'/'+beatSize();
 function drawDrums(p){
  const list=drumRows(),key=rowsKey(list),box=$('idea-drums');
  if(box.dataset.key!==key){box.dataset.key=key;buildDrums(list);}
@@ -192,9 +207,9 @@ function drawDrums(p){
  }
 }
 
-// Two or three boxes change, and Undo takes it back. Once more is another idea for the same beat, not one on top of it.
+// One or two boxes change, and Undo takes it back. Once more is another idea for the same beat, not one on top of it.
 let idea=null;
-function surpriseMe(){
+export function surpriseMe(){
  const p=pattern(),list=rows,n=count(p),first=bar*viewSize(),again=idea&&idea.entry===Project.history.past.at(-1)&&idea.part===p.id&&idea.bar===bar,was=again?idea.was:structuredClone({tracks:p.tracks,notes:p.notes});
  let picks=[];
  edit(()=>{
@@ -236,10 +251,10 @@ function middle(p,c){
 }
 function drawMelody(p){
  const c=voiceOf(),box=$('idea-melody'),list=box.firstChild;if(!c){list.replaceChildren(el('p','ideaLine','This song has no sound for a melody yet.'));lanes=[];box.dataset.key='';return;}
- const keys=keysOf(c),key=[c.id,c.color,keys.join(),barSize(),beatSize(),displayed].join('/'),shown=clamp(Math.floor(box.clientHeight/ROW),3,ROWS),tall=box.clientHeight/shown;
+ const keys=keysOf(c),key=[c.id,c.color,keys.join(),viewSize(),barSize(),beatSize(),displayed].join('/'),shown=clamp(Math.floor(box.clientHeight/(close?ROW*1.3:ROW)),3,ROWS),tall=box.clientHeight/shown;
  list.style.setProperty('--row-height',tall.toFixed(2)+'px');tint(list,c.color);
  if(box.dataset.key!==key){
-  const keep=box.dataset.key?.split('/')[0]===String(c.id)&&lanes.length?lanes[Math.round(box.scrollTop/tall)]?.key:null;box.dataset.key=key;
+  const was=lanes[0]?.node.offsetHeight||tall,keep=box.dataset.key?.split('/')[0]===String(c.id)&&lanes.length?lanes[Math.round(box.scrollTop/was)]?.key:null;box.dataset.key=key;
   lanes=keys.map((k,i)=>{
    const node=el('div','toneRow'),name=btn(noteName(k),'Play '+noteName(k),()=>engine.ctx&&engine.hit(byId(c.id),NOTE,k-limits.STEP_KEY),'toneKey'),lane=el('div','toneLane');
    name.classList.toggle('root',(k-scale.root)%12===0);lane.dataset.lane=i;lane.style.setProperty('--boxes',viewSize());lane.style.setProperty('--beats',viewSize()/beatSize()/2);node.append(name,lane);return {key:k,node,lane,drawn:''};
@@ -363,7 +378,7 @@ function up(e){
  if(first?.id===e.pointerId){const mine=first,other=press;first=null;press=mine;up(e);press=other;return;}
  if(!press||e.pointerId!==press.id)return;
  const {way,drum,lane,from,exact,changed,empty}=letGo();press=first;first=null;if(empty)return;
- if(way){if(changed){done(drum?'Fill boxes':'Change note');told(drum?'box':'note');}return;}
+ if(way){if(changed){done(drum?'Fill boxes':'Change note');told(drum?'box':'note');if(!drum)told('longer');}return;}
  const p=pattern();
  if(drum){
   const row=rows[Number(lane.dataset.row)],on=!inBox(p,row,from).times;edit(()=>setBox(p,row,from,on));
@@ -374,7 +389,26 @@ function up(e){
   else{edit(()=>putNote(p,c,line,from));hear(c,line.key,NOTE);done('Add note');told('note');}
  }
 }
+// Two fingers that go apart look closer, and together again they show the whole bar. The boxes under them are made anew then,
+// so each finger is listened to where it landed.
+const APART=1.3,FAR=24;let spread=null;
+function pinch(e){
+ const list=[...e.touches].slice(0,2);if(!spread||list.length<2)return;if(e.cancelable)e.preventDefault();
+ const far=Math.hypot(list[0].clientX-list[1].clientX,list[0].clientY-list[1].clientY),want=!close;if(Math.abs(far-spread.far)<FAR)return;
+ if(want?far<spread.far*APART:far>spread.far/APART){if(want?far<spread.far:far>spread.far)spread.far=far;return;}
+ spread.far=far;if(sheet)closeSheet();
+ // What is between the two fingers stays in sight.
+ lookCloser(want,spread.x);
+}
+function spreads(box,e){
+ if(tour>=0&&steps[tour]?.[0]!=='closer')return;
+ if(e.touches.length!==2||sheet&&!kept){if(e.touches.length>2)spread=null;return;}
+ const [a,b]=e.touches,lane=box.querySelector('.padLane,.toneLane');if(!lane)return;
+ spread={far:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),x:(bar+clamp((along(lane,a)+along(lane,b))/2,0,.99999))*viewSize()};
+ for(const {target} of [a,b]){target.addEventListener('touchmove',pinch,{passive:false});const gone=()=>{spread=null;target.removeEventListener('touchmove',pinch);for(const type of ['touchend','touchcancel'])target.removeEventListener(type,gone);};for(const type of ['touchend','touchcancel'])target.addEventListener(type,gone);}
+}
 function installFingers(box){
+ box.addEventListener('touchstart',e=>spreads(box,e),{passive:true});
  box.addEventListener('pointerdown',down);box.addEventListener('pointermove',slide);box.addEventListener('pointerup',up);
  // The browser takes the finger to scroll. What a swipe has done by then stays.
  box.addEventListener('pointercancel',e=>{
@@ -512,12 +546,14 @@ export function openSheet(what){
  if(sheet===what){closeSheet();return;}
  // A message that asks nothing would only lie over the window.
  if(!$('toast').querySelector('button'))$('toast').hidden=true;
- closeSheet();sheet=what;const box=$('ideaSheet'),[kind,a,b]=what.split(':');box.hidden=false;
+ closeSheet();if(what==='tap')lookCloser(false);sheet=what;const box=$('ideaSheet'),[kind,a,b]=what.split(':');box.hidden=false;
  if(kind==='menu'){$('ideaMenu').setAttribute('aria-expanded','true');phoneMenu(box);}
  if(kind==='sound')soundSheet(box,byId(Number(a)));
  if(kind==='hit')hitSheet(box,rows[Number(a)],Number(b));
  if(kind==='mix')mixSheet(box);
+ if(kind==='kit')kitSheet(box);
  if(kind==='tap')tapSheet(box);
+ if(kind==='help')helpSheet(box);
  if(kind==='note')noteSheet(box,Number(a),Number(b));
  if(kind==='parts'){box.append(el('h2','','Which part?'));for(const p of Project.patterns)box.append(partButton(p,partName(p),()=>{closeSheet();openPart(p.id);}));}
  if(kind==='new')box.append(el('h2','','Something new'),btn('A new beat of my own','Start an empty beat with the same sounds',()=>{closeSheet();newBeat();},'primary'),...(nothingYet()?[]:[el('p','','This song stays in My songs.')]),btn('Copy '+partName(pattern())+' into this song','Start a new part with a copy',()=>{closeSheet();newPart(pattern());}),btn('An empty part in this song','Start a new part with nothing in it',()=>{closeSheet();newPart(null);}));
@@ -564,6 +600,14 @@ function fader(c){
  const both=['mute','solo'].map(key=>{const b=btn(key==='mute'?'Mute':'Solo',(key==='mute'?'Silence ':'Hear only ')+c.name,()=>{engine.change(()=>{of()[key]=!of()[key];engine.sync();});toggle(b,of()[key]);done((key==='mute'?'Mute ':'Solo ')+c.name);});b.setAttribute('aria-label',b.textContent+' '+c.name);toggle(b,of()[key]);return b;});
  show();box.append(el('b','',c.name),track,...both);return box;
 }
+function kitSheet(box){
+ const keep=kitDrums(Project).map(c=>[c.id,{decay:c.decay,tone:c.tone,drive:c.drive}]),is=want=>kitDrums(Project).every(c=>Object.entries(want(c)??{}).every(([k,v])=>c[k]===v));
+ const names=['As it was',...kitNames],on=kitNames.findIndex(name=>is(c=>kitSound(name,c.type)))+1;
+ box.append(el('h2','','Drum kit'),el('p','','Other sounds for all drums. What you tapped stays.'),choices(names,on,i=>{
+  engine.change(()=>{engine.invalidateScore();if(i)useKit(Project,names[i]);else for(const [id,sound] of keep)Object.assign(byId(id)??{},sound);});
+  done(i?'Use the kit '+names[i]:'Drums as they were');if(i&&engine.ctx&&!engine.playing)engine.previewKit(names[i]);
+ }),btn('Done','Close',closeSheet,'primary'));
+}
 function mixSheet(box){
  box.classList.add('mix');const list=el('div');list.id='ideaMix';list.append(...Project.channels.filter(c=>instrumentFor(c)).map(fader));
  const head=el('div','ideaFoot');head.append(el('h2','','Mix'),btn('Done','Close',closeSheet,'primary'));box.append(head,list);
@@ -589,6 +633,12 @@ function fieldOf(c){
 const unit=(v,{min,max,scale})=>clamp(scale==='log'?Math.log(Math.max(v,min)/min)/Math.log(max/min):(v-min)/(max-min),0,1);
 const value=(u,{min,max,scale,integer,step})=>{const v=scale==='log'?min*(max/min)**u:min+u*(max-min);return clamp(integer?Math.round(v):scale==='log'?Number(v.toPrecision(3)):Number((Math.round(v/step)*step).toFixed(5)),min,max);};
 // A plugin may keep its settings in a place of their own on the channel.
+// The sounds of an Advanced Synth, those for this voice first. Below this key a voice is a bass.
+const LOW=50;
+function forVoice(presets,c,key){
+ const kind=playsChords(c)?'Chords':/bass/i.test(c.name)||key<LOW?'Bass':'Lead',order=[...synthKinds[kind],...Object.values(synthKinds).flat()];
+ return [...presets].sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name));
+}
 export const settingsOf=c=>{const {valueKey}=instrumentFor(c);return valueKey?c[valueKey]:c;};
 function soundSheet(box,c){
  if(!c){closeSheet();return;}
@@ -617,7 +667,7 @@ function soundSheet(box,c){
  }
  stack.append(head);
  const three=CHARACTERS[def.id],same=v=>Object.entries(v).every(([k,q])=>JSON.stringify(own()[k])===JSON.stringify(q));
- const kinds_=three?Object.entries(three).map(([name,[decay,tone,drive]])=>({name,values:{decay,tone,drive}})):def.id==='drumPads'||def.id==='sampler'||def.id==='layer'?[]:def.presets;
+ const kinds_=three?[...Object.entries(three).map(([name,[decay,tone,drive]])=>({name,values:{decay,tone,drive}})),...kitNames.map(name=>({name,values:kitSound(name,def.id)}))]:def.id==='drumPads'||def.id==='sampler'||def.id==='layer'?[]:def.id==='synth'?forVoice(def.presets,c,middleKey()):def.presets;
  if(kinds_.length)stack.append(Object.assign(choices(kinds_.map(k=>k.name),kinds_.findIndex(k=>same(k.values)),i=>{
   engine.change(()=>{engine.invalidateScore();Object.assign(own(),structuredClone(kinds_[i].values));});place.again?.();done('Choose '+kinds_[i].name);play();
  }),{className:'ideaPick'+(kinds_.length>3?' many':'')}));
@@ -637,27 +687,32 @@ function soundSheet(box,c){
 
 /* The line above the page */
 function drawTop(p){
- const box=$('ideaWhat'),tools=$('ideaTools'),c=page==='melody'?voiceOf():null,room=box.parentNode.offsetWidth<700,key=[page,room,displayed,c?.id,chords.get(c?.id),Project.patterns.map(q=>[q.id,partName(q),q.color]).join('|'),voices().map(q=>[q.id,q.name,q.color]).join('|')].join('/');
+ const box=$('ideaWhat'),tools=$('ideaTools'),c=page==='melody'?voiceOf():null,key=[page,box.parentNode.offsetWidth,displayed,c?.id,chords.get(c?.id),Project.patterns.map(q=>[q.id,partName(q),q.color]).join('|'),voices().map(q=>[q.id,q.name,q.color]).join('|')].join('/');
  if(box.dataset.key!==key){
   box.dataset.key=key;
   tools.replaceChildren();
   if(page==='drums'){
    box.replaceChildren(...Project.patterns.map(q=>{const b=btn(partName(q),'Show '+partName(q),()=>{closeSheet();openPart(q.id);},'ideaPart'+(q.id===p.id?' on':''));tint(b,q.color);return b;}));
-   tools.append(Object.assign(btn('+','A new beat or a new part',()=>openSheet('new')),{id:'ideaNew'}),Object.assign(btn('Surprise me','Change two or three boxes',surpriseMe),{id:'ideaSurprise'}),Object.assign(btn('Tap it in','Tap a rhythm with your finger',()=>openSheet('tap')),{id:'ideaTap'}));
+   tools.append(Object.assign(btn('+','A new beat or a new part',()=>openSheet('new')),{id:'ideaNew'}),Object.assign(btn('Tap it in','Tap a rhythm with your finger',()=>openSheet('tap')),{id:'ideaTap'}));
   }else if(page==='melody'){
    const part=btn(partName(p),'Choose another part',()=>openSheet('parts'),'ideaPart on');part.id='ideaParts';tint(part,p.color);
    const list=voices().map(q=>{const b=btn(q.name,'Show '+q.name,()=>{closeSheet();voice=q.id;findNotes();redraw();},'ideaPart'+(q.id===c?.id?' on':''));tint(b,q.color);return b;});
    if(c)playsChords(c);
-   const three=btn('Chord','One tap makes three notes',()=>{chords.set(c.id,!chords.get(c.id));redraw();});three.id='ideaChord';if(c)toggle(three,chords.get(c.id));
-   box.replaceChildren(part,...list);tools.replaceChildren(...(c?[Object.assign(btn(room?'Sound':'Change the sound','Change the sound of '+c.name,()=>openSheet('sound:'+c.id)),{id:'ideaSound'}),three]:[]));
+   box.replaceChildren(part,...list);tools.replaceChildren(...(c?[Object.assign(btn('Change the sound','Change the sound of '+c.name,()=>openSheet('sound:'+c.id)),{id:'ideaSound'})]:[]));
+   // The names of the sounds come first.
+   if(c&&box.scrollWidth>box.clientWidth+1)$('ideaSound').textContent='Sound';
   }else box.replaceChildren(el('span','','Your song, from left to right'));
   [...box.querySelectorAll('.ideaPart.on')].at(-1)?.scrollIntoView?.({block:'nearest',inline:'nearest'});
  }
  // Which bar of a long part stands here.
- const n=bars(p),strip=$('ideaBars'),many=page==='song'?0:n>1?n:0;strip.hidden=!many;
- const cut=many+'/'+barSize();if(strip.dataset.many!==cut){strip.dataset.many=cut;strip.replaceChildren(...range(many).map(i=>btn(viewName(i),'Show bar '+viewName(i),()=>{closeSheet();bar=i;redraw();})));}
+ const n=bars(p),strip=$('ideaBars'),row=$('ideaBarRow'),closer=$('ideaCloser'),three=$('ideaChord'),many=page==='song'?0:n;
+ // A small phone keeps the height for its rows. There the menu has Look closer as well.
+ row.hidden=!many||n<2&&page==='drums'&&$('phoneDesk').offsetHeight<ROOMY;strip.hidden=!many;
+ closer.hidden=!canLook();closer.textContent=close?'Whole bar':'Closer';closer.setAttribute('aria-pressed',String(close));three.hidden=!c;if(c)toggle(three,!!chords.get(c.id));
+ const cut=many+'/'+viewSize()+'/'+barSize();if(strip.dataset.many!==cut){strip.dataset.many=cut;strip.replaceChildren(...range(many).map(i=>btn(viewName(i),'Show bar '+viewName(i),()=>{closeSheet();bar=i;redraw();})));}
  if(many){const full=fullBars(p);[...strip.children].forEach((b,i)=>{toggle(b,i===bar);b.classList.toggle('full',full.has(i));});}
 }
+const ROOMY=350;
 // A gesture that nobody sees needs a word, until somebody has done it once.
 const heldKey='clankbox.phone.held';
 const knows=what=>{try{return (localStorage.getItem(heldKey)??'').split(' ').includes(what);}catch{return true;}};
@@ -696,17 +751,33 @@ const TOUR=[
  ['song','#ideaTab-song','Make it a song','Tap here.'],
  ['added','#ideaAdd','Add a part','A part can come again, or change a little. That is a whole song.']
 ];
-let tour=-1,timer=0,waits=false;
+// One question at a time, for whoever wants to know just that.
+const toMelody=TOUR.find(s=>s[0]==='melody'),QUESTIONS=[
+ ['How do I add a note?',()=>[...(page==='melody'?[]:[toMelody]),['note','#idea-melody','Tap an empty place','Higher rows sound higher. Tap the note again to take it out.']]],
+ ['How do I make a note longer?',()=>[...(page==='melody'?[]:[toMelody]),['longer','#idea-melody','Swipe to the right','Start on a note, or on an empty place. You can also hold a note and choose how long it is.']]],
+ ['How do I change a sound?',()=>[page==='melody'&&voiceOf()?['shape','#ideaSound','Tap here','Choose another sound, or slide a finger over the coloured field.']:['shape','.padRow:nth-child(1) .padName','Tap a name','Choose another sound, or slide a finger over the coloured field.']]],
+ ['How do I look closer?',()=>[['closer',page==='melody'?'#idea-melody':'#idea-drums','Spread two fingers','You see half as many boxes, and they are larger. Pinch to see the whole bar again.']]],
+ ['How do I send it to somebody?',()=>[['send','#phoneShare','Tap here','You get a link. Whoever opens it hears your song and can change it.']]]
+];
+function helpSheet(box){
+ box.append(el('h2','','Show me how'),btn('Everything, step by step','Every step once, on this song',()=>startTour(),'primary'),...QUESTIONS.map(([text,steps])=>btn(text,text,()=>startTour(steps))));
+}
+let tour=-1,timer=0,waits=false,steps=TOUR;
 export const touring=()=>tour>=0;
-export function startTour(){closeSheet();$('toast').hidden=true;if(engine.playing)engine.halt();go('drums');bar=0;tour=0;redraw();requestAnimationFrame(()=>requestAnimationFrame(showTour));}
+// The music goes on. Whoever hears it already need not press Play.
+export function startTour(some=null){
+ closeSheet();$('toast').hidden=true;stopTour();if(!some||page==='song'&&some!==QUESTIONS.at(-1)[1])go('drums');
+ if(!some){lookCloser(false);bar=0;}else if(some===QUESTIONS[3][1])lookCloser(false);
+ steps=some?.()??TOUR.slice(engine.playing?1:0);tour=0;redraw();requestAnimationFrame(()=>requestAnimationFrame(showTour));
+}
 function stopTour(){tour=-1;clearTimeout(timer);for(const id of ['ideaHole','ideaTip'])$(id)?.remove();}
 function showTour(){
  for(const id of ['ideaHole','ideaTip'])$(id)?.remove();
- if(tour<0)return;if(tour>=TOUR.length){stopTour();toast('That’s all of it. Have fun!');return;}
- const [what,query,head,text]=TOUR[tour],desk=$('phoneDesk'),target=desk.querySelector(query);if(!target){tour++;showTour();return;}
+ if(tour<0)return;if(tour>=steps.length){const all=steps.at(-1)===TOUR.at(-1);stopTour();toast(all?'That’s all of it. Have fun!':'That’s it.');return;}
+ const [what,query,head,text]=steps[tour],desk=$('phoneDesk'),target=desk.querySelector(query);if(!target){tour++;showTour();return;}
  const box=place(target,desk),W=desk.offsetWidth,H=desk.offsetHeight,hole=el('div'),tip=el('div'),foot=el('div','ideaFoot');hole.id='ideaHole';tip.id='ideaTip';tip.setAttribute('role','status');
  Object.assign(hole.style,{left:box.x-4+'px',top:box.y-4+'px',width:box.w+8+'px',height:box.h+8+'px'});
- foot.append(btn('Stop','End this',stopTour),el('span','',tour+1+' of '+TOUR.length),btn('Skip','Go to the next one',()=>{if(what==='melody'||what==='song'){go(what);return;}tour++;showTour();},'primary'));
+ foot.append(btn('Stop','End this',stopTour),el('span','',steps.length>1?tour+1+' of '+steps.length:''),btn('Skip','Go to the next one',()=>{if(what==='melody'||what==='song'){go(what);return;}tour++;showTour();},'primary'));
  tip.append(el('b','',head),el('p','',text),foot);if(box.w>W*.6)tip.classList.add('wide');desk.append(hole,tip);
  const w=tip.offsetWidth,h=tip.offsetHeight;let x=box.x+box.w+14,y=box.y+box.h/2-h/2;
  if(box.w>W*.6){x=(W-w)/2;y=box.y+box.h+10;if(y+h>H)y=box.h>H*.5?H-h-10:box.y-h-10;}else if(x+w>W)x=box.x-w-14;
@@ -718,26 +789,27 @@ function place(node,root){
  return {x,y,w:node.offsetWidth,h:node.offsetHeight};
 }
 export function told(what){
- if(tour<0||TOUR[tour]?.[0]!==what)return;
+ if(tour<0||steps[tour]?.[0]!==what)return;
  tour++;clearTimeout(timer);for(const id of ['ideaHole','ideaTip'])$(id)?.remove();
  // Somebody is in a small window. The next step waits until it is closed.
  if(what==='hold'||what==='shape'){waits=true;return;}
- timer=setTimeout(showTour,{box:1800,note:1800,play:900}[what]??150);
+ timer=setTimeout(showTour,{box:1800,note:1800,longer:1800,closer:1800,send:0,play:900}[what]??150);
 }
 function later(){if(waits){waits=false;clearTimeout(timer);timer=setTimeout(showTour,200);}}
 export function refreshTour(){if(tour>=0&&!waits)showTour();}
 
 export function buildPages(side){
- const drums=el('div','phoneView'),melody=el('div','phoneView'),song=el('div'),bars_=el('div'),line=el('div'),acts=el('div');
- drums.id='idea-drums';melody.id='idea-melody';song.id='idea-song';bars_.id='ideaBars';bars_.setAttribute('role','group');bars_.setAttribute('aria-label','Bars');line.id='ideaLine';acts.id='ideaActs';
- drums.append(el('div'));melody.append(el('div'));installFingers(drums);installFingers(melody);song.append(line,acts);const hint=el('p');hint.id='ideaHint';hint.setAttribute('role','status');side.append(bars_,drums,melody,song,hint);installTap();
+ const drums=el('div','phoneView'),melody=el('div','phoneView'),song=el('div'),bars_=el('div'),row=el('div'),line=el('div'),acts=el('div');
+ drums.id='idea-drums';melody.id='idea-melody';song.id='idea-song';bars_.id='ideaBars';bars_.setAttribute('role','group');bars_.setAttribute('aria-label','Bars');row.id='ideaBarRow';
+ row.append(Object.assign(btn('Closer','Half as many boxes, twice as large',()=>lookCloser(!close)),{id:'ideaCloser'}),bars_,Object.assign(btn('3 notes at once','One tap makes three notes that fit',()=>{const c=voiceOf();chords.set(c.id,!chords.get(c.id));redraw();}),{id:'ideaChord'}));line.id='ideaLine';acts.id='ideaActs';
+ drums.append(el('div'));melody.append(el('div'));installFingers(drums);installFingers(melody);song.append(line,acts);const hint=el('p');hint.id='ideaHint';hint.setAttribute('role','status');side.append(row,drums,melody,song,hint);installTap();
  new ResizeObserver(()=>{redraw();refreshTour();}).observe(side);
 }
 // While Show me how is on, only the place it points at works, and its own buttons. A tap anywhere else lights that place up.
 function blocked(e){
  if(tour<0||e.target.closest('#ideaTip,#ideaSheet'))return false;
- const list=[TOUR[tour],...($('ideaTip')?[]:[TOUR[tour-1]])].filter(Boolean);
- return !list.some(([what,query])=>$('phoneDesk').querySelector(query)?.contains(e.target));
+ const list=[steps[tour],...($('ideaTip')?[]:[steps[tour-1]])].filter(Boolean);
+ return !list.some(([what,query])=>$('phoneDesk').querySelector(query)?.contains(e.target)||what==='closer'&&e.target.closest('#ideaCloser'));
 }
 function lightUp(){const hole=$('ideaHole');if(!hole)return;hole.classList.remove('blink');void hole.offsetWidth;hole.classList.add('blink');}
 export const editPlace=()=>/^(menu|mix|kit)/.test(sheet)?'menu':page,showsNow=()=>page;

@@ -1,5 +1,6 @@
 // Clankbox 1.1, stage 5: what the owner wished for the Piano Roll. An empty place moves the view up and down,
 // a note that plays is a little darker, and the roll opens with the whole pattern in sight.
+import {calm} from './calm.js';
 import {Project,createProject,makeChannel,makePattern,pianoNote,toDocument} from '../core/project.js';
 import {themeNames,useTheme} from '../theme.js';
 import {engine} from '../engine/audio-engine.js';
@@ -68,8 +69,8 @@ export async function rollViewChecks({test,assert,nap,until,loadDocument}){
    }
    // By hand it stays, through another layout as well. The next song starts afresh.
    await song(64,[[60,0,2]]);lay(layouts[0]);openRoll(Project.channels[0]);await nap(60);zoomRoll(2.5);zoomRoll(1.5,true);await nap(30);const zoom=roll.zoom,h=roll.h;
-   lay(layouts[1]);await nap(60);assert(Math.abs(roll.zoom-zoom)<1e-6&&roll.h===h,'another layout changed the zoom to '+[roll.zoom,roll.h]);showPane('rack');showPane('roll');await nap(40);assert(Math.abs(roll.zoom-zoom)<1e-6,'opening it again');
-   await song(64,[[60,0,2]]);lay(layouts[0]);openRoll(Project.channels[0]);await nap(60);assert(roll.step*64<=wide()+1,'the next song kept the zoom');
+   lay(layouts[1]);await calm(60);assert(Math.abs(roll.zoom-zoom)<1e-6&&roll.h===h,'another layout changed the zoom to '+[roll.zoom,roll.h]);showPane('rack');showPane('roll');await calm(40);assert(Math.abs(roll.zoom-zoom)<1e-6,'opening it again');
+   await song(64,[[60,0,2]]);lay(layouts[0]);openRoll(Project.channels[0]);await calm(60);assert(roll.step*64<=wide()+1,'the next song kept the zoom');
   }finally{showDock(kept);}
  });
 }

@@ -92,6 +92,8 @@ The **Piano Roll** also shows the channel’s steps in the **Beat Grid**, as out
 
 With **Draw**, a click or a drag to the side makes a note. Drag up or down on an empty place to move the view.
 
+**Song** at the top of the **Piano Roll** shows the channel in the whole song, with the name of each clip above its notes. You can look, listen and click the ruler there. Double-click a note to change it: its pattern opens at that note. **Pattern** takes you back.
+
 Every key of the **Piano Roll** shows its name. Middle C, MIDI note 60, is shown as C5. Some programs call it C3 or C4.
 
 ## Drum pads
@@ -280,19 +282,21 @@ Click the chain beside **Save to file**, then **Copy link**. On a phone the butt
 
 ## On a phone
 
-The phone is for the idea, and the computer is for finishing it. Hold the phone **sideways** to make beats. If your phone does not turn its picture, tap **Turn it for me**. Upright, Clankbox plays your song. **Show me how** lets you try everything once, step by step. A tablet and a computer show the full studio.
+The phone is for the idea, and the computer is for finishing it. Hold the phone **sideways** to make beats. If your phone does not turn its picture, tap **Turn it for me**. Upright, Clankbox plays your song. **Show me how** answers one question, or lets you try everything once, step by step. It is under **Help** in the menu too. A tablet and a computer show the full studio.
 
 - One finger does the same everywhere: tap a box to put a sound there, tap again to take it away, and swipe sideways to fill boxes or to make a note longer. Swipe up or down to see more rows.
 - **Drums** has a row for each drum. Hold a box to make it quieter or louder, or to play it up to four times.
-- **Melody** shows only notes that go together. Put as many on top of each other as you like, or tap **Chord** for three at once. Hold a note to choose how long it is.
+- **Melody** shows only notes that go together. Put as many on top of each other as you like, or tap **3 notes at once**. Hold a note to choose how long it is.
 - Tap the name of a drum, or **Change the sound**. On a small phone that button only says **Sound**. Slide a finger over the coloured field: right is brighter, up is dirtier. **Echo** repeats the sound, **Hear it** plays it once, and **As it was** takes everything back.
-- **Surprise me** changes two or three boxes of your beat. Tap again for another idea. Undo brings the one before back.
-- **Tap it in** turns a rhythm that you tap with your finger into boxes. Choose a drum and tap on the large button, as loosely as you like. When you stop, the rhythm stands in the boxes, tidied up. **Straighter** and **Looser** say how much, and **← Earlier** and **Later →** move all of it by one box. Tap more to add something, or **Start over**. It takes the place of what that drum had in the bar, and one Undo brings that back.
+- **Drum kit**, in the **Menu**, gives all drums other sounds at once. What you tapped stays.
+- **Surprise me**, in the **Menu**, changes one or two boxes of your beat and never the first beat. Tap it again for another idea. Undo brings the one before back.
+- **Tap it in** turns a rhythm that you tap with your finger into boxes. For two seconds the large button shows an example. Choose a drum and tap on it, as loosely as you like. When you stop, the rhythm stands in the boxes, tidied up. **Straighter** and **Looser** say how much, and **← Earlier** and **Later →** move all of it by one box. Tap more to add something, or **Start over**. It takes the place of what that drum had in the bar, and one Undo brings that back.
 - The arrow at the top takes back your last change on the page you are on. When it is grey, your last change was somewhere else. The menu has an Undo for everything, and it says what it takes back.
 - What you see is what plays. On Drums and Melody the part repeats, and on **Song** you hear the whole song. A dot beside the number of a bar says that something is in it, and a small green light says that it is playing. Change a bar that is not playing, and it comes next.
 - **Song** has your parts from left to right. **+ Add a part** puts one at the end. Tap a part to play it **Again**, move it or **Remove** it. A change in a part is heard everywhere it plays.
+- **Look closer**: spread two fingers, or tap **Closer**. You see half as many boxes, twice as wide. Pinch, or tap **Whole bar**, to go back. It changes nothing in your song.
 - **+** starts **A new beat of my own**, or adds a part to this song: a copy of the one you see, or an empty one. Your song stays in **My songs**.
-- **Menu** has the volume of everything, the tempo, **Mix**, **New beat** and **My songs**. Tap it again to close it. **Mix** has a fader, **Mute** and **Solo** for each sound.
+- **Menu** has the volume of everything, the tempo, **Mix**, **New beat**, **My songs** and **Redo**, which brings back what you undid. Tap it again to close it. **Mix** has a fader, **Mute** and **Solo** for each sound.
 - When you open a friend’s song from a link, it is your turn: change one thing and tap **Send it back**. Your own songs stay as they are. If both of you changed it, you have two songs, and the second one gets a 2 behind its name.
 - Songs save themselves in that browser. The browser inside another app may keep them apart from your usual one, so **Share** a song you want to keep.
 
@@ -308,6 +312,8 @@ A sound that cannot be found by its content is muted, never swapped for another 
 
 ## Sounds and licences
 
+- **Browser**, **Built-in drums** has the drums and below them two **Drum kits**. Click one to hear it. **+** gives all drums of your song the sounds of that kit, and your steps stay.
+- **Browser**, **Synth sounds** lists basses, chords and leads. Click one to hear it, and drag it to the **Beat Grid** or click **+** to use it.
 - **Browser**, **Sounds** searches names and tags and filters by licence. Click a sound to hear it, or drag it to a **Sampler**, the **Beat Grid** or the **Timeline**.
 - The 19 own / CC0 starter sounds are generated at 24 kHz.
 - The menu beside a sound renames imports and sets author, source, licence, tags and root note. Choose CC0, CC-BY, own or unknown. If you did not make a sound yourself, note where it is from.
@@ -321,6 +327,7 @@ A sound that cannot be found by its content is muted, never swapped for another 
 - **Extra time for tails** starts on **Until silent** for the full song: the file goes on until the last echo is gone, at most 12 seconds, and the window says how much was added. A pattern or a loop region starts on **None**, because a loop needs its exact length. You can always choose another value.
 
 - A loop region exports its first pass, which plays the same as those bars in the full song.
+- **Export stems**, in the window of **Export**, saves every channel as a WAV of its own, all in one zip. Drop them all at the start of another program and they fit. The effects of the master are not in them.
 - **Export** shows the estimated memory for the WAV. At 512 MB or more, consider shorter loop regions. Firefox may schedule the entire selection before it starts to render.
 - Layers play at note starts. A region that begins midway through a layer note skips that note.
 - Trimming the left half of split audio moves the right half to its new end. Moving either half alone or deleting the left releases the link.

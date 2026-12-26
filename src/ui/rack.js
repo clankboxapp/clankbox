@@ -57,17 +57,19 @@ function addChannel(type,source=null){
  insertChannel(c,source);
  if(!source&&instrumentRegistry[type].openOnAdd)settings(c);
 }
-function insertChannel(c,source=null){
+function insertChannel(c,source=null){return insertChannels([c],source,source?'Clone channel':'Add channel');}
+function insertChannels(list,source,label){
+ const c=list.at(-1);
  engine.change(()=>{
-  engine.invalidateScore();Project.channels.push(c);
-  for(const p of Project.patterns){
+  engine.invalidateScore();Project.channels.push(...list);
+  for(const p of Project.patterns)for(const c of list){
    p.tracks[c.id]=source?structuredClone(p.tracks[source.id]):range(p.length).map(newStep);
    p.notes[c.id]=source?p.notes[source.id].map(n=>({...n,id:newId()})):[];
   }
   engine.sync();
  });
  setSelected(c.id);showPane('rack');renderRack();
- commitEdit(source?'Clone channel':'Add channel');
+ commitEdit(label);
  $('rackScroller').scrollTop=$('rackScroller').scrollHeight;tellFault(c);
  return c;
 }
@@ -497,5 +499,5 @@ function installRack(){
  };
 }
 
-export {paint,addChannel,audition,drawGraph,drawGraphColumn,moveHeads,drawWaiting,showPattern,stepsWaiting,graphGeometry,gridSize,insertChannel,installRack,panText,reflectNotes,reflectSteps,
+export {paint,addChannel,audition,drawGraph,drawGraphColumn,moveHeads,drawWaiting,showPattern,stepsWaiting,graphGeometry,gridSize,insertChannel,insertChannels,installRack,panText,reflectNotes,reflectSteps,
  removeChannel,renderRack,routeChannel,routes,selectChannel,updateMute,updateStep};

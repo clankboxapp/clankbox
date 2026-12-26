@@ -1,5 +1,6 @@
 // Phase 28.1: the song a new visitor hears first and the example songs. ship.mjs presses the
 // real Start button, in a profile of its own.
+import {calm} from './calm.js';
 import {Project,createProject,makeChannel,samplerDefaults,toDocument} from '../core/project.js';
 import {engine} from '../engine/audio-engine.js';
 import {library} from '../storage/library.js';
@@ -25,7 +26,7 @@ export async function firstSongChecks({test,assert,until,nap,loadDocument}){
    await openFirstSong();
    assert(sessionName==='Night Stocker'&&$('projectName').textContent==='Night Stocker','the song is '+sessionName);
    assert(Project.mode==='song'&&$('song').classList.contains('on')&&Project.tempo===144&&!Project.playlist.useRegion,'not in Song mode');
-   assert(!engine.playing&&$('toast').hidden&&!$('dialog').open&&!checkDirty(),'it plays, talks or counts as unsaved');await nap(60);
+   assert(!engine.playing&&$('toast').hidden&&!$('dialog').open&&!checkDirty(),'it plays, talks or counts as unsaved');await calm(60);
    assert($('time').textContent.replaceAll(' ','').startsWith('001:01:01'),'it starts at '+$('time').textContent);
   });
  });

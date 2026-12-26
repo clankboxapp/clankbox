@@ -1,5 +1,6 @@
 // Clankbox 1.1: exporting the whole song as MIDI. test/midi-export.test.js looks at the bytes, this compares the
 // file with what the renderer really plays, and tries the window.
+import {calm} from './calm.js';
 import * as limits from '../core/limits.js';
 import {Project,createProject,makeChannel,makePattern,patternClip,pianoNote,stateMark,toDocument} from '../core/project.js';
 import {readMidi} from '../core/midi-file.js';
@@ -98,13 +99,13 @@ export async function midiExportChecks({test,assert,until,nap,log,loadDocument})
   try{
    await load(examples[0].song());const mark=stateMark(Project);setDownload((blob,name)=>saved.push({blob,name}));
    exportPanel();assert($('content').textContent.includes('MIDI holds the notes of the Timeline as you hear them'),'the words');
-   button('Export MIDI').click();await nap(20);assert(saved[0]?.name===sessionName+' - song.mid'&&/^MIDI ready · \d+ tracks · [\d,]+ notes\./.test(said()),saved[0]?.name+' '+said());
+   button('Export MIDI').click();await calm(20);assert(saved[0]?.name===sessionName+' - song.mid'&&/^MIDI ready · \d+ tracks · [\d,]+ notes\./.test(said()),saved[0]?.name+' '+said());
    choose('pattern');assert(/including muted parts/.test($('content').textContent),'the words for a pattern');button('Export MIDI').click();await nap(20);
    const same=new Uint8Array(await patternMidi().arrayBuffer()),got=new Uint8Array(await saved[1].blob.arrayBuffer());assert(got.length===same.length&&got.every((x,i)=>x===same[i])&&saved[1].name.endsWith('.mid'),'the pattern');
-   choose('region');button('Export MIDI').click();await nap(20);assert(saved[2]?.name===sessionName+' - region.mid','the region');
+   choose('region');button('Export MIDI').click();await calm(20);assert(saved[2]?.name===sessionName+' - region.mid','the region');
    assert(stateMark(Project)===mark&&!Project.history.past.length,'the song changed');close();
    await openFile(new File([saved[0].blob],saved[0].name));await until(()=>$('dialogTitle').textContent==='Open a MIDI file','the window');assert(/144 BPM/.test($('content').textContent),'reads '+$('content').textContent.slice(0,200));close();
-   await back();exportPanel();choose('song');button('Export MIDI').click();await nap(20);assert(saved.length===3&&/plays no notes here/.test(said()),'an empty song: '+said());
+   await back();exportPanel();choose('song');button('Export MIDI').click();await calm(20);assert(saved.length===3&&/plays no notes here/.test(said()),'an empty song: '+said());
   }finally{setDownload((blob,name)=>{throw Error('A download after the check: '+name);});await back();}
  });
 }

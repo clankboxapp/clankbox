@@ -1,5 +1,6 @@
 // Clankbox 1.0.2: notes of the owner and of a first-time tester on 1.0.1.
 // ship.mjs moves a real mouse on the Timeline and in the Piano Roll of the shipped page.
+import {calm} from './calm.js';
 import {MIDI_MAX,TAIL_SECONDS,TAIL_SILENCE} from '../core/limits.js';
 import {Project,createProject,makeFx,makePattern,patternClip,pianoNote,stateMark,toDocument} from '../core/project.js';
 import {$} from '../ui/dom.js';
@@ -27,14 +28,14 @@ export async function secondUpdateChecks({test,assert,until,nap,loadDocument}){
  await test('Clankbox 1.0.2 · the Timeline fits when a song opens and with Fit, and no edit moves or zooms it',async()=>{
   const view=()=>[arrangement.px,plX.scrollLeft,plY.scrollTop].map(v=>+v.toFixed(3)).join(' '),room=$('plView');
   const song=(bars,long=64)=>{const p=createProject(true),q=makePattern('Long',p.channels,long);p.patterns.push(q);p.playlist.clips=Array.from({length:bars},(_,i)=>patternClip(p.patterns[0],0,i*16));p.playlist.region=[0,bars*16];return p;};
-  const width=async w=>{room.style.maxWidth=w?w+'px':'';await nap(80);assert(!w||Math.abs(room.clientWidth-w)<3,'the view is '+room.clientWidth+' wide and not '+w);};
+  const width=async w=>{room.style.maxWidth=w?w+'px':'';await calm(80);assert(!w||Math.abs(room.clientWidth-w)<3,'the view is '+room.clientWidth+' wide and not '+w);};
   try{
    showDock({mode:'single',first:'arrange',active:'arrange'});playlistVisible(true);await load(song(4));await nap(60);const opened=arrangement.px;
-   await load(song(8));await nap(60);assert(Math.abs(arrangement.px-opened/2)<.3,'a longer song is not fitted when it opens: '+opened+' and '+arrangement.px);
+   await load(song(8));await calm(60);assert(Math.abs(arrangement.px-opened/2)<.3,'a longer song is not fitted when it opens: '+opened+' and '+arrangement.px);
    const pl=Project.playlist,far=()=>patternClip(Project.patterns[1],3,40*16);
    // As fitted, and then where someone has zoomed and scrolled to.
    for(const place of ['fitted','zoomed']){
-    if(place==='zoomed'){zoomSong(2.2);plX.scrollLeft=140;plY.scrollTop=60;await nap(40);assert(plX.scrollLeft===140&&plY.scrollTop===60,'it does not scroll');}
+    if(place==='zoomed'){zoomSong(2.2);plX.scrollLeft=140;plY.scrollTop=60;await calm(40);assert(plX.scrollLeft===140&&plY.scrollTop===60,'it does not scroll');}
     const before=view(),edits={
      'a clip beyond the end':()=>editPlaylist('Paint pattern clips',()=>pl.clips.push(far())),Undo:()=>travelHistory(false),Redo:()=>travelHistory(true),
      'copies at the end':()=>{arrangement.selected=new Set([pl.clips.at(-1).id]);duplicateClips();},'deleting the end':()=>{deleteClips();},
@@ -44,17 +45,17 @@ export async function secondUpdateChecks({test,assert,until,nap,loadDocument}){
      mute:()=>editPlaylist('Mute',()=>{pl.tracks[1].mute=!pl.tracks[1].mute;}),
      'what a recording writes':()=>{pl.clips.push({...far(),start:80*16});commitEdit('Record');layoutPlaylist();},'the Beat Grid and back':()=>{playlistVisible(false);playlistVisible(true);}
     };
-    for(const [name,edit] of Object.entries(edits)){edit();if($('dialog').open)$('dialog').close();await nap(40);assert(view()===before,place+', '+name+': '+before+' became '+view());}
+    for(const [name,edit] of Object.entries(edits)){edit();if($('dialog').open)$('dialog').close();await calm(40);assert(view()===before,place+', '+name+': '+before+' became '+view());}
     // A new size keeps it too, once something was edited.
     await width(700);assert(view()===before,place+', a resize after an edit: '+view());await width(0);assert(view()===before,place+', back: '+view());
-    for(let i=0;i<20;i++)travelHistory(false);await nap(40);assert(view()===before,place+', all undone: '+view());
+    for(let i=0;i<20;i++)travelHistory(false);await calm(40);assert(view()===before,place+', all undone: '+view());
    }
    $('plFit').click();await nap(60);const fit=arrangement.px;assert(plX.scrollLeft===0&&Math.abs(fit-opened/2)<.5,'Fit: '+view());
    // Nothing touched since: a new size fits again. Zoomed or scrolled: it does not.
    await width(600);assert(arrangement.px<fit*.8,'a resize does not fit an untouched view');await width(0);assert(Math.abs(arrangement.px-fit)<.01,'back to '+arrangement.px);
    zoomSong(1.25);const zoomed=view();await width(600);assert(view()===zoomed,'zoomed: '+view());await width(0);
    $('plFit').click();await nap(40);plX.scrollLeft=30;await nap(40);const moved=view();await width(600);assert(view()===moved,'scrolled: '+view());await width(0);
-   await load(song(4));await nap(60);assert(Math.abs(arrangement.px-opened)<.01&&!plX.scrollLeft,'the next song: '+view());
+   await load(song(4));await calm(60);assert(Math.abs(arrangement.px-opened)<.01&&!plX.scrollLeft,'the next song: '+view());
    // A clip that lands outside the view says where it is.
    arrangement.caret=30*16;createAutomation({kind:'strip',id:0,key:'volume'});assert(/Bar 31 on Track \d+, outside the view/.test($('toast').textContent),'it said '+$('toast').textContent);
   }finally{await width(0);plTool('Draw');await load(createProject(true));showDock({mode:'single',first:'rack',active:'rack'});}
@@ -159,20 +160,20 @@ export async function secondUpdateChecks({test,assert,until,nap,loadDocument}){
    await mouse($('pianoCanvas'),[roll.gutter+12.4*roll.step-timeScroll.scrollLeft,roll.ruler+80],[roll.gutter+12.4*roll.step-timeScroll.scrollLeft,roll.ruler+80]);
    assert(/^3 steps became notes\./.test($('toast').textContent)&&offer()?.textContent==='Get the boxes back','the message: '+$('toast').textContent);
    // Back in the Beat Grid the row has the button, long after the message.
-   $('toast').hidden=true;showDock({mode:'single',first:'rack',active:'rack'});await nap(60);assert(!boxes(c)&&inRow(c)?.textContent==='Get the boxes back','no button in the row');
+   $('toast').hidden=true;showDock({mode:'single',first:'rack',active:'rack'});await calm(60);assert(!boxes(c)&&inRow(c)?.textContent==='Get the boxes back','no button in the row');
    const b=inRow(c).getBoundingClientRect(),r=row(c).getBoundingClientRect();assert(b.width>60&&b.top>=r.top&&b.bottom<=r.bottom+1&&b.right<=innerWidth,'the button is outside its row');
    const n=row(c).querySelector('.noteBox').getBoundingClientRect();assert(b.top>=n.bottom&&n.height>=22,'the button covers the notes: '+[n.top,n.bottom,b.top].map(Math.round));
    const left=row(c).querySelector('.left').getBoundingClientRect();assert(Math.abs(left.height-r.height)<1,'notes show beside the names when the row is scrolled: '+left.height+' of '+r.height);
    assert(!inRow(Project.channels[1]),'a row with boxes has one too');
-   inRow(c).click();if($('dialog').open)press('Convert anyway');await nap(40);assert(boxes(c)==='0,4,8,12'&&!inRow(c),'the boxes are '+boxes(c));
-   travelHistory(false);await nap(40);assert(!boxes(c)&&inRow(Project.channels[0]),'Undo of that');travelHistory(false);await nap(40);assert(boxes(Project.channels[0])==='0,4,8'&&!inRow(Project.channels[0]),'Undo of both: '+boxes(Project.channels[0]));
+   inRow(c).click();if($('dialog').open)press('Convert anyway');await calm(40);assert(boxes(c)==='0,4,8,12'&&!inRow(c),'the boxes are '+boxes(c));
+   travelHistory(false);await calm(40);assert(!boxes(c)&&inRow(Project.channels[0]),'Undo of that');travelHistory(false);await calm(40);assert(boxes(Project.channels[0])==='0,4,8'&&!inRow(Project.channels[0]),'Undo of both: '+boxes(Project.channels[0]));
    // Converted by hand, for a recording, and what the step graph says.
-   c=await song();convertSteps(c,Project.patterns[0]);if($('dialog').open)press('Convert anyway');assert(offer(),'by hand');offer().click();if($('dialog').open)press('Convert anyway');await nap(40);assert(boxes(c)==='0,4,8','the message brings '+boxes(c));
+   c=await song();convertSteps(c,Project.patterns[0]);if($('dialog').open)press('Convert anyway');assert(offer(),'by hand');offer().click();if($('dialog').open)press('Convert anyway');await calm(40);assert(boxes(c)==='0,4,8','the message brings '+boxes(c));
    c=await song();gateTake(c,Project.patterns[0],()=>{});if($('dialog').open)press('Convert anyway');assert(offer()?.textContent==='Get the boxes back'&&inRow(c),'for a recording');
    $('toast').hidden=true;selectChannel(c);$('resetGraph').click();
    assert(/uses notes here/.test($('toast').textContent)&&offer(),'the step graph: '+$('toast').textContent);
    // Notes that were notes from the start get no button, nor does a song that was opened again.
-   await loadDocument(toDocument(Project,'Again',[]));if($('dialog').open)$('dialog').close();await nap(40);assert(!document.querySelector('.boxesBack'),'in a song that was opened');
+   await loadDocument(toDocument(Project,'Again',[]));if($('dialog').open)$('dialog').close();await calm(40);assert(!document.querySelector('.boxesBack'),'in a song that was opened');
   }finally{await load(createProject(true));}
  });
  await test('Clankbox 1.0.2 · Save and Export keep their names at 1280 pixels, and the top bar is never too wide',()=>shippedPage(until,async({at,size,box,style})=>{

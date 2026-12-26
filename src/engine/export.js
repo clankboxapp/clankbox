@@ -4,9 +4,10 @@ import {clamp,range,stepDraw,warp,warpEnd} from '../core/math.js';
 import {drumKey} from '../core/midi-song.js';
 import {midiBytes,midiNote,songTime,trackName} from '../core/midi-write.js';
 import {loadCrusher,writePCM} from './worklets.js';
-import {Project,byId,selectedPattern} from '../core/project.js';
+import {Project,byId,selectedPattern,stripById} from '../core/project.js';
 import {AudioEngine,disposeGraph,engine} from './audio-engine.js';
-import {capabilities,effectFor} from '../core/registry.js';
+import {capabilities,effectFor,instrumentFor} from '../core/registry.js';
+import {hasMacros} from './shared.js';
 import {stoppedParts} from './status.js';
 import {channelEvents,notesOnly} from '../core/steps-or-notes.js';
 import {stepLength} from '../core/step-notes.js';
@@ -56,6 +57,32 @@ export const songClock=(lead,rate)=>time=>{
 // The song without the time before it. The samples are not copied.
 const withoutLead=(buffer,lead)=>lead?{length:buffer.length-lead,sampleRate:buffer.sampleRate,numberOfChannels:buffer.numberOfChannels,
  duration:(buffer.length-lead)/buffer.sampleRate,getChannelData:c=>buffer.getChannelData(c).subarray(lead)}:buffer;
+// The tracks that this channel passes on its way to the master. Only they need their effects. A send that is off
+// may be turned up by automation or a macro.
+function tracksOf(only){
+ const c=byId(only.channel),moves=Project.playlist.clips.some(x=>x.type==='automation')||hasMacros(),seen=new Set(),next=c?[c.route,...instrumentFor(c)?.outputs?.(c)??[]]:[Project.playlist.tracks[only.track].route];
+ while(next.length){
+  const id=next.pop();if(!id||seen.has(id))continue;
+  seen.add(id);const strip=stripById(id);next.push(strip.output);
+  if(id<=limits.LAST_INSERT)strip.sends.forEach((send,i)=>{if(send>0||moves)next.push(i+limits.FIRST_RETURN);});
+ }
+ return seen;
+}
+// Only one channel, or one track with audio clips, reaches the mixer. The file is what goes into the effects of the
+// master, so that all files together are that. A second player with the whole song is only there for Compressors
+// that listen to another track.
+function leaveOnly(offline,only){
+ const {ctx,mixer}=offline,master=mixer.strips[0];
+ offline.aside=ctx.createGain();
+ for(const [id,bus] of offline.buses)if(id!==only.channel)for(const {route} of [bus,...bus.outs.values()])for(const edge of route.edges)edge.gain.disconnect();
+ master.output.disconnect(offline.analyser);master.fxIn.connect(offline.analyser);
+ // Chrome puts a track to sleep that nothing plays into, and an automation that falls into that time is lost.
+ const awake=ctx.createConstantSource();awake.offset.value=0;for(const strip of mixer.strips)awake.connect(strip.input);awake.start();
+ if(![...mixer.keys].length)return null;
+ const full=new AudioEngine();full.ctx=ctx;full.noise=offline.noise;full.lead=offline.lead;full.workletsReady=offline.workletsReady;full.frames=offline.frames;
+ full.needed=new Set(mixer.strips.map(s=>s.id).filter(Boolean));
+ full.connectGraph();full.analyser.disconnect();mixer.listenTo(full.mixer);return full;
+}
 async function renderAudio(scope,tail=0,progress=()=>{},job=null){
  const rate=testMode&&job?.rate?job.rate:engine.ctx.sampleRate,length=Math.round((renderSeconds(scope)+tail)*rate);
  if(!Number.isSafeInteger(length)||length<1||length*6>0xffffffff-36)
@@ -63,7 +90,7 @@ async function renderAudio(scope,tail=0,progress=()=>{},job=null){
  // Whole blocks, so that the song is scheduled in the same pieces with it and without.
  const piece=Math.floor(limits.RENDER_SECONDS*rate/limits.QUANTUM)*limits.QUANTUM,lead=Math.ceil(settling()*rate/piece)*piece;
  const offline=new AudioEngine();offline.lead=lead/rate;
- let timer,writer,run,paused,abort,frame,lost=false;
+ let timer,writer,run,paused,abort,frame,full=null,lost=false;
  const cancelled=new Promise(resolve=>{abort=()=>resolve('cancelled');});
  job?.signal.addEventListener('abort',abort,{once:true});
  try{
@@ -75,7 +102,9 @@ async function renderAudio(scope,tail=0,progress=()=>{},job=null){
    await loadCrusher(offline);checkExport(job);
    if(!offline.workletsReady)throw new Error('Offline audio processing is unavailable. Try reopening Clankbox on localhost.');
   }
-  offline.frames=timeline(scope);offline.connectGraph();
+  offline.frames=timeline(scope);offline.only=job?.only??null;if(offline.only)offline.needed=tracksOf(offline.only);offline.connectGraph();
+  if(offline.only)full=leaveOnly(offline,offline.only);
+  const players=full?[offline,full]:[offline];
   const score=offline.frames.clips?songScore(offline.frames):scoreEvents(offline.frames);
   const canPause=typeof ctx.suspend==='function'&&typeof ctx.resume==='function';
   // Every connected voice costs time from the start of its block, sounding or
@@ -96,10 +125,10 @@ async function renderAudio(scope,tail=0,progress=()=>{},job=null){
   const report=(n,label)=>{fraction=Math.max(fraction,Math.min(n,.84));progress(fraction,label);};
   const rendered=()=>.17+.67*clamp((ctx.currentTime*rate-lead)/length,0,1);
   timer=setInterval(()=>report(run?rendered():fraction,stage),100);
-  offline.scheduling=true;
+  for(const p of players)p.scheduling=true;
   // From the sample where the full song has the first step of this range.
   const clock=songClock(lead,rate),{between}=offline,at=time=>clock(Math.max(0,time+between));
-  offline.clock=phase=>at(phase*offline.stepSeconds);
+  for(const p of players)p.clock=phase=>at(phase*offline.stepSeconds);
   // Keep the same graph between windows. Compressor, convolution, feedback,
   // modulation and sustained voices must not reset at a chunk boundary.
   const total=lead+length;
@@ -111,8 +140,11 @@ async function renderAudio(scope,tail=0,progress=()=>{},job=null){
     const event=score[index],time=offline.clock(offline.due(event));
     // Allow for a suspend point rounded down to a render quantum.
     if(end<total&&time*rate>=end+limits.RENDER_MARGIN)break;
-    for(const v of offline.voices)if(v.cancelled||v.end<=time||v.chokedAt+.016<=time)offline.voices.delete(v);
-    offline.dispatch(event,event.pos,time);index++;
+    for(const p of players){
+     for(const v of p.voices)if(v.cancelled||v.end<=time||v.chokedAt+.016<=time)p.voices.delete(v);
+     p.dispatch(event,event.pos,time);
+    }
+    index++;
     if(performance.now()-last>=12){
      if(!run)report(.025+.14*(canPause?Math.min(1,time*rate/end):index/score.length),stage);
      await yieldUI();checkExport(job);last=performance.now();
@@ -130,7 +162,7 @@ async function renderAudio(scope,tail=0,progress=()=>{},job=null){
    checkExport(job);
    // Every export of the app has a job. The checks render hundreds of times without one.
    if(result&&(job||!testMode))await new Promise(resolve=>setTimeout(resolve,limits.FAULT_WAIT));
-   checkExport(job);checkParts(offline,lost);
+   checkExport(job);for(const p of players)checkParts(p,lost);
    if(result){
     report(.84,'Preparing PCM');return withoutLead(result,lead);
    }
@@ -143,6 +175,7 @@ async function renderAudio(scope,tail=0,progress=()=>{},job=null){
   offline.scheduling=false;
   if(writer){writer.port.onmessage=null;writer.port.close();writer.disconnect();}
   if(offline.mixer)disposeGraph(offline);
+  if(full?.mixer)disposeGraph(full);
   // There is no stopRendering(). Release any pending suspension after
   // disconnecting the graph. The discarded promise cannot start a download.
   if(run){
@@ -155,24 +188,30 @@ async function renderAudio(scope,tail=0,progress=()=>{},job=null){
 }
 // The render up to a moment after its last audible sample. All of it counts, so the pause
 // between two echoes ends nothing. Without a sound after the song it is exactly the song.
-function untilSilent(buffer,seconds){
+function lastSound(buffer,seconds){
  const rate=buffer.sampleRate,song=Math.round(seconds*rate),sides=[0,1].map(c=>buffer.getChannelData(c));
  let last=buffer.length;
  while(last>song&&sides.every(s=>Math.abs(s[last-1])<limits.TAIL_SILENCE))last--;
- const length=last>song?Math.min(buffer.length,last+Math.round(limits.TAIL_MOMENT*rate)):song;
+ return last>song?Math.min(buffer.length,last+Math.round(limits.TAIL_MOMENT*rate)):song;
+}
+function untilSilent(buffer,seconds){
+ const rate=buffer.sampleRate,sides=[0,1].map(c=>buffer.getChannelData(c)),length=lastSound(buffer,seconds);
  return {length,sampleRate:rate,numberOfChannels:2,duration:length/rate,getChannelData:c=>sides[c].subarray(0,length)};
+}
+function wavHeader(frames,rate,bits){
+ const align=bits/4,count=frames*align,header=new DataView(new ArrayBuffer(44));
+ const ascii=(at,s)=>{for(let i=0;i<s.length;i++)header.setUint8(at+i,s.charCodeAt(i));};
+ const u32=(at,x)=>header.setUint32(at,x,true),u16=(at,x)=>header.setUint16(at,x,true);
+ ascii(0,'RIFF');u32(4,count+36);ascii(8,'WAVE');ascii(12,'fmt ');u32(16,16);
+ u16(20,1);u16(22,2);u32(24,rate);u32(28,rate*align);u16(32,align);u16(34,bits);
+ ascii(36,'data');u32(40,count);return header.buffer;
 }
 async function encodeWav(buffer,bits,progress=()=>{},job=null){
  checkExport(job);
  if(![16,24].includes(bits)||buffer.numberOfChannels!==2)throw new Error('Expected stereo audio at 16 or 24 bits.');
  const bytes=bits/8,align=2*bytes,count=buffer.length*align,rate=buffer.sampleRate;
  if(!count||count>0xffffffff-36)throw new Error('Invalid WAV length.');
- const header=new DataView(new ArrayBuffer(44));
- const ascii=(at,s)=>{for(let i=0;i<s.length;i++)header.setUint8(at+i,s.charCodeAt(i));};
- const u32=(at,x)=>header.setUint32(at,x,true),u16=(at,x)=>header.setUint16(at,x,true);
- ascii(0,'RIFF');u32(4,count+36);ascii(8,'WAVE');ascii(12,'fmt ');u32(16,16);
- u16(20,1);u16(22,2);u32(24,rate);u32(28,rate*align);u16(32,align);u16(34,bits);
- ascii(36,'data');u32(40,count);
+ const header=wavHeader(buffer.length,rate,bits);
  // Interleaved little-endian signed PCM. Keep the mix level, saturating
  // only values outside full scale. 24-bit samples occupy exactly 3 bytes.
  const parts=[header];
@@ -279,4 +318,4 @@ function songMidi(name,scope='song'){
  return {blob:new Blob([file],{type:'audio/midi'}),tracks:played.length,notes:played.reduce((n,[,notes])=>n+notes.size,0),moved,merged,tuned:[...tuned]};
 }
 
-export {checkExport,encodeWav,patternMidi,renderAudio,renderSeconds,songMidi,untilSilent,yieldUI};
+export {checkExport,encodeWav,lastSound,patternMidi,renderAudio,renderSeconds,songMidi,untilSilent,wavHeader,yieldUI};

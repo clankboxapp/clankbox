@@ -1,3 +1,4 @@
+import {calm} from './calm.js';
 import {$} from '../ui/dom.js';
 import {Project,createProject,makeChannel,makePattern,patternClip,pianoNote,toDocument} from '../core/project.js';
 import {hexaInstrument} from '../core/hexa.js';
@@ -74,7 +75,7 @@ export async function hexaChecks({test,assert,nap,log,key,loadDocument}){
   $('add').click();await nap(30);
   const item=$('dialog').querySelector('[data-plugin=hexa]');
   assert(item?.dataset.group==='Synths'&&item.textContent.startsWith('Hexa Synth'),'Synths group');
-  item.click();await nap(30);assert(Project.channels.at(-1).type==='hexa','inserted');
+  item.click();await calm(30);assert(Project.channels.at(-1).type==='hexa','inserted');
   $('dialog').close();
  });
  await test('Phase 20 · the window: tabs, typed values and undo',async()=>{

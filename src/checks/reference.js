@@ -1,3 +1,4 @@
+import {calm} from './calm.js';
 import {$} from '../ui/dom.js';
 import {Project,createProject,makeChannel,makePattern,patternClip,performanceSettings,pianoNote,toDocument} from '../core/project.js';
 import {MASTER_LEVEL} from '../core/limits.js';
@@ -127,7 +128,7 @@ export async function referenceChecks({test,assert,nap,log,key,gesture,loadDocum
   const pick=q('[data-param=envelopeOn] select');pick.value='On';pick.onchange();
   assert(c.envelopeOn==='On'&&dimmed()==='Filter,Cutoff envelope','switch '+dimmed());
   travelHistory(false);assert(Project.channels.at(-1).envelopeOn==='Off'&&dimmed()==='Volume envelope,Pitch envelope,Filter,Cutoff envelope','undo');
-  [...$('dialogFoot').querySelectorAll('button')].find(b=>b.textContent==='Triple Osc').click();await nap(40);
+  [...$('dialogFoot').querySelectorAll('button')].find(b=>b.textContent==='Triple Osc').click();await calm(40);
   assert(q('.oscPanel [data-param=o1Shape]')&&!q('[data-param=attack]'),'back to the plugin window');
   $('dialog').close();await nap(20);
   // Every older channel and preset keeps both groups on.

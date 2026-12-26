@@ -16,6 +16,21 @@ import {LOUD,barOnScreen,choices,closeSheet,drumRows,edit,inBox,setBox,showBar,v
 const PAUSE=1,ALONE=1.3,ONE=2.2,LONGEST=2.6,GAPS=2.2;
 // `take` is one rhythm, from the first tap until another sound is chosen, "Start over" or the window closes. All of it is one Undo.
 let take=null,rowId=null,ui=null,timer=0;
+// The window first shows how it goes: the button lights up in this rhythm, in beats. One bar takes about two seconds, in the
+// speed of the song or in half or double of it, and never flashes more than three times in one second.
+const EXAMPLE=[0,1,2.5,3],BAR=4,LIT=.16;
+function startExample(){
+ const {ctx}=engine,size=beatSize();let beat=size*engine.stepSeconds,wait=0;if(rowNow().c.mute||!(beat>0))return;
+ // Along with the song it begins on a beat that is heard.
+ if(ctx&&engine.playing){const x=engine.at(ctx.currentTime)%size;wait=(size-x)%size*engine.stepSeconds+(ctx.outputLatency||0);}
+ while(beat>=.72)beat/=2;while(beat<.36)beat*=2;
+ ui.example={from:performance.now()/1000+wait,beat};
+}
+function endExample(){if(!ui?.example)return;ui.example=null;ui.pad.classList.remove('lit');draw();}
+function drawExample(){
+ const {from,beat}=ui.example,x=(performance.now()/1000-from)/beat;if(x>=BAR){endExample();return;}
+ ui.pad.classList.toggle('lit',EXAMPLE.some(at=>x>=at&&(x-at)*beat<LIT));
+}
 const pattern=()=>patternById(displayed);
 const rowNow=()=>drumRows().find(r=>r.id===rowId);
 const empty=(p,row)=>range(p.length).every(i=>!inBox(p,row,i).times);
@@ -32,7 +47,7 @@ function heardAt(e){
  return contextTime&&performanceTime&&out<=now+.05&&out>now-1?out:now-(ctx.outputLatency||ctx.baseLatency||0);
 }
 function tap(e){
- const p=pattern(),row=rowNow();if(!engine.ctx||!p||!row)return;
+ const p=pattern(),row=rowNow();endExample();if(!engine.ctx||!p||!row)return;
  engine.hit(row.c,LOUD,(row.key??limits.STEP_KEY)-limits.STEP_KEY);
  if(take&&(!mine()||take.landed&&!engine.playing))take=null;
  if(!take){
@@ -41,7 +56,7 @@ function tap(e){
   // What was in the row would play in between. It is gone with the first tap, and Undo brings it back.
   if(!empty(p,row)){edit(()=>range(p.length).forEach(i=>setBox(p,row,i,false)));commitEdit('Tap it in',take);}
  }
- const free=take.alone&&!take.landed,at=e.timeStamp/1000,list=free?take.free:take.along,place=free?take.from+(at-(take.free[0]??at))/engine.stepSeconds:engine.at(heardAt(e));
+ const free=take.alone&&!take.landed,at=e.timeStamp/1000,list=free?take.free:take.along,place=free?take.from+(at-(take.free[0]??at))/engine.stepSeconds:engine.heardAt(heardAt(e));
  const gap=take.last?at-take.last:0;take.last=at;take.gap=Math.max(take.gap??0,gap<LONGEST?gap:0);
  list.push(free?at:place);take.waits=true;(take.dots??=[]).push(place%p.length);showBar(Math.floor(place%p.length/viewSize()));
  clearTimeout(timer);timer=setTimeout(land,1000*Math.min(LONGEST,Math.max(free?take.free.length>1?ALONE:ONE:PAUSE,take.gap*GAPS)));
@@ -92,7 +107,7 @@ export function tapSheet(box){
  pad.onkeydown=e=>{if(e.key!==' '&&e.key!=='Enter')return;e.preventDefault();e.stopPropagation();if(!e.repeat)tap(e);};
  const tidy=choices(TIDY,1,k=>change(()=>{take.how=k;})),by=(label,help,n)=>btn(label,help,()=>change(()=>{take.by+=n;}));
  const after=[...tidy.children,by('← Earlier','Everything one box earlier',-1),by('Later →','Everything one box later',1),btn('Start over','Take these taps out again',startOver)];
- foot.append(...after);box.append(head,strip,pad,foot);ui={names,strip,cells,pad,after,tidy:after.slice(0,TIDY.length),drawn:''};draw();
+ foot.append(...after);box.append(head,strip,pad,foot);ui={names,strip,cells,pad,after,tidy:after.slice(0,TIDY.length),drawn:''};startExample();draw();
  [...names.children].find(b=>b.dataset.row===rowId)?.scrollIntoView?.({block:'nearest',inline:'nearest'});
 }
 function draw(){
@@ -102,12 +117,12 @@ function draw(){
  ui.cells.forEach((cell,j)=>{const {times,velocity}=first+j<p.length?inBox(p,row,first+j):{times:0},none=first+j>=p.length;if(!times)cell.classList.remove('fresh');cell.classList.toggle('on',times>0);cell.classList.toggle('none',none);cell.style.setProperty('--level',times?clamp(velocity,.12,1):0);});
  for(const dot of ui.strip.querySelectorAll('b'))dot.remove();
  for(const x of take?.dots??[])if(Math.floor(x/size)===barOnScreen()){const dot=el('b');dot.style.left=(x-first+.5)/size*100+'%';ui.strip.append(dot);}
- ui.pad.firstChild.textContent=row.name;ui.pad.lastChild.textContent=off?'This sound is switched off.':take?.waits?'Go on. It comes into the boxes when you stop.':ready?'Tap more to add something.':'Tap a rhythm here, as loosely as you like.';
+ ui.pad.firstChild.textContent=row.name;ui.pad.lastChild.textContent=off?'This sound is switched off.':take?.waits?'Go on. It comes into the boxes when you stop.':ready?'Tap more to add something.':ui.example?'Tap a rhythm like this':'Tap a rhythm here, as loosely as you like.';
  for(const b of ui.after)b.disabled=!ready;ui.tidy.forEach((b,k)=>toggle(b,k===(take?.how??1)));
 }
 // With every picture. `at` is the box that plays, or -1.
 export function drawTap(fresh,at){
- if(!ui)return;if(fresh)draw();
+ if(!ui)return;if(ui.example)drawExample();if(fresh)draw();
  if(ui.at!==at){ui.cells[ui.at]?.classList.remove('now');ui.cells[at]?.classList.add('now');ui.at=at;}
 }
 // Whoever leaves the page in the middle of a rhythm finds it in the boxes.

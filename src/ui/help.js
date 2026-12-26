@@ -29,6 +29,7 @@ const shortcuts=[
  ['Quantize notes','Q'],['Set loop region','Shift + drag ruler'],
  ['Type control value','Click its number, or Enter'],['Apply / cancel typed value','Enter / Escape'],
  ['Bypass Piano Roll snap','Hold Alt'],['Note properties','Double-click note'],
+ ['Whole song: next note, open pattern','← / →, Enter'],
  ['Erase steps, notes or clips','Right-click / drag'],['Reset graph value','Right-click'],
  ['Adjust value','Wheel ↑ / ↓'],['Fine / coarse wheel','Shift / Ctrl or Alt + wheel'],
  ['Fine drag / reset','Shift + drag / double-click'],
@@ -70,8 +71,8 @@ function say(text,tag='p',css='infoLine'){
 const screens=[
  '{Browser} holds the sounds you can use, built in and your own.',
  '{Beat Grid} is where you make a pattern, one row for each sound.',
- '{Piano Roll} is where you draw melodies and chords.',
- '{Timeline} puts patterns one after another, so that they become a song.',
+ '{Piano Roll} is for melodies and chords. {Song} shows the whole song.',
+ '{Timeline} puts patterns one after another, so they become a song.',
  '{Mixer} sets how loud each sound is and adds effects.'
 ];
 const saving=[

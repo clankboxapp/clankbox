@@ -1,5 +1,6 @@
 // Phase 23.4: saving while a value is being typed, Convert on top of a note,
 // random pad layers that ignore other channels, and the new defaults.
+import {calm} from './calm.js';
 import {$} from '../ui/dom.js';
 import {Project,createProject,pianoNote,toDocument} from '../core/project.js';
 import {engine,maxSchedulerLate,setMaxSchedulerLate} from '../engine/audio-engine.js';
@@ -133,7 +134,7 @@ export async function smallFixChecks({test,assert,nap,log,key,gesture,until,load
    await type(field);exportPanel();assert(good(Project),name+': the export panel');close();
    for(const id of ['newProject','openProject','projects']){await type(field);$(id).click();await nap(0);assert(good(Project),name+': '+id);close();}
    // Then the switch asks, because the applied value is not saved.
-   await type(field);$('newProject').click();press('Blank');await nap(40);
+   await type(field);$('newProject').click();press('Blank');await calm(40);
    assert(title()==='Unsaved changes',name+': switched without asking, '+title());
    const key=projectKey;press('Save');await settled();
    assert(good((await library.read('projects',key)).doc.project),name+': Save while switching');

@@ -1,3 +1,4 @@
+import {calm} from './calm.js';
 import {$} from '../ui/dom.js';
 import {Project} from '../core/project.js';
 import {engine} from '../engine/audio-engine.js';
@@ -70,7 +71,7 @@ export async function usabilityChecks({test,nap,gesture,key,assert,verify}){
   const voices=engine.voices.size;
   $('content').querySelector('.fxResults button').click();
   assert(Project.channels.at(-1).type==='synth'&&engine.voices.size>voices,'first sound');
-  await nap(60);assert($('dialog').classList.contains('patch'),'lost instrument editor');
+  await calm(60);assert($('dialog').classList.contains('patch'),'lost instrument editor');
   cycle('#patchBar');$('dialog').close();await nap(40);
   settings(Project.channels[0]);cycle('#content .presetTools');$('dialog').close();await nap(40);
   mixerVisible(true);effectMenu(null,1,0);group('eq','Essentials');group('eq7','Advanced');group('reverb','Legacy');

@@ -5,6 +5,7 @@ import {blend,channelColors,colors,corners} from '../theme.js';
 import {Project,barSize,createProject,makeChannel,patternById,patternClip} from '../core/project.js';
 import {freeName} from '../core/free-name.js';
 import {instrumentFor} from '../core/registry.js';
+import {kitDrums} from '../core/kits.js';
 import {channelState,inside} from '../core/steps-or-notes.js';
 import {linksWork} from '../core/song-link.js';
 import {library} from '../storage/library.js';
@@ -20,7 +21,7 @@ import {needsPrompt,loadDocument,projectDocument,projectKey,saveProject,sessionN
 import {storageState} from './storage.js';
 import {songSeek} from './playlist.js';
 import {linkWaiting,showOnStart} from './song-link.js';
-import {backToWork,buildPages,clickBeside,closeBeside,closeSheet,drawPages,editPlace,go,keepWork,newSong,openSheet,playWhat,pressing,refreshTour,settingsOf,showsNow,slider,songPage,startAt,startTour,told,touring} from './phone-pages.js';
+import {backToWork,buildPages,canLook,clickBeside,closeBeside,closeSheet,drawPages,editPlace,go,keepWork,lookCloser,lookingClose,newSong,openSheet,playWhat,pressing,refreshTour,settingsOf,showsNow,slider,surpriseMe,songPage,startAt,told,touring} from './phone-pages.js';
 import {safe} from './browser.js';
 
 const TURN='Turn your phone to make beats',LIGHTS=12,GLOW=1400,KEEP=1500;
@@ -218,12 +219,16 @@ export function phoneMenu(box){
  item('New beat','Start an empty beat with the same sounds',newBeat);
  item('My songs','Open a song you made here',()=>$('openProject').click());
  item('Mix','A fader for each sound',()=>openSheet('mix'));
+ if(kitDrums(Project).length)item('Drum kit','Other sounds for all drums',()=>openSheet('kit'));
+ item('Surprise me','Change one or two hits of this beat',()=>{if(showsNow()!=='drums')go('drums');drawPhone();surpriseMe();});
  item('Rename','Give this song a name',()=>askName('Rename song',sessionName,safe(rename)));
  item('As it was','Back to how the song was when you opened it',asOpened);
  if(canFill())item(document.fullscreenElement?'Leave full screen':'Full screen','Hide the bars of the phone',safe(async()=>{stayOut=!!document.fullscreenElement;if(stayOut)await document.exitFullscreen();else await fill();}));
  if(turned)item('Turn it back','Upright again',()=>turn(false));
- const undone=btn(stepWords('Undo',Project.history.past.at(-1)),'Take back your last change, wherever it was',()=>{closeSheet();travelHistory(false);},'ideaStep');undone.disabled=!Project.history.past.length;all.append(undone);
- item('Help','Every step once, on this song',startTour);
+ const undone=btn(stepWords('Undo',Project.history.past.at(-1)),'Take back your last change, wherever it was',()=>{closeSheet();travelHistory(false);},'ideaStep');undone.disabled=!Project.history.past.length;
+ const redo=btn(stepWords('Redo',Project.history.future.at(-1)),'Do again what you took back',()=>{closeSheet();travelHistory(true);},'ideaStep');redo.disabled=!Project.history.future.length;all.append(undone,redo);
+ if(canLook())item(lookingClose()?'See the whole bar':'Look closer','Half as many boxes, twice as large',()=>{if(songPage())go('drums');lookCloser(!lookingClose());});
+ item('Help','Show me how',()=>openSheet('help'));
  box.append(name,slider('Volume of everything',()=>Project.master.volume,v=>{Project.master.volume=Math.round(v*200)/200;engine.sync();},()=>commitEdit('Adjust Master volume'),limits.CHANNEL_GAIN),tempo,all,el('p','','Songs save themselves in this browser. Share one to keep it somewhere else too.'));
 }
 const PAGES={drums:'Drums',melody:'Melody',song:'Song'},stepWords=(word,entry)=>entry?word+': '+entry.label+(PAGES[entry.place]?' on '+PAGES[entry.place]:''):word;
@@ -246,7 +251,7 @@ export function drawPhone(){
 }
 let shownPattern=null;
 export function playHere(){const from=startAt();playWhat();if(from!==null)songSeek(from);setHeld(keepsView());startAudio(true);}
-const shareWord=navigator.share?'Share':'Copy link',share=()=>$('copyLink').click();
+const shareWord=navigator.share?'Share':'Copy link',share=()=>{$('copyLink').click();told('send');};
 const TAB={drums:'drumPads',melody:'melody',song:'parts'};
 export function installPhone(){
  const root=$('phone'),desk=el('div'),player=el('div'),rail=el('nav'),side=el('section'),top=el('header');
@@ -262,7 +267,7 @@ export function installPhone(){
   closeSheet();dirty=true;
  },true);
  const send=btn(shareWord,shareWord==='Share'?'Send this song to somebody':'Copy a link to this song',share,'primary');send.id='phoneShare';
- top.append(what,tools,undo,btn('Show me how','Every step once, on this song',startTour),...(linksWork()?[send]:[]));
+ top.append(what,tools,undo,btn('Show me how','Choose what you want to see',()=>openSheet('help')),...(linksWork()?[send]:[]));
  const sheet=el('div');sheet.id='ideaSheet';sheet.hidden=true;side.append(top);buildPages(side);desk.append(rail,side,sheet);
  desk.addEventListener('pointerdown',closeBeside,true);desk.addEventListener('click',clickBeside,true);desk.addEventListener('pointerdown',()=>{if(document.fullscreenElement)forFile=false;},true);markPlaces(()=>on&&wide?editPlace():undefined);desk.addEventListener('click',fillSoon,true);desk.addEventListener('pointerup',fillSoon);
  document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement){filled=true;fillNext=false;}else if(filled){filled=false;if(on&&wide&&!stayOut){if(forFile)fillNext=true;else stayOut=true;}forFile=false;}dirty=true;});desk.addEventListener('contextmenu',e=>e.preventDefault());installStay();
@@ -286,5 +291,5 @@ const toldKey='clankbox.phone.shown';
 export function offerTour(){
  if(!on||!wide||touring()||sessionName!=='First beat')return;
  try{if(localStorage.getItem(toldKey))return;localStorage.setItem(toldKey,'yes');}catch{return;}
- toast('New here?',[['Show me how',startTour]]);
+ toast('New here?',[['Show me how',()=>openSheet('help')]]);
 }
