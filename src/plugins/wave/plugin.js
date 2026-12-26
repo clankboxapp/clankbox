@@ -1,4 +1,5 @@
 import {channelColors} from '../../theme.js';
+import {fitLine} from '../../core/fit-line.js';
 import {TABLES} from './tables.js';
 import {TABLE_LEVELS,TABLE_SIZE} from './table-size.js';
 import {readTable} from './own-table.js';
@@ -45,7 +46,7 @@ export const waveParams={
  noiseTone:level('Tone|Noise tone',1,'Lower it for a darker noise.'),
  noiseTo:choice('To|Where the noise goes',ROUTES,'Choose which filter it goes through.'),
  order:choice('Order|Order of the filters',['In a row','Side by side'],'Send filter 1 into filter 2, or hear both beside each other.'),
- links:list('Connections',[],m=>Array.isArray(m)&&m.length<=CONNECTIONS&&m.every(c=>c&&Object.keys(c).length===3&&SOURCES.includes(c.from)&&TARGETS.includes(c.to)&&within(c.amount,-1,1))&&new Set(m.map(c=>c.from+'>'+c.to)).size===m.length)
+ links:{fit:(m,put)=>{for(const c of Array.isArray(m)?m:[])put(c,'amount',-1,1);},...list('Connections',[],m=>Array.isArray(m)&&m.length<=CONNECTIONS&&m.every(c=>c&&Object.keys(c).length===3&&SOURCES.includes(c.from)&&TARGETS.includes(c.to)&&within(c.amount,-1,1))&&new Set(m.map(c=>c.from+'>'+c.to)).size===m.length)}
 };
 for(const [k,name,on] of [['a','A','On'],['b','B','Off']])Object.assign(waveParams,{
  [k+'On']:sw(name+'|Oscillator '+name,'Switch this oscillator on or off.',on),
@@ -77,7 +78,7 @@ for(let n=1;n<=ENVELOPES;n++)Object.assign(waveParams,{
  ['e'+n+'R']:time('Release|Release of envelope '+n,.18,'Set how long it takes to end after you let go.')
 });
 for(let n=1;n<=LFOS;n++)Object.assign(waveParams,{
- ['l'+n+'Shape']:list('Shape of LFO '+n,SHAPES.Sine,validShape),
+ ['l'+n+'Shape']:{...list('Shape of LFO '+n,SHAPES.Sine,validShape),fit:(line,put)=>fitLine(line,put,-1,1)},
  ['l'+n+'Sync']:sw('In time|LFO '+n+' in time','Follow the tempo of the song.','On'),
  ['l'+n+'Rate']:choice('Rate|Rate of LFO '+n,RATES,'Set how long one round takes.',['1/4','1 bar','1/8'][n-1]),
  ['l'+n+'Hz']:param('Speed|Speed of LFO '+n,.02,40,.01,2,'Hz','Set how many rounds it makes in a second.','log'),

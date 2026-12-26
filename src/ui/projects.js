@@ -5,13 +5,13 @@ import {Project,createProject,opensIn,performanceSettings,relinkSounds,reserveId
 import {missingPlugins,plugins} from '../core/registry.js';
 import {credited,itemId,library,projectSamples,sizeLabel} from '../storage/library.js';
 import {acquireStorage,libraryReady,noteLibraryChange,reviewBefore,savingBlocked,storageFailure,storagePanel,storageState,
- updateStorageNotice} from './storage.js';
+ UNSAVEABLE,updateStorageNotice} from './storage.js';
 import {AudioEngine,disposeGraph,engine,setEngine} from '../engine/audio-engine.js';
 import {alignSplits,timeline} from '../core/clips.js';
 import {paintTransport,setOpenedLevel,startAudio} from './transport.js';
 import {$,btn,el,toast} from './dom.js';
 import {musicalSnapshot,recordEdit} from '../core/history.js';
-import {historyButtons,historyQueue,setLastMusic,waitingForSamples} from './history.js';
+import {historyButtons,historyQueue,setLastMusic,travelHistory,waitingForSamples} from './history.js';
 import {mixView,renderMixer} from './mixer.js';
 import {playbackIssues,syncMasterDisplay} from './status.js';
 import {dock,setDisplayed,setHeld,setSelected,showPane} from './dock.js';
@@ -25,6 +25,7 @@ import {targetInfo} from '../core/automation.js';
 import {targetLabel} from './automation.js';
 import {activeExport} from './export.js';
 import {readDocument,validateDocument} from '../core/validation.js';
+import {fitSong} from '../core/fit.js';
 import {build,fileInfo,screenFields,unknownFields} from '../core/format.js';
 import {closePads} from './pads.js';
 import {checkSounds,soundRows,soundsNeedCheck} from './sound-links.js';
@@ -68,7 +69,30 @@ const stateMark=()=>markOf(asItCame(songToSave()));
 const ownSounds=data=>projectSamples(data).some(s=>!starter.has(s.id));
 function projectDocument(name=sessionName,source=asItCame(songToSave())){
  flushWheel();
- return toDocument(source,name,projectSamples(source));
+ const doc=toDocument(source,name,projectSamples(source));fitSong(doc);return doc;
+}
+// A song that the format refuses although core/fit.js was there. It stays open, and the last good copy in the browser stays
+// too. The window comes at once, also when Clankbox saves by itself, but only once for the same reason.
+let refused='';
+function saveable(doc,asked=true){
+ try{validateDocument(doc);refused='';if(storageState.error===UNSAVEABLE){storageState.error='';updateStorageNotice();}}
+ catch(error){
+  const why=error.message.replace(/^Invalid Clankbox project • /,'').replace(/mixer strip 0\b|strip 0\b/,'the Master').replace(/\.$/,''),news=refused!==why;refused=why;
+  if(storageState.error!==UNSAVEABLE){storageState.error=UNSAVEABLE;updateStorageNotice();}
+  if(asked||news&&!$('dialog').open)unsaveable(why,doc);
+  throw Object.assign(new Error('This song cannot be saved: '+why+'.'),{unsaveable:true,cause:error});
+ }
+}
+function unsaveable(why,doc){
+ const box=modal('This song cannot be saved');
+ box.append(el('p','','Your song is still open, and what was saved before is untouched. One setting in it is broken: '+why+'.'),
+  el('p','infoLine','Undo your last steps and save again. Or save it to a file now. Everything is in that file, but it has to be repaired before it opens again.'));
+ $('dialogFoot').append(btn('Undo','Take back the last step',()=>{$('dialog').close();travelHistory(false);}),
+  btn('Save to file','Save everything in this song to a file that can be repaired',()=>{
+   download(new Blob([JSON.stringify(doc)],{type:'application/json'}),fileName(doc.name+' - needs repair')+'.json');$('dialog').close();
+   toast('Download requested. Your browser’s download setting decides where the file goes.');
+  },'primary'));
+ $('dialogFoot').lastChild.focus();
 }
 function fileName(name){return name.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').trim().slice(0,limits.FILE_NAME)||'Clankbox';}
 // A file with sounds is read back before anything is written. One that would not open is never saved.
@@ -83,7 +107,7 @@ async function writeProjectFile(name,picker=window.showSaveFilePicker?.bind(wind
  if(savingProject||projectBusy||rendering)throw Error('Wait for the current operation to finish.');
  applyTyping();
  const doc=projectDocument(name),mark=stateMark(),suggestedName=fileName(name)+(sounds?'.clankbox':'.json');
- validateDocument(doc);
+ try{saveable(doc);}catch(error){saveFailed('file',error);throw error;}
  savingProject=true;
  try{
   const blob=sounds?await songWithSounds(doc):new Blob([JSON.stringify(doc)],{type:'application/json'});
@@ -146,7 +170,7 @@ async function saveProject(name=sessionName,asCopy=false,quiet=false){
  try{
   await applyTyping();await libraryReady;requireDB();
   const doc=projectDocument(name),mark=stateMark(),key=asCopy||!projectKey?itemId():projectKey;
-  validateDocument(doc);
+  saveable(doc,!quiet);
   const size=new Blob([JSON.stringify(doc)]).size;
   await library.write(['projects','sessions'],s=>{s('projects').put({key,updated:Date.now(),size,doc},key);settleRecovery(s,doc,key);});
   while(crossed){const {state}=crossed;crossed=null;await library.write(['sessions'],s=>settleCrossed(s,doc,key,state===mark));}
@@ -297,19 +321,20 @@ async function autosave(force=false,again=false){
  try{
   const owner=engine,doc=projectDocument(),mark=JSON.stringify([projectKey,doc]),state=stateMark();
   if(mark===sessionMark&&!again)return;
+  saveable(doc,false);
   if(savingProject)crossed={state};
   const written=await writeCheckpoint({updated:Date.now(),doc,key:projectKey,id:work.id,from:work.from,state:state===savedState&&(!onPhone()||keptAll())?'saved':'unsaved'});
   if(written)journal.saved={what:'recovery copy',at:Date.now()};
   if(owner===engine){sessionMark=mark;if(written)storedState=state;}
   if(storageState.error.startsWith('Autosave')){storageState.error='';updateStorageNotice();}
- }catch(e){storageFailure('Autosave',e);}
+ }catch(e){if(e.unsaveable)saveFailed('recovery copy',e);else storageFailure('Autosave',e);}
 }
 function checkpoint(){
  if(testMode||projectBusy||!$('overlay').hidden)return;
  // On a phone the song may be saving itself at this moment. Then the browser drops what comes after it when the page goes. So
  // there is a second copy, made at once, until the first one is written.
  let copy='';
- if(onPhone()&&!storageState.blocked&&(needsPrompt()||!keptAll()))try{copy=JSON.stringify({updated:Date.now(),doc:projectDocument(),key:projectKey,id:work.id,from:work.from,state:'unsaved'});localStorage.setItem(leftKey,copy);}catch{copy='';}
+ if(onPhone()&&!storageState.blocked&&(needsPrompt()||!keptAll()))try{const doc=projectDocument();validateDocument(doc);copy=JSON.stringify({updated:Date.now(),doc,key:projectKey,id:work.id,from:work.from,state:'unsaved'});localStorage.setItem(leftKey,copy);}catch{copy='';}
  const written=autosave(true);
  if(copy)written.then(()=>{if(storedState===stateMark()&&localStorage.getItem(leftKey)===copy)localStorage.removeItem(leftKey);}).catch(()=>{});
  return written;

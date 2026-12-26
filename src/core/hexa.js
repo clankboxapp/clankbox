@@ -1,3 +1,4 @@
+import {HAIR,fitList} from './fit-line.js';
 import {channelColors} from '../theme.js';
 // Hexa Synth: six operators, an FM and RM matrix, unison, Filter 1 and a
 // chorus. Settings are flat on the channel like the other compact synths.
@@ -26,7 +27,8 @@ const sw=(label,help,value='Off')=>choice(label,['Off','On'],help,value);
 const fixed=(n,v)=>Array.from({length:n},()=>v);
 const numbers=(list,n,lo,hi)=>Array.isArray(list)&&list.length===n&&list.every(v=>Number.isFinite(v)&&v>=lo&&v<=hi);
 const isBool=v=>v===true||v===false;
-const data=(label,value,check)=>({label,data:check,default:value,hidden:true,unit:'',scale:'linear'});
+const data=(label,value,check,fit)=>({label,data:check,fit,default:value,hidden:true,unit:'',scale:'linear'});
+const signedList=(list,put)=>fitList(list,put,-1,1);
 
 // An articulation: an ADSR envelope with a sustain marker, an LFO with its own
 // two-point envelope, and six mapping curves. Volume curves run 0 to 1, the
@@ -49,6 +51,13 @@ function validArticulation(a,unipolar){
  if(!lfo||!isBool(lfo.on)||!numbers([lfo.spd],1,0,1)||!numbers([lfo.tens,lfo.sk],2,-1,1)||!numbers([lfo.pw],1,.02,.98))return false;
  if(!numbers(lfo.t,2,0,60)||lfo.t[0]!==0||lfo.t[1]<0||!numbers(lfo.y,2,0,1))return false;
  return MAPS.every(k=>a[k]&&isBool(a[k].on)&&numbers(a[k].y,MAP_POINTS,lo,1));
+}
+function fitArticulation(a,put,unipolar){
+ const {env,lfo}=a??{};for(const k of ['att','dec','sus','rel'])put(env,k,0,1);
+ put(env,'s',-1,ENV_POINTS-1,true);
+ if(Array.isArray(env?.t))for(const i of env.t.keys())put(env.t,i,i?env.t[i-1]:0,i?60:0,false,HAIR);
+ fitList(env?.y,put,unipolar?0:-1,1);put(lfo,'spd',0,1);put(lfo,'tens',-1,1);put(lfo,'sk',-1,1);put(lfo,'pw',.02,.98);
+ if(lfo?.t){put(lfo.t,0,0,0,false,HAIR);put(lfo.t,1,0,60);}fitList(lfo?.y,put,0,1);for(const k of MAPS)fitList(a?.[k]?.y,put,unipolar?0:-1,1);
 }
 const harmonicDefault=()=>({a:[1,...fixed(HARMONICS-1,0)],p:fixed(HARMONICS,0)});
 const validHarmonics=h=>!!h&&numbers(h.a,HARMONICS,0,1)&&numbers(h.p,HARMONICS,0,1);
@@ -87,7 +96,7 @@ export const hexaParams={
 for(let n=1;n<=OPS;n++){
  const k='op'+n;
  Object.assign(hexaParams,{
-  [k+'Harm']:data('Harmonics',harmonicDefault(),validHarmonics),
+  [k+'Harm']:data('Harmonics',harmonicDefault(),validHarmonics,(h,put)=>{fitList(h?.a,put,0,1);fitList(h?.p,put,0,1);}),
   [k+'Sh']:level('Morph|Shape morph',0,'Morph the shape from the harmonics to triangle, saw and pulse.'),
   [k+'Tn']:signed('Tension|Shape tension',0,'Bend the shape. Positive pushes it towards a square, negative towards a spike.'),
   [k+'Sk']:signed('Skew|Shape skew',0,'Skew the shape left or right.'),
@@ -106,7 +115,7 @@ for(let n=1;n<=OPS;n++){
   [k+'Declick']:sw('Declick','Fade this operator in over 2 ms at the start of each voice.'),
   [k+'Vol']:level('Volume|Operator '+n+' volume',1,'Set this operator\'s level. Turning it changes the FM it sends, too.'),
   [k+'Pe']:param('Pitch range|Pitch articulation range',0,48,.01,12,'st','Set how far the Pitch curves move this operator.'),
-  ...Object.fromEntries(TARGETS.map(t=>[k+'Art'+t,data(t==='Vol'?'Volume':t,articulation(t==='Vol'),v=>validArticulation(v,t==='Vol'))]))
+  ...Object.fromEntries(TARGETS.map(t=>[k+'Art'+t,data(t==='Vol'?'Volume':t,articulation(t==='Vol'),v=>validArticulation(v,t==='Vol'),(v,put)=>fitArticulation(v,put,t==='Vol'))]))
  });
 }
 Object.assign(hexaParams,{
@@ -119,8 +128,8 @@ Object.assign(hexaParams,{
  f1Res:level('Resonance',.2,'Set the resonance. Shelves and Peaking use it as gain, from −24 dB at 0% to +24 dB at 100%.'),
  f1CutEnv:level('Cutoff env.|Cutoff envelope amount',0,'Let the Cutoff curves move the cutoff. Fully left turns it off.'),
  f1ResEnv:level('Res. env.|Resonance envelope amount',0,'Let the Resonance curves move the resonance. Fully left turns it off.'),
- f1ArtCut:data('Cutoff',articulation(false),v=>validArticulation(v,false)),
- f1ArtRes:data('Resonance',articulation(false),v=>validArticulation(v,false)),
+ f1ArtCut:data('Cutoff',articulation(false),v=>validArticulation(v,false),(v,put)=>fitArticulation(v,put,false)),
+ f1ArtRes:data('Resonance',articulation(false),v=>validArticulation(v,false),(v,put)=>fitArticulation(v,put,false)),
  fxOrd:param('Layers|Number of stacked flangers',0,8,1,0,'','0 turns the chorus off.'),
  fxDp:level('Depth|Chorus depth',.4,'Set how far the chorus swings the pitch.'),
  fxSp:level('Speed|Chorus speed',.3,'Set the chorus speed.'),
@@ -129,13 +138,13 @@ Object.assign(hexaParams,{
  fxCr:param('Cross|Cross-mix between left and right',-128,128,1,0,'','Mix each side of the chorus into the other. Negative mixes it inverted.'),
  fxVl:level('Volume|Chorus level in the mix',.5,'Set how loud the chorus is beside the dry sound.'),
  // Rows are targets, columns sources: fm[target*6+source].
- fm:data('FM',fixed(OPS*OPS,0),v=>numbers(v,OPS*OPS,-1,1)),
- rm:data('RM',fixed(OPS*OPS,0),v=>numbers(v,OPS*OPS,-1,1)),
- send:data('Filter 1',fixed(OPS,0),v=>numbers(v,OPS,-1,1)),
+ fm:data('FM',fixed(OPS*OPS,0),v=>numbers(v,OPS*OPS,-1,1),signedList),
+ rm:data('RM',fixed(OPS*OPS,0),v=>numbers(v,OPS*OPS,-1,1),signedList),
+ send:data('Filter 1',fixed(OPS,0),v=>numbers(v,OPS,-1,1),signedList),
  // Operators 1 to 6, then Filter 1.
- mpan:data('Pan',fixed(OPS+1,0),v=>numbers(v,OPS+1,-1,1)),
- mfx:data('FX',fixed(OPS+1,0),v=>numbers(v,OPS+1,-1,1)),
- mout:data('Out',[1,...fixed(OPS,0)],v=>numbers(v,OPS+1,-1,1))
+ mpan:data('Pan',fixed(OPS+1,0),v=>numbers(v,OPS+1,-1,1),signedList),
+ mfx:data('FX',fixed(OPS+1,0),v=>numbers(v,OPS+1,-1,1),signedList),
+ mout:data('Out',[1,...fixed(OPS,0)],v=>numbers(v,OPS+1,-1,1),signedList)
 });
 // Automated per voice. The matrix is not, as in the reference.
 hexaParams.op1ArtVol.default.env.on=true;

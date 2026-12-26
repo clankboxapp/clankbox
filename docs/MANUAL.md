@@ -1,4 +1,4 @@
-# Clankbox 1.5
+# Clankbox 1.5.1
 
 Open `Clankbox.html` to make music. A build writes the same page as `index.html`. **Help** or **?** shows the basics, and [GUIDE.md](GUIDE.md) is the long guide. To take a song with your own sounds to another computer, use **Save to file → Song with sounds**.
 
@@ -594,6 +594,7 @@ verify().catch(error => {
 |---|---|
 | No sound | Blank Project starts silent. Add a step in Pattern mode or place a clip in Song mode. Start audio, press Space, check the output device, Pattern/Song selection, loop region, master level, mute/solo and routing. Check that a pattern covers the playhead. |
 | Missing sounds | Use the same browser profile and address. Restore the library backup and reopen the song. For a lost reference, reimport the same bytes or replace the sampler source or audio clip. |
+| This song cannot be saved | One setting in it is broken. The window names the part. Use **Undo** until saving works again. **Save to file** there keeps everything, but that file has to be repaired before it opens. What was saved before stays as it was. |
 | Storage full or denied | Use **Save to file** and back up the library first. Inspect the estimate under Projects. Free space or use **Protect my songs**. If IndexedDB is unavailable, imported sounds may be temporary. |
 | Another tab owns storage | Export any changes you need, close the writer tab and reload the read-only tab. When upgrading, close older builds that might be holding the database open. |
 | Export fails or memory runs low | Try a smaller loop region, a shorter tail, fewer voices or fewer simultaneous effects. Allow the browser to release a cancelled job. The renderer checks the classic WAV size limit conservatively using six bytes per stereo frame. Available memory may be the lower limit. |

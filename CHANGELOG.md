@@ -2,6 +2,11 @@
 
 What changed in each version, newest first. [docs/MANUAL.md](docs/MANUAL.md) says how to use and build Clankbox.
 
+## 1.5.1
+
+- **A song can always be saved.** A number that rounding left a hair outside its limits could stop a whole song from being saved. Saving now puts it back inside.
+- **If a song really cannot be saved, you see it at once,** also when Clankbox saves by itself. The window offers Undo and **Save to file**, and your last good copy stays as it was.
+
 ## 1.5
 
 - **Stutter, a new effect.** It repeats, reverses, slows down, scratches or gates a sound, in time with the song. Twelve patterns in each, with a line for time and one for volume. Choose ready lines or draw your own, and let automation switch between the patterns. Six presets, from **Drum Mangler** to **Two Bar Trip**. An older version keeps the effect in the song and lets the sound pass.

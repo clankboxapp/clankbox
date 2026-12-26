@@ -32,6 +32,8 @@ const resting=(now=Date.now())=>storageState.closedAt>0&&now-storageState.closed
 const DUE='Library backup due · New sounds or 30 days since backup. Use Browser → Library menu → Export library.';
 const keep=(key,value)=>library.db&&!storageState.blocked?library.write(['settings'],s=>s('settings').put(value,key)).catch(e=>storageFailure('Settings',e)):null;
 const OTHER_TAB='This song is open in another tab, so this tab can’t save in the browser. Use Save to file to keep changes made here.';
+// For a song that the format refuses. Its button leads to the same window as Save.
+export const UNSAVEABLE='This song cannot be saved right now, because one setting in it is broken. It is still open here.';
 const TAB_CLOSED='The other tab is closed, so this tab can save in the browser.';
 // This tab holds the lock already, but first reads what the other one stored.
 const TAKING='Reading what the other tab saved. This tab can save in a moment.';
@@ -50,7 +52,7 @@ function updateStorageNotice(){
  // The same message again must not take the focus from its button.
  if(message&&!notice.hidden&&notice.firstChild?.textContent===message)return;
  notice.hidden=!message;notice.textContent=message;
- if(message===OTHER_TAB||message&&message.includes(STORAGE_GONE))notice.append(' ',btn('Save to file','Save this song as a file',()=>saveToFile(sessionName)));
+ if([OTHER_TAB,UNSAVEABLE].includes(message)||message&&message.includes(STORAGE_GONE))notice.append(' ',btn('Save to file','Save this song as a file',()=>saveToFile(sessionName)));
  if(message===TAB_CLOSED)notice.append(' ',btn('Take over saving','Save in the browser from this tab again',safe(takeOver)));
  if(message===requested)notice.append(' ',btn('The file arrived','Record this library backup',safe(async()=>{
   await recordBackup(storageState.backupRequested);toast('Library backup recorded');
