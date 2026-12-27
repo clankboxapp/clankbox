@@ -42,9 +42,9 @@ No account. Works offline. Nothing locked.
 ## Good to know
 
 - It's new, and it has bugs. [Tell me about them](../../issues/new/choose).
-- It works on a phone too, with three simple pages. We've tried it on one Android phone, but not on a real iPhone yet.
-- The app works without the internet. Short song links need it, both to make and to open one.
-- Use Chrome, Edge or Firefox. Opening a link, the phone screens and saving were tested in WebKit, the engine inside Safari, but not on a real iPhone or Mac. Nobody has heard it there yet.
+- It works on a phone too, with three simple pages. We've tried it on one Android phone, and for a few minutes on a real iPhone.
+- The app works without the internet. Short song links need it, both to make and to open one, and so does sending a song from your phone to your computer.
+- Use Chrome, Edge or Firefox. Opening a link, the phone screens and saving were tested in WebKit, the engine inside Safari, but not on a real Mac.
 - It can't load VST plugins.
 - Nobody has tested it with a MIDI keyboard yet.
 - Songs are kept in your browser, and clearing your browser data deletes them. Safari can delete songs that are saved in the browser if you don't open Clankbox for a week. Use **Save to file** to keep them.

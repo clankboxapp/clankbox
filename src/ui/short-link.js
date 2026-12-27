@@ -6,10 +6,10 @@ import {cut,linkBytes,linkOf} from '../core/song-link.js';
 
 const HOME='https://clankbox.app',ID=/^[a-km-np-z2-9]{8}$/;
 // A copy of the website at another address, such as the one for tests, keeps its own songs.
-const site=()=>/^https?:$/.test(location.protocol)&&/^\/(studio|s)\//.test(location.pathname)?location.origin:HOME;
+export const site=()=>/^https?:$/.test(location.protocol)&&/^\/(studio|s)\//.test(location.pathname)?location.origin:HOME;
 export const shortLinksWork=locksWork;
 export const onShortLink=()=>/^https?:$/.test(location.protocol)&&/^\/s\/./.test(location.pathname);
-async function ask(path,wait,signal,options={}){
+export async function ask(path,wait,signal,options={}){
  const control=new AbortController(),stop=()=>control.abort(),limit=setTimeout(stop,wait);signal?.addEventListener('abort',stop);
  try{
   if(signal?.aborted)stop();

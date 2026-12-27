@@ -32,6 +32,8 @@ export const SONG_FILE=512*MiB, SONG_SOUNDS=1024, SONG_DECODED=2048*MiB;
 export const LINK_LENGTH=200000, LINK_BYTES=32*MiB, LINK_PIECE=1024, LINK_NOTE=2000;
 // A short link: the largest locked song that the website keeps, and how many milliseconds storing and fetching may take.
 export const SHORT_PACKET=100*1024, SHORT_STORE=6000, SHORT_FETCH=15000;
+// From the phone to the computer: how long sending may take, and how often the waiting computer says that it is there.
+export const MEET_SEND=20000, MEET_BEAT=30000;
 export const THUMBNAIL=256, FFT_SIZE=2048, BINS=FFT_SIZE/2;
 export const EXPORT_WARNING_MIB=512, PCM_FRAMES=32768, RENDER_SECONDS=.25, ZIP_PIECE=4*1024*1024, STEMS_AT_ONCE=4;
 // The end an export finds by itself: at most this long, silent below -80 dB, and a moment after the last sound.

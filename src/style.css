@@ -548,6 +548,12 @@ label.switch:has(:focus-visible){outline:2px solid var(--text);outline-offset:2p
 #startMsg{max-width:300px;font-size:var(--text-plugin);text-align:center}
 #linkNote{margin:0;max-width:300px;font-size:var(--text-plugin);text-align:center;overflow-wrap:anywhere}
 .linkName{font-weight:700;overflow-wrap:anywhere}
+.meetPlace{display:flex;flex-wrap:wrap;gap:16px;align-items:center}.meetPlace:empty{display:none}
+.meetHow{flex:1 1 190px}
+.meetLetters,#dialog .meetLetters{display:block;margin:12px 0;font:700 var(--text-letters)/1.1 var(--font);letter-spacing:.08em;user-select:all}
+/* Every reader knows black on white, so this looks the same in all themes. */
+.meetPicture{flex:none;width:172px;height:172px;border-radius:var(--corner-small);background:var(--text);fill:var(--black)}
+#dialog .meetType{letter-spacing:.08em;text-transform:lowercase}
 .linkText{width:100%;height:90px;resize:vertical;overflow-wrap:anywhere}
 #recoverNote{margin-top:-7px;color:var(--quiet);text-align:center;overflow-wrap:anywhere}
 #storageWake{padding:9px 12px;border-radius:var(--corner-segment);background:var(--warn);color:var(--ink);font-weight:600;overflow-wrap:anywhere}

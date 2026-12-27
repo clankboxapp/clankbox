@@ -77,6 +77,7 @@
  --text-plugin:13.5px;
  --text-strong:14px;
  --text-large:17px;
+ --text-letters:34px;
  --text-dialog:18px;
  --title:15px;
  --title-welcome:32px;
@@ -903,6 +904,12 @@ label.switch:has(:focus-visible){outline:2px solid var(--text);outline-offset:2p
 #startMsg{max-width:300px;font-size:var(--text-plugin);text-align:center}
 #linkNote{margin:0;max-width:300px;font-size:var(--text-plugin);text-align:center;overflow-wrap:anywhere}
 .linkName{font-weight:700;overflow-wrap:anywhere}
+.meetPlace{display:flex;flex-wrap:wrap;gap:16px;align-items:center}.meetPlace:empty{display:none}
+.meetHow{flex:1 1 190px}
+.meetLetters,#dialog .meetLetters{display:block;margin:12px 0;font:700 var(--text-letters)/1.1 var(--font);letter-spacing:.08em;user-select:all}
+/* Every reader knows black on white, so this looks the same in all themes. */
+.meetPicture{flex:none;width:172px;height:172px;border-radius:var(--corner-small);background:var(--text);fill:var(--black)}
+#dialog .meetType{letter-spacing:.08em;text-transform:lowercase}
 .linkText{width:100%;height:90px;resize:vertical;overflow-wrap:anywhere}
 #recoverNote{margin-top:-7px;color:var(--quiet);text-align:center;overflow-wrap:anywhere}
 #storageWake{padding:9px 12px;border-radius:var(--corner-segment);background:var(--warn);color:var(--ink);font-weight:600;overflow-wrap:anywhere}
@@ -1788,7 +1795,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
 </div>
 <input type="file" accept=".clankbox,.json,.mid,.midi,application/json,audio/midi" hidden id="loadProjectFile">
 <div id="phone" hidden></div>
-<div id="overlay"><div id="wake"><div class="brand"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="50 10 220 290" width="220" height="290"><rect x="60" y="20" width="200" height="262" rx="26" fill="#ff5c8a"></rect><rect x="78" y="282" width="34" height="14" fill="#000000"></rect><rect x="208" y="282" width="34" height="14" fill="#000000"></rect><rect x="78" y="40" width="118" height="150" rx="10" fill="#0d0408"></rect><rect x="86" y="146" width="28" height="38" rx="6" fill="#58e052"></rect><rect x="90" y="146" width="20" height="6" fill="#e3e6e8"></rect><rect x="86" y="102" width="28" height="38" rx="6" fill="#58e052"></rect><rect x="90" y="102" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="146" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="146" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="102" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="102" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="58" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="58" width="20" height="6" fill="#e3e6e8"></rect><rect x="160" y="146" width="28" height="38" rx="6" fill="#ffffff"></rect><rect x="164" y="146" width="20" height="6" fill="#e3e6e8"></rect><circle cx="228" cy="66" r="16" fill="#0d0408"></circle><rect x="225" y="54" width="6" height="24" rx="3" fill="#58e052"></rect><rect x="78" y="208" width="164" height="54" rx="10" fill="#0d0408"></rect><g style="transform: rotate(-78deg); transform-origin: 160px 236px"><rect x="146" y="214" width="28" height="42" rx="6" fill="#58e052"></rect></g></svg><span class="logoName">Clankbox</span></div><p id="linkNote" role="status" hidden></p><button id="openLink" class="primary" hidden title="Turn the audio on and open the song of this link">Open this song</button><button id="goOn" class="primary" hidden title="Turn the audio on and go on with your last song"></button><button id="start" class="primary" data-icon="speaker" title="Enable audio for this session">Click to start audio</button><span id="startMsg">Then press Space to play</span><small id="startVersion">Clankbox 1.5.1</small><div id="storageWake" hidden></div><button id="recover" hidden title="Open your last automatic save">Recover last session</button><small id="recoverNote" hidden></small><button id="startReport" hidden title="Save a report about what went wrong">Report a problem</button></div></div>
+<div id="overlay"><div id="wake"><div class="brand"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="50 10 220 290" width="220" height="290"><rect x="60" y="20" width="200" height="262" rx="26" fill="#ff5c8a"></rect><rect x="78" y="282" width="34" height="14" fill="#000000"></rect><rect x="208" y="282" width="34" height="14" fill="#000000"></rect><rect x="78" y="40" width="118" height="150" rx="10" fill="#0d0408"></rect><rect x="86" y="146" width="28" height="38" rx="6" fill="#58e052"></rect><rect x="90" y="146" width="20" height="6" fill="#e3e6e8"></rect><rect x="86" y="102" width="28" height="38" rx="6" fill="#58e052"></rect><rect x="90" y="102" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="146" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="146" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="102" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="102" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="58" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="58" width="20" height="6" fill="#e3e6e8"></rect><rect x="160" y="146" width="28" height="38" rx="6" fill="#ffffff"></rect><rect x="164" y="146" width="20" height="6" fill="#e3e6e8"></rect><circle cx="228" cy="66" r="16" fill="#0d0408"></circle><rect x="225" y="54" width="6" height="24" rx="3" fill="#58e052"></rect><rect x="78" y="208" width="164" height="54" rx="10" fill="#0d0408"></rect><g style="transform: rotate(-78deg); transform-origin: 160px 236px"><rect x="146" y="214" width="28" height="42" rx="6" fill="#58e052"></rect></g></svg><span class="logoName">Clankbox</span></div><p id="linkNote" role="status" hidden></p><button id="openLink" class="primary" hidden title="Turn the audio on and open the song of this link">Open this song</button><button id="goOn" class="primary" hidden title="Turn the audio on and go on with your last song"></button><button id="start" class="primary" data-icon="speaker" title="Enable audio for this session">Click to start audio</button><span id="startMsg">Then press Space to play</span><small id="startVersion">Clankbox 1.5.2</small><div id="storageWake" hidden></div><button id="recover" hidden title="Open your last automatic save">Recover last session</button><small id="recoverNote" hidden></small><button id="startReport" hidden title="Save a report about what went wrong">Report a problem</button></div></div>
 <div id="menu" hidden></div><div id="toast" role="status" hidden></div><div id="tip" hidden></div><div id="filesHint" hidden></div>
 <dialog id="dialog" aria-labelledby="dialogTitle"><div class="flex"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="50 10 220 290" width="220" height="290"><rect x="60" y="20" width="200" height="262" rx="26" fill="#ff5c8a"></rect><rect x="78" y="282" width="34" height="14" fill="#000000"></rect><rect x="208" y="282" width="34" height="14" fill="#000000"></rect><rect x="78" y="40" width="118" height="150" rx="10" fill="#0d0408"></rect><rect x="86" y="146" width="28" height="38" rx="6" fill="#58e052"></rect><rect x="90" y="146" width="20" height="6" fill="#e3e6e8"></rect><rect x="86" y="102" width="28" height="38" rx="6" fill="#58e052"></rect><rect x="90" y="102" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="146" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="146" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="102" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="102" width="20" height="6" fill="#e3e6e8"></rect><rect x="123" y="58" width="28" height="38" rx="6" fill="#6fe9ff"></rect><rect x="127" y="58" width="20" height="6" fill="#e3e6e8"></rect><rect x="160" y="146" width="28" height="38" rx="6" fill="#ffffff"></rect><rect x="164" y="146" width="20" height="6" fill="#e3e6e8"></rect><circle cx="228" cy="66" r="16" fill="#0d0408"></circle><rect x="225" y="54" width="6" height="24" rx="3" fill="#58e052"></rect><rect x="78" y="208" width="164" height="54" rx="10" fill="#0d0408"></rect><g style="transform: rotate(-78deg); transform-origin: 160px 236px"><rect x="146" y="214" width="28" height="42" rx="6" fill="#58e052"></rect></g></svg><h2 id="dialogTitle" class="grow"></h2><button class="icon flat" data-history="Undo" data-icon="undo" disabled></button><button class="icon flat" data-history="Redo" data-icon="redo" disabled></button><button class="flat icon" id="closeDialog" data-icon="close" title="Close (Esc)" aria-label="Close"></button></div><div id="content"></div><div id="dialogFoot" class="flex"></div></dialog>
 <script>
@@ -1898,6 +1905,8 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
     MAX_DEPTH: () => MAX_DEPTH,
     MAX_PARTIALS: () => MAX_PARTIALS,
     MAX_STEPS: () => MAX_STEPS,
+    MEET_BEAT: () => MEET_BEAT,
+    MEET_SEND: () => MEET_SEND,
     MIDI_FILE: () => MIDI_FILE,
     MIDI_KEYS: () => MIDI_KEYS,
     MIDI_MAX: () => MIDI_MAX,
@@ -2062,6 +2071,8 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
   var SHORT_PACKET = 100 * 1024;
   var SHORT_STORE = 6e3;
   var SHORT_FETCH = 15e3;
+  var MEET_SEND = 2e4;
+  var MEET_BEAT = 3e4;
   var THUMBNAIL = 256;
   var FFT_SIZE = 2048;
   var BINS = FFT_SIZE / 2;
@@ -2375,6 +2386,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
     textPlugin: 13.5,
     textStrong: 14,
     textLarge: 17,
+    textLetters: 34,
     textDialog: 18,
     title: 15,
     titleWelcome: 32,
@@ -2507,9 +2519,9 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
   var textOn = (color) => [colors.ink, colors.text, colors.black, common.text].find((c) => contrast(color, c) >= 4.5) ?? colors.black;
   var kebab = (name) => name.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
   var drawing = (body, color, box = "0 0 24 24") => 'url("data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='" + box + "' fill='none' stroke='" + color + "' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'>" + body + "</svg>") + '")';
-  var themeVars = (name, c = themes[name], { corners: round3, ...look2 } = lookOf(name)) => ({
+  var themeVars = (name, c = themes[name], { corners: round3, ...look3 } = lookOf(name)) => ({
     ...c,
-    ...look2,
+    ...look3,
     ...Object.fromEntries(Object.entries(round3).map(([k, v2]) => ["corner-" + k, v2 + "px"])),
     chevron: drawing("<path d='M5 9l7 7 7-7'/>", c.quiet),
     chevronOff: drawing("<path d='M5 9l7 7 7-7'/>", c.line),
@@ -2821,8 +2833,8 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
     }
     return { a, p };
   }
-  function smoothHarmonics(h, hard, editable2 = () => true) {
-    const a = h.a.slice(), w = hard ? 0.5 : 0.2;
+  function smoothHarmonics(h, hard2, editable2 = () => true) {
+    const a = h.a.slice(), w = hard2 ? 0.5 : 0.2;
     for (let i = 0; i < HARMONICS; i++) {
       if (!editable2(i)) continue;
       const left = h.a[i - 1] ?? h.a[i], right = h.a[i + 1] ?? h.a[i];
@@ -4887,10 +4899,10 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
   });
   function withFolders(kind, table2) {
     const list4 = Object.entries(table2);
-    let waiting5 = Object.entries(folders).filter(([, def3]) => def3.kind === kind);
-    while (waiting5.length) {
-      const ready = waiting5.filter(([, def3]) => !def3.after || list4.some(([id]) => id === def3.after));
-      if (!ready.length) throw new Error("Plugin " + waiting5[0][0] + " is placed after " + waiting5[0][1].after + ", which does not exist");
+    let waiting6 = Object.entries(folders).filter(([, def3]) => def3.kind === kind);
+    while (waiting6.length) {
+      const ready = waiting6.filter(([, def3]) => !def3.after || list4.some(([id]) => id === def3.after));
+      if (!ready.length) throw new Error("Plugin " + waiting6[0][0] + " is placed after " + waiting6[0][1].after + ", which does not exist");
       for (const [id, { after, presets: presets3, ...def3 }] of ready) {
         if (presets3?.Default) throw new Error("Plugin " + id + " gets its Default preset from its parameters");
         if (list4.some(([other]) => other === id)) throw new Error("Duplicate plugin ID " + id);
@@ -4900,7 +4912,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
           [id, { ...kind === "effect" ? { mix: 1 } : {}, ...def3, factoryPresets: presetBank2(def3.params ?? {}, presets3) }]
         );
       }
-      waiting5 = waiting5.filter((x) => !ready.includes(x));
+      waiting6 = waiting6.filter((x) => !ready.includes(x));
     }
     return Object.fromEntries(list4);
   }
@@ -5082,7 +5094,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
   var FORMAT = "Clankbox";
   var FORMATS = [FORMAT, "ClankerStudio", "Pulse Studio"];
   var projectVersion = 9;
-  var build2 = false ? "0" : "1.5.1";
+  var build2 = false ? "0" : "1.5.2";
   var NEWEST = "open clankbox.app for the newest version";
   var features = { ["the arpeggiator (" + NEWEST + ")"]: { build: "1.4", used: (project) => project.channels.some(arpOf) } };
   var needsOf = (project) => Object.entries(features).filter(([, f]) => f.used(project)).map(([feature, { build: build4 }]) => ({ feature, build: build4 }));
@@ -5147,66 +5159,66 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
       if (plain3(value2) && plain3(shape2)) for (const key3 of Object.keys(value2)) if (Object.hasOwn(shape2, key3)) inside2(value2[key3], shape2[key3], name);
       else note4(name + " · " + key3);
     };
-    const look2 = (record, kind, extra = none) => {
+    const look3 = (record, kind, extra = none) => {
       for (const key3 of Object.keys(record)) if (!known[kind]?.has(key3) && !extra.has(key3)) note4(kind + " · " + key3);
     };
     const p = doc.project;
-    look2(doc, "file");
-    look2(p, "project");
-    look2(p.performance, "keyboard");
-    look2(p.playlist, "Timeline");
+    look3(doc, "file");
+    look3(p, "project");
+    look3(p.performance, "keyboard");
+    look3(p.playlist, "Timeline");
     for (const c of p.channels) {
       const def3 = instrumentFor(c);
       if (def3) {
         const trim = def3.capabilities.trim ? ["zones", "start", "end", "loopStart", "loopEnd"] : [];
-        look2(c, "channel", /* @__PURE__ */ new Set([...Object.keys(def3.defaults ?? {}), ...def3.valueKey ? [def3.valueKey] : Object.keys(def3.params), ...def3.capabilities.refs, ...trim]));
-        if (trim.length) for (const z of c.zones) look2(z, "zone");
+        look3(c, "channel", /* @__PURE__ */ new Set([...Object.keys(def3.defaults ?? {}), ...def3.valueKey ? [def3.valueKey] : Object.keys(def3.params), ...def3.capabilities.refs, ...trim]));
+        if (trim.length) for (const z of c.zones) look3(z, "zone");
         for (const [key3, p2] of Object.entries(def3.params)) if (p2.data) inside2(c[key3], p2.default, def3.id + " " + key3);
-        if (def3.valueKey === "kit") look2(c.kit, "kit");
+        if (def3.valueKey === "kit") look3(c.kit, "kit");
         if (def3.valueKey === "kit") for (const pad3 of c.kit.pads) {
-          look2(pad3, "pad");
-          for (const layer of pad3.layers) look2(layer, "pad layer");
+          look3(pad3, "pad");
+          for (const layer of pad3.layers) look3(layer, "pad layer");
         }
         for (const key3 of Object.keys(def3.arrays ?? {})) {
           const values = c[def3.valueKey], shape2 = def3.defaults[def3.valueKey];
-          for (const item of values[key3]) look2(item, def3.id + " " + key3, new Set(Object.keys(shape2[key3][0])));
+          for (const item of values[key3]) look3(item, def3.id + " " + key3, new Set(Object.keys(shape2[key3][0])));
         }
-        if (def3.arrays) look2(c[def3.valueKey], def3.id + " setting", new Set(Object.keys(def3.defaults[def3.valueKey])));
+        if (def3.arrays) look3(c[def3.valueKey], def3.id + " setting", new Set(Object.keys(def3.defaults[def3.valueKey])));
       }
-      look2(c.app, "channel app");
-      if (c.app.arp) look2(c.app.arp, "arpeggiator");
+      look3(c.app, "channel app");
+      if (c.app.arp) look3(c.app.arp, "arpeggiator");
       for (const m of c.macros) {
-        look2(m, "macro");
+        look3(m, "macro");
         for (const link of m.mappings) {
-          look2(link, "mapping");
-          look2(link.target, "target");
+          look3(link, "mapping");
+          look3(link.target, "target");
         }
       }
     }
     for (const q of p.patterns) {
-      look2(q, "pattern");
-      for (const list4 of Object.values(q.tracks)) for (const s of list4) look2(s, "step");
-      for (const list4 of Object.values(q.notes)) for (const n of list4) look2(n, "note");
+      look3(q, "pattern");
+      for (const list4 of Object.values(q.tracks)) for (const s of list4) look3(s, "step");
+      for (const list4 of Object.values(q.notes)) for (const n of list4) look3(n, "note");
     }
     for (const [i, s] of [p.master, ...p.mixer].entries()) {
-      look2(s, i ? "mixer" : "master");
+      look3(s, i ? "mixer" : "master");
       for (const fx of s.slots) if (fx) {
-        look2(fx, "effect");
+        look3(fx, "effect");
         const def3 = effectFor(fx);
-        if (def3) look2(fx.values, "effect setting", new Set(Object.keys(def3.params)));
+        if (def3) look3(fx.values, "effect setting", new Set(Object.keys(def3.params)));
       }
     }
-    for (const t of p.playlist.tracks) look2(t, "track");
+    for (const t of p.playlist.tracks) look3(t, "track");
     for (const c of p.playlist.clips) {
-      look2(c, c.type + " clip");
+      look3(c, c.type + " clip");
       if (c.type === "automation") {
-        look2(c.target, "target");
-        for (const point of c.points) look2(point, "point");
+        look3(c.target, "target");
+        for (const point of c.points) look3(point, "point");
       }
     }
     for (const s of doc.samples) {
-      look2(s, "sound");
-      if (s.original) look2(s.original, "original sound");
+      look3(s, "sound");
+      if (s.original) look3(s.original, "original sound");
     }
     return [...found].map(([name, n]) => name + (n > 1 ? " (" + n + "×)" : ""));
   }
@@ -7081,7 +7093,7 @@ registerProcessor('clankerstudio-blend',ClankerStudioBlend);
   }
 
   // src/engine/worklets.js
-  var pluginAudio = () => Object.entries(parts2).filter(([, own4]) => own4.audio).map(([id, own4]) => [id, own4.audio]);
+  var pluginAudio = () => Object.entries(parts2).filter(([, own5]) => own5.audio).map(([id, own5]) => [id, own5.audio]);
   var waiting = ({ lead, ctx }, source) => lead ? `(register=>{const registerProcessor=(name,Type)=>register(name,class extends Type{
  process(inputs,outputs,params){return currentFrame<${Math.round(lead * ctx.sampleRate)}||super.process(inputs,outputs,params);}
 });
@@ -8148,10 +8160,10 @@ ${source}
         return names2.some((n) => text6.includes(JSON.stringify(n))) || !!doc?.samples?.some?.(same4);
       };
       const [projects, sessions, presets3] = await Promise.all(["projects", "sessions", "presets"].map((store) => this.read(store)));
-      const part = (r) => r?.doc ?? r, called3 = (r) => r?.doc?.name ?? "damaged";
+      const part = (r) => r?.doc ?? r, called4 = (r) => r?.doc?.name ?? "damaged";
       return [
-        ...projects.filter((r) => uses(part(r))).map((r) => "Project · " + called3(r)),
-        ...sessions.filter((r) => uses(part(r))).map((r) => "Recovery copy · " + called3(r) + " · " + new Date(r?.updated).toLocaleString()),
+        ...projects.filter((r) => uses(part(r))).map((r) => "Project · " + called4(r)),
+        ...sessions.filter((r) => uses(part(r))).map((r) => "Recovery copy · " + called4(r) + " · " + new Date(r?.updated).toLocaleString()),
         ...presets3.filter(uses).map((r) => (r.pluginId === "drumPads" ? "Drum pads kit · " : "Preset · ") + r.name)
       ];
     }
@@ -8299,9 +8311,9 @@ ${source}
       const query = search.value.trim().toLowerCase();
       for (const group2 of ["Essentials", "Synths", "Advanced", "Legacy"]) {
         let added = false;
-        for (const [key3, { label, description, words: words2, group: own4 }] of Object.entries(registry)) {
-          if (group2 !== own4) continue;
-          if (![label + " " + description + " " + group2, ...words2].some((text6) => text6.toLowerCase().includes(query))) continue;
+        for (const [key3, { label, description, words: words3, group: own5 }] of Object.entries(registry)) {
+          if (group2 !== own5) continue;
+          if (![label + " " + description + " " + group2, ...words3].some((text6) => text6.toLowerCase().includes(query))) continue;
           if (!added) {
             list4.append(el("h3", "caps", group2));
             added = true;
@@ -10317,7 +10329,7 @@ ${source}
     const level3 = el("output");
     editable(level3, { label: "point value", range: "the control’s own range", text: () => level3.dataset.value, render: () => {
       level3.textContent = "";
-      draw2();
+      draw3();
     }, enter: (typed) => {
       const info2 = targetInfo(clip.target, Project), unit2 = info2?.spec.unit || "";
       const parsed2 = parseEntry(info2 ? typed.replace(unit2, "") : typed, info2 ? unit2 === "Hz" ? "hz" : "" : "%", info2 ? info2.spec.min : 0, info2 ? info2.spec.max : 1);
@@ -10335,7 +10347,7 @@ ${source}
     if (idle2) box.prepend(el("p", "warning", "This automation has no effect now. " + idle2));
     let index = 0;
     const inset = 14;
-    function draw2() {
+    function draw3() {
       const info2 = targetInfo(clip.target, Project);
       $("dialogTitle").textContent = info2 ? "Automation · " + info2.label : "Inactive · " + targetLabel(clip.target);
       index = clamp(index, 0, clip.points.length - 1);
@@ -10359,9 +10371,9 @@ ${source}
     function finish(label) {
       editPlaylist(label, () => {
       });
-      draw2();
+      draw3();
     }
-    snap.onchange = draw2;
+    snap.onchange = draw3;
     canvas.onpointerdown = (e) => {
       if (e.button !== 0 && e.button !== 2) return;
       e.preventDefault();
@@ -10403,7 +10415,7 @@ ${source}
       }
       index = hit;
       const p = points[index], before = { ...p }, epsilon = Math.min(1e-6, clip.length / 1e3);
-      draw2();
+      draw3();
       drag(e, (ev) => {
         const factor = ev.shiftKey ? 0.1 : 1;
         const next2 = snapped(before.step + (ev.clientX - e.clientX) * clip.length / w * factor, ev.shiftKey);
@@ -10413,7 +10425,7 @@ ${source}
           index < points.length - 1 ? Math.max(before.step, points[index + 1].step - epsilon) : clip.length
         );
         p.value = clamp(before.value + (e.clientY - ev.clientY) * factor / h, 0, 1);
-        draw2();
+        draw3();
         drawPlaylist();
       }, () => {
         if (added || p.value !== before.value || p.step !== before.step) finish(added ? "Add automation point" : "Move automation point");
@@ -10426,10 +10438,10 @@ ${source}
         return;
       }
       clip = next2;
-      draw2();
+      draw3();
     } };
-    canvas.repaint = draw2;
-    const observer = new ResizeObserver(draw2);
+    canvas.repaint = draw3;
+    const observer = new ResizeObserver(draw3);
     observer.observe(canvas);
     dialog.addEventListener("close", () => {
       observer.disconnect();
@@ -10437,7 +10449,7 @@ ${source}
     }, { once: true });
     actionButton("Done", () => {
     });
-    draw2();
+    draw3();
   }
 
   // src/ui/typing.js
@@ -11339,9 +11351,9 @@ ${source}
     node.classList.remove("plugin", "free");
     delete node.dataset.window;
   }
-  function nameWindow(title, plugin, own4 = "") {
+  function nameWindow(title, plugin, own5 = "") {
     title.replaceChildren(plugin);
-    if (own4 && own4 !== plugin) title.append(el("small", "", own4));
+    if (own5 && own5 !== plugin) title.append(el("small", "", own5));
   }
   var windowLogo = () => $("dialog").querySelector(".logo").cloneNode(true);
   function installWindows() {
@@ -14042,8 +14054,8 @@ ${source}
       change(() => pad3.key = Number(value2), "Change pad Play key");
       paintGrid();
       drawRoll();
-      const shared = c.kit.pads.filter((p) => p !== pad3 && p.key === pad3.key && p.layers.length);
-      if (shared.length) toast(noteName(pad3.key) + " also plays " + shared.map((p) => p.name || p.layers[0].name).join(", ") + ".");
+      const shared2 = c.kit.pads.filter((p) => p !== pad3 && p.key === pad3.key && p.layers.length);
+      if (shared2.length) toast(noteName(pad3.key) + " also plays " + shared2.map((p) => p.name || p.layers[0].name).join(", ") + ".");
     });
     choose(lower, "Output", [["", "Channel route"], ...routes()], pad3.output ?? "", "Send this pad to its own mixer insert.", (value2) => {
       change(() => {
@@ -14670,6 +14682,481 @@ ${source}
     }
   }
 
+  // src/core/meet.js
+  var VERSION = 1;
+  var POINT = 65;
+  var NONCE = 12;
+  var MARK = 16;
+  var CURVE = { name: "ECDH", namedCurve: "P-256" };
+  var WORDS = new TextEncoder().encode("clankbox meeting 1");
+  var toText2 = (bytes) => btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  var toBytes2 = (text6) => Uint8Array.from(atob(text6.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
+  var isLock = (text6) => /^[\w-]{87}$/.test(text6);
+  var readCode = (text6) => /^[a-km-np-z2-9]{6}$/.exec(String(text6).toLowerCase().replace(/[\s-]/g, ""))?.[0] ?? "";
+  var showCode = (code) => code.slice(0, 3) + " " + code.slice(3);
+  async function shared(mine3, other, computer, phone, use) {
+    const secret = await crypto.subtle.deriveBits({ name: "ECDH", public: await crypto.subtle.importKey("raw", other, CURVE, false, []) }, mine3, 256);
+    const salt = new Uint8Array(2 * POINT);
+    salt.set(computer);
+    salt.set(phone, POINT);
+    return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt, info: WORDS }, await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveKey"]), { name: "AES-GCM", length: 128 }, false, [use]);
+  }
+  var pairOfKeys = async () => {
+    const pair = await crypto.subtle.generateKey(CURVE, false, ["deriveBits"]);
+    return { secret: pair.privateKey, open: new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey)) };
+  };
+  async function makeMeeting() {
+    const mine3 = await pairOfKeys();
+    return { lock: toText2(mine3.open), async open(packet) {
+      if (packet.length <= 1 + POINT + NONCE + MARK || packet[0] !== VERSION) return null;
+      const phone = packet.subarray(1, 1 + POINT), iv = packet.subarray(1 + POINT, 1 + POINT + NONCE);
+      try {
+        return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await shared(mine3.secret, phone, mine3.open, phone, "decrypt"), packet.subarray(1 + POINT + NONCE)));
+      } catch {
+        return null;
+      }
+    } };
+  }
+  async function lockFor(lock2, bytes) {
+    const computer = toBytes2(lock2), mine3 = await pairOfKeys(), iv = crypto.getRandomValues(new Uint8Array(NONCE));
+    const inside2 = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await shared(mine3.secret, computer, computer, mine3.open, "encrypt"), bytes));
+    const packet = new Uint8Array(1 + POINT + NONCE + inside2.length);
+    packet[0] = VERSION;
+    packet.set(mine3.open, 1);
+    packet.set(iv, 1 + POINT);
+    packet.set(inside2, 1 + POINT + NONCE);
+    return packet;
+  }
+  var markOf = async (lock2) => toText2(new Uint8Array(await crypto.subtle.digest("SHA-256", toBytes2(lock2))).subarray(0, 16));
+  var isMark = (text6) => /^[\w-]{22}$/.test(text6);
+
+  // src/core/qr.js
+  var QR_SIZE = 37;
+  var QR_BYTES = 84;
+  var DATA = 43;
+  var CHECK2 = 24;
+  var EXP = new Uint8Array(512);
+  var LOG = new Uint8Array(256);
+  for (let i = 0, x = 1; i < 255; i++) {
+    EXP[i] = EXP[i + 255] = x;
+    LOG[x] = i;
+    x <<= 1;
+    if (x & 256) x ^= 285;
+  }
+  function checkBytes(data3, count8) {
+    let poly = [1];
+    for (let i = 0; i < count8; i++) {
+      const next2 = [...poly, 0];
+      for (let k = 0; k < poly.length; k++) next2[k + 1] ^= EXP[LOG[poly[k]] + i];
+      poly = next2;
+    }
+    const rest = [...data3, ...Array(count8).fill(0)];
+    for (let i = 0; i < data3.length; i++) {
+      const f = rest[i];
+      if (f) for (let k = 0; k < poly.length; k++) rest[i + k] ^= EXP[LOG[poly[k]] + LOG[f]];
+    }
+    return rest.slice(data3.length);
+  }
+  function words2(text6) {
+    const bytes = new TextEncoder().encode(text6);
+    if (bytes.length > QR_BYTES) throw new Error("Too long for this QR code.");
+    const half = [4, bytes.length >> 4, bytes.length & 15, ...[...bytes].flatMap((b) => [b >> 4, b & 15]), 0], data3 = [];
+    for (let i = 0; i < half.length; i += 2) data3.push(half[i] << 4 | half[i + 1]);
+    for (let i = 0; data3.length < 2 * DATA; i++) data3.push(i % 2 ? 17 : 236);
+    const blocks2 = [data3.slice(0, DATA), data3.slice(DATA)], checks = blocks2.map((b) => checkBytes(b, CHECK2)), mix = (a, n) => Array.from({ length: n }, (_, i) => a.map((b) => b[i])).flat();
+    return [...mix(blocks2, DATA), ...mix(checks, CHECK2)];
+  }
+  var MASKS = [(r, c) => (r + c) % 2, (r) => r % 2, (r, c) => c % 3, (r, c) => (r + c) % 3, (r, c) => ((r >> 1) + Math.floor(c / 3)) % 2, (r, c) => r * c % 2 + r * c % 3, (r, c) => (r * c % 2 + r * c % 3) % 2, (r, c) => ((r + c) % 2 + r * c % 3) % 2];
+  function formatBits(mask) {
+    let v2 = mask << 10;
+    for (let i = 14; i >= 10; i--) if (v2 >> i & 1) v2 ^= 1335 << i - 10;
+    return (mask << 10 | v2) ^ 21522;
+  }
+  function draw(all, mask) {
+    const n = QR_SIZE, on3 = Array.from({ length: n }, () => Array(n).fill(null)), put = (r, c, v2) => {
+      if (r >= 0 && c >= 0 && r < n && c < n) on3[r][c] = v2 ? 1 : 0;
+    };
+    const target = (r, c, to2) => {
+      for (let y = -to2; y <= to2; y++) for (let x = -to2; x <= to2; x++) {
+        const d = Math.max(Math.abs(x), Math.abs(y));
+        put(r + y, c + x, to2 === 4 ? d < 2 || d === 3 : d !== 1);
+      }
+    };
+    target(3, 3, 4);
+    target(3, n - 4, 4);
+    target(n - 4, 3, 4);
+    target(n - 7, n - 7, 2);
+    for (let i = 8; i < n - 8; i++) {
+      put(6, i, i % 2 === 0);
+      put(i, 6, i % 2 === 0);
+    }
+    const f = formatBits(mask), bit = (i) => f >> i & 1;
+    for (let i = 0; i < 15; i++) {
+      put(i < 6 ? i : i < 8 ? i + 1 : n - 15 + i, 8, bit(i));
+      put(8, i < 8 ? n - 1 - i : i < 9 ? 7 : 14 - i, bit(i));
+    }
+    put(n - 8, 8, 1);
+    const fixed2 = on3.map((row2) => row2.map((v2) => v2 !== null));
+    let at3 = 0;
+    for (let right = n - 1, up2 = true; right > 0; right -= 2, up2 = !up2) {
+      if (right === 6) right--;
+      for (let i = 0; i < n; i++) for (const c of [right, right - 1]) {
+        const r = up2 ? n - 1 - i : i;
+        if (fixed2[r][c]) continue;
+        const v2 = at3 < all.length * 8 ? all[at3 >> 3] >> 7 - at3 % 8 & 1 : 0;
+        at3++;
+        on3[r][c] = v2 ^ (MASKS[mask](r, c) === 0 ? 1 : 0);
+      }
+    }
+    return on3;
+  }
+  function hard(on3) {
+    const n = QR_SIZE;
+    let sum = 0, dark = 0;
+    for (const lines3 of [on3, on3.map((_, i) => on3.map((row2) => row2[i]))]) for (const line2 of lines3) {
+      const text6 = line2.join("");
+      for (const run of text6.match(/0{5,}|1{5,}/g) ?? []) sum += run.length - 2;
+      for (let i = 0; i <= n - 11; i++) if (["10111010000", "00001011101"].includes(text6.slice(i, i + 11))) sum += 40;
+    }
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      dark += on3[r][c];
+      if (r && c && on3[r][c] === on3[r - 1][c] && on3[r][c] === on3[r][c - 1] && on3[r][c] === on3[r - 1][c - 1]) sum += 3;
+    }
+    return sum + 10 * Math.floor(Math.abs(dark / n / n - 0.5) * 20);
+  }
+  function qr(text6) {
+    const all = words2(text6);
+    return MASKS.map((_, mask) => draw(all, mask)).map((on3) => ({ on: on3, score: hard(on3) })).sort((a, b) => a.score - b.score)[0].on;
+  }
+
+  // src/core/short-link.js
+  var VERSION2 = 1;
+  var NONCE2 = 12;
+  var KEY = 16;
+  var MARK2 = 16;
+  var toText3 = (bytes) => btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  var locksWork = () => !!globalThis.crypto?.subtle;
+  async function lock(bytes) {
+    const secret = crypto.getRandomValues(new Uint8Array(KEY)), iv = crypto.getRandomValues(new Uint8Array(NONCE2));
+    const key3 = await crypto.subtle.importKey("raw", secret, "AES-GCM", false, ["encrypt"]);
+    const inside2 = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key3, bytes)), packet = new Uint8Array(1 + NONCE2 + inside2.length);
+    packet[0] = VERSION2;
+    packet.set(iv, 1);
+    packet.set(inside2, 1 + NONCE2);
+    return { packet, key: toText3(secret) };
+  }
+  var isKey = (text6) => /^[\w-]{22}$/.test(text6);
+  async function unlock(packet, text6) {
+    if (!isKey(text6) || packet.length <= 1 + NONCE2 + MARK2 || packet[0] !== VERSION2) return null;
+    const secret = Uint8Array.from(atob(text6.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
+    try {
+      const key3 = await crypto.subtle.importKey("raw", secret, "AES-GCM", false, ["decrypt"]);
+      return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: packet.subarray(1, 1 + NONCE2) }, key3, packet.subarray(1 + NONCE2)));
+    } catch {
+      return null;
+    }
+  }
+
+  // src/ui/short-link.js
+  var HOME = "https://clankbox.app";
+  var ID = /^[a-km-np-z2-9]{8}$/;
+  var site = () => /^https?:$/.test(location.protocol) && /^\/(studio|s)\//.test(location.pathname) ? location.origin : HOME;
+  var shortLinksWork = locksWork;
+  var onShortLink = () => /^https?:$/.test(location.protocol) && /^\/s\/./.test(location.pathname);
+  async function ask2(path, wait, signal, options2 = {}) {
+    const control = new AbortController(), stop = () => control.abort(), limit = setTimeout(stop, wait);
+    signal?.addEventListener("abort", stop);
+    try {
+      if (signal?.aborted) stop();
+      const answer = await fetch(site() + path, { ...options2, signal: control.signal, credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" });
+      return { status: answer.status, body: answer.ok ? await answer.arrayBuffer() : null };
+    } finally {
+      clearTimeout(limit);
+      signal?.removeEventListener("abort", stop);
+    }
+  }
+  var last = null;
+  async function shorten(link, signal) {
+    if (last?.link === link) return last.short;
+    const { packet, key: key3 } = await lock(linkBytes(link));
+    if (packet.length > SHORT_PACKET) throw new Error("It is a long one, because this song is too large for a short link.");
+    let id;
+    try {
+      const { status, body } = await ask2("/api/s", SHORT_STORE, signal, { method: "POST", body: packet });
+      id = status === 201 && JSON.parse(new TextDecoder().decode(body)).id;
+    } catch {
+    }
+    if (!ID.test(id)) throw new Error("It is a long one, because clankbox.app could not store the song just now.");
+    last = { link, short: site() + "/s/" + id + "#" + key3 };
+    return last.short;
+  }
+  async function fetchShort() {
+    const id = location.pathname.split("/")[2], key3 = location.hash.slice(1);
+    if (!ID.test(id) || !isKey(key3)) throw cut();
+    let answer;
+    try {
+      answer = await ask2("/api/s/" + id, SHORT_FETCH);
+    } catch {
+    }
+    if (answer?.status === 404) throw new Error("clankbox.app does not have this song, so nothing was opened. Ask for a new link, or for the song as a file.");
+    if (!answer?.body) throw Object.assign(new Error("The song could not be fetched. Check your connection, then reload this page."), { again: true });
+    const bytes = answer.body.byteLength <= SHORT_PACKET && await unlock(new Uint8Array(answer.body), key3);
+    if (!bytes) throw cut();
+    return linkOf(bytes);
+  }
+
+  // src/ui/meet.js
+  var HASH2 = /^#to=([a-z0-9]{6})\.([\w-]{22})$/;
+  var meetingsWork = () => linksWork() && shortLinksWork() && typeof WebSocket === "function";
+  var called = (name) => "“" + (name.length > PROJECT_NAME ? name.slice(0, PROJECT_NAME) + "…" : name) + "”";
+  function drawCode(text6) {
+    const edge = 4, size4 = QR_SIZE + 2 * edge, NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), path = document.createElementNS(NS, "path");
+    svg.setAttribute("viewBox", "0 0 " + size4 + " " + size4);
+    svg.setAttribute("class", "meetPicture");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "QR code with the same letters");
+    path.setAttribute("d", qr(text6).flatMap((row2, y) => row2.map((v2, x) => v2 ? "M" + (x + edge) + " " + (y + edge) + "h1v1h-1z" : "")).join(""));
+    svg.append(path);
+    return svg;
+  }
+  async function fromPhone() {
+    requireProjectIdle();
+    const box = modal("From my phone"), foot = $("dialogFoot"), state = el("p", "infoLine", "Getting your letters…"), place3 = el("div", "meetPlace");
+    state.setAttribute("aria-live", "polite");
+    let line2 = null, beat2 = 0, over2 = false;
+    const stop = () => {
+      over2 = true;
+      clearInterval(beat2);
+      line2?.close();
+    };
+    $("dialog").addEventListener("close", stop, { once: true });
+    const leave = btn("Cancel", "Go back to the song", () => $("dialog").close());
+    foot.append(leave);
+    box.append(place3, state);
+    const ended = (said2) => {
+      if (over2) return;
+      stop();
+      $("dialog").removeEventListener("close", stop);
+      place3.replaceChildren();
+      state.textContent = said2;
+      const again4 = btn("New letters", "Show six new letters", safe(fromPhone), "primary");
+      foot.replaceChildren(leave, again4);
+      again4.focus();
+    };
+    const meeting = await makeMeeting(), mark3 = await markOf(meeting.lock);
+    if (over2) return;
+    let code = "", seen2 = Date.now();
+    try {
+      line2 = new WebSocket(site().replace(/^http/, "ws") + "/api/m?lock=" + meeting.lock);
+    } catch {
+      ended("clankbox.app could not be reached. Check your connection and try again.");
+      return;
+    }
+    line2.binaryType = "arraybuffer";
+    line2.onclose = ({ reason }) => ended(!code ? "clankbox.app could not be reached. Check your connection and try again." : reason === "time" ? "These letters have run out." : reason === "tries" ? "Something was sent here that is no song. The letters have ended." : "The connection was lost, so these letters have ended.");
+    line2.onmessage = async ({ data: data3 }) => {
+      if (!place3.isConnected) stop();
+      seen2 = Date.now();
+      if (data3 === "!" || over2) return;
+      if (typeof data3 === "string") {
+        let minutes2;
+        try {
+          ({ code, minutes: minutes2 } = JSON.parse(data3));
+        } catch {
+        }
+        code = readCode(code);
+        if (!code) {
+          line2.close();
+          return;
+        }
+        const letters = el("output", "meetLetters", showCode(code)), how = el("div", "meetHow");
+        letters.setAttribute("aria-label", "Letters " + [...code].join(" "));
+        how.append(el("p", "", "On your phone, open Clankbox. Tap Menu, then To my computer, and type:"), letters, el("p", "", "Or point its camera at the picture."));
+        place3.replaceChildren(how, drawCode(site() + "/studio/#to=" + code + "." + mark3));
+        state.textContent = "Waiting for a song. The letters work for " + minutes2 + " minutes and for one song.";
+        return;
+      }
+      const bytes = await meeting.open(new Uint8Array(data3));
+      let doc = null;
+      if (bytes) try {
+        doc = await readLink(linkOf(bytes));
+      } catch {
+      }
+      if (over2) return;
+      line2.send(doc ? "yes" : "no");
+      if (!doc) return;
+      stop();
+      $("dialog").removeEventListener("close", stop);
+      arrived(doc);
+    };
+    beat2 = setInterval(() => {
+      if (Date.now() - seen2 > 3 * MEET_BEAT) {
+        line2.onclose({ reason: "" });
+        return;
+      }
+      if (line2.readyState === 1) line2.send("?");
+    }, MEET_BEAT);
+  }
+  function arrived(doc) {
+    const box = modal("Your song is here"), keep5 = btn("Keep for later", "Save it in this browser and go on with your song", safe(async () => {
+      requireDB();
+      const names2 = new Set((await library.read("projects")).map((r) => r.doc?.name)), key3 = itemId();
+      doc.name = freeName(doc.name, names2);
+      await library.write(["projects"], (s) => s("projects").put({ key: key3, updated: Date.now(), size: new Blob([JSON.stringify(doc)]).size, doc }, key3));
+      $("dialog").close();
+      toast("Saved " + doc.name + " in this browser. You find it in Open Project.");
+    }));
+    box.append(el("p", "linkName", called(doc.name)), el("p", "infoLine", "It opens as a new song. Your saved songs stay as they are."));
+    $("dialogFoot").append(keep5, btn("Open this song", "Open the song from your phone", safe(() => openRequested(doc, null, null, [], () => {
+      markUnsaved(true);
+      act("Song opened from a phone");
+    })), "primary"));
+    $("dialogFoot").lastChild.focus();
+    act("Song came from a phone");
+  }
+  var own3 = (doc) => doc.samples.filter((s) => !starter.has(s.id)).length;
+  var NOT_NOW = "It could not be sent just now. Try again, or save the song to a file.";
+  var SAID = {
+    404: "No computer is waiting with these letters. Look at its screen again: they work for ten minutes and for one song.",
+    413: "This song is too large to send. Save it to a file instead.",
+    422: "The computer could not open this song. Save it to a file instead.",
+    429: "That was too often. Wait a minute, then try again."
+  };
+  async function handOver(doc, code, mark3, signal) {
+    validateDocument(structuredClone(doc), [], []);
+    const bytes = linkBytes(await makeLink(doc)), fail = (status, file = false) => Object.assign(new Error(SAID[status] ?? NOT_NOW), { file: file || status === 413 || status === 422 || !SAID[status] });
+    const call = async (options2) => {
+      try {
+        return await ask2("/api/m/" + code, MEET_SEND, signal, options2);
+      } catch (error) {
+        if (signal.aborted) throw error;
+        throw fail(0);
+      }
+    };
+    const found = await call();
+    if (found.status !== 200) throw fail(found.status);
+    let lock2 = "";
+    try {
+      ({ lock: lock2 } = JSON.parse(new TextDecoder().decode(found.body)));
+    } catch {
+    }
+    if (!isLock(lock2)) throw fail(0);
+    if (mark3 && await markOf(lock2) !== mark3) throw new Error("This code does not belong to that computer. Take a new one on the computer.");
+    const packet = await lockFor(lock2, bytes);
+    if (packet.length > SHORT_PACKET) throw fail(413);
+    const sent2 = await call({ method: "POST", body: packet });
+    if (sent2.status !== 200) throw fail(sent2.status);
+  }
+  async function toComputer(scanned = null) {
+    applyTyping();
+    if (onPhone()) await saveFirst();
+    const saved2 = library.db ? (await library.entries("projects")).filter(([key3, r]) => key3 !== projectKey && typeof r?.doc?.name === "string" && r.doc.project).sort((a, b) => (b[1].updated || 0) - (a[1].updated || 0)).map(([, r]) => r.doc) : [];
+    const now2 = projectDocument(), songs = !scanned || projectKey !== null || needsPrompt() ? [now2, ...saved2] : saved2, box = modal("To my computer"), foot = $("dialogFoot"), leave = btn("Cancel", "Go back to the song", () => $("dialog").close());
+    foot.append(leave);
+    if (!songs.length) {
+      box.append(el("p", "", "There are no songs of yours in this browser. They are in the browser where you made them."), el("p", "", "Open Clankbox there, tap Menu, then To my computer, and type:"), el("p", "meetLetters", showCode(scanned.code)));
+      leave.textContent = "Close";
+      leave.focus();
+      return;
+    }
+    const closed = new AbortController();
+    $("dialog").addEventListener("close", () => closed.abort(), { once: true });
+    const which = el("select");
+    songs.forEach((d, i) => {
+      const o = el("option", "", d.name);
+      o.value = i;
+      which.append(o);
+    });
+    if (songs.length > 1) field(box, "Song", which);
+    else box.append(el("p", "linkName", called(songs[0].name)));
+    const letters = el("input");
+    letters.type = "text";
+    letters.maxLength = 12;
+    Object.assign(letters, { autocomplete: "off", spellcheck: false, autocapitalize: "none", placeholder: "abc 234" });
+    if (!scanned) {
+      box.append(el("p", "", "On your computer, open Clankbox, then Open Project and From my phone. It shows six letters."));
+      field(box, "Letters", letters);
+      letters.className = "meetType";
+    }
+    const state = el("p", "infoLine");
+    state.setAttribute("aria-live", "polite");
+    box.append(state);
+    const file = btn("Save to file", "Save this song as a file", () => {
+      const doc = songs[which.value];
+      $("dialog").close();
+      if (doc === now2) saveToFile(doc.name);
+      else safe(() => openRequested(doc, null, null, [], () => saveToFile(doc.name)))();
+    });
+    const send2 = btn("Send", "Send this song to your computer", safe(async () => {
+      const doc = songs[which.value], code = scanned?.code ?? readCode(letters.value);
+      if (!code) {
+        state.textContent = "Type the six letters from your computer. There is no l, o, 0 or 1 in them.";
+        letters.focus();
+        return;
+      }
+      send2.disabled = true;
+      file.remove();
+      state.textContent = "Sending…";
+      try {
+        await handOver(doc, code, scanned?.mark, closed.signal);
+      } catch (error) {
+        if (closed.signal.aborted) return;
+        send2.disabled = false;
+        state.textContent = error.message;
+        if (error.file) foot.insertBefore(file, send2);
+        return;
+      }
+      if (!box.isConnected || closed.signal.aborted) return;
+      act("Song sent to a computer");
+      box.replaceChildren(el("p", "linkName", called(doc.name) + " is on your computer."), el("p", "infoLine", "Go on there. The song stays on this phone, too."));
+      leave.textContent = "Done";
+      foot.replaceChildren(leave);
+      leave.focus();
+    }), "primary");
+    const look3 = () => {
+      const n = own3(songs[which.value]);
+      send2.hidden = !!n;
+      file.remove();
+      state.textContent = n ? "This song has sounds of your own. Save it to a file and take that to your computer." : "";
+      if (n) foot.append(file);
+    };
+    which.onchange = look3;
+    foot.append(send2);
+    look3();
+    letters.onkeydown = (e) => {
+      if (e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        send2.click();
+      }
+    };
+    (scanned || send2.hidden ? foot.lastChild : letters).focus();
+  }
+  var waiting3 = null;
+  function look() {
+    const [, code, mark3] = HASH2.exec(location.hash) ?? [];
+    if (!readCode(code ?? "") || !isMark(mark3)) return;
+    waiting3 = { code, mark: mark3 };
+    history.replaceState(null, "", location.pathname + location.search);
+    if ($("overlay").hidden) offerMeeting();
+    else showOnStart();
+  }
+  function offerMeeting() {
+    if (!waiting3 || !$("overlay").hidden) return;
+    if ($("dialog").open) {
+      $("dialog").addEventListener("close", () => setTimeout(offerMeeting), { once: true });
+      return;
+    }
+    const scanned = waiting3;
+    waiting3 = null;
+    safe(() => toComputer(scanned))();
+  }
+  var meetingWaits = () => !!waiting3;
+  function installMeeting() {
+    if (!meetingsWork()) return;
+    window.addEventListener("hashchange", look);
+    look();
+  }
+
   // src/core/surprise.js
   var LIKES = {
     // How much each kind of drum likes the four places in a beat, and how loud it is there.
@@ -14799,7 +15286,7 @@ ${source}
     if (!ui?.example) return;
     ui.example = null;
     ui.pad.classList.remove("lit");
-    draw();
+    draw2();
   }
   function drawExample() {
     const { from, beat: beat2 } = ui.example, x = (performance.now() / 1e3 - from) / beat2;
@@ -14891,7 +15378,7 @@ ${source}
       if (engine.playing) engine.halt();
       playHere();
     }
-    draw();
+    draw2();
     for (const { box } of take.hits) ui.cells[box - barOnScreen() * viewSize()]?.classList.add("fresh");
   }
   function leaveTap() {
@@ -14965,10 +15452,10 @@ ${source}
     box.append(head, strip, pad3, foot);
     ui = { names: names2, strip, cells: cells2, pad: pad3, after, tidy: after.slice(0, TIDY.length), drawn: "" };
     startExample();
-    draw();
+    draw2();
     [...names2.children].find((b) => b.dataset.row === rowId)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }
-  function draw() {
+  function draw2() {
     const p = pattern2(), row2 = rowNow();
     if (!ui || !p || !row2) return;
     for (const b of ui.names.children) toggle(b, b.dataset.row === rowId);
@@ -14996,7 +15483,7 @@ ${source}
   function drawTap(fresh, at3) {
     if (!ui) return;
     if (ui.example) drawExample();
-    if (fresh) draw();
+    if (fresh) draw2();
     if (ui.at !== at3) {
       ui.cells[ui.at]?.classList.remove("now");
       ui.cells[at3]?.classList.add("now");
@@ -15402,7 +15889,7 @@ ${source}
     return [...keys2].filter((k) => k >= 0 && k <= MIDI_MAX).sort((a, b) => b - a);
   }
   function middle(p, c) {
-    const own4 = tones(p, c).map((t) => t.key), all = own4.length ? own4 : Project.patterns.flatMap((q) => tones(q, c).map((t) => t.key)).sort((a, b) => a - b);
+    const own5 = tones(p, c).map((t) => t.key), all = own5.length ? own5 : Project.patterns.flatMap((q) => tones(q, c).map((t) => t.key)).sort((a, b) => a - b);
     return all.length ? (Math.min(...all) + Math.max(...all)) / 2 : /bass|808|sub/i.test(c.name) || c.type === "bass" ? 41 : 65;
   }
   function drawMelody(p) {
@@ -15437,10 +15924,10 @@ ${source}
     }
     const n = viewSize(), first4 = bar * n, all = tones(p, c).filter((t) => t.start < first4 + n && t.start + t.length > first4);
     for (const lane of lanes) {
-      const own4 = all.filter((t) => t.key === lane.key), mark3 = first4 + "/" + own4.map((t) => [t.start, t.length, t.velocity].join()).join("|");
+      const own5 = all.filter((t) => t.key === lane.key), mark3 = first4 + "/" + own5.map((t) => [t.start, t.length, t.velocity].join()).join("|");
       if (lane.drawn === mark3) continue;
       lane.drawn = mark3;
-      lane.lane.replaceChildren(...own4.map((t) => {
+      lane.lane.replaceChildren(...own5.map((t) => {
         const from = Math.max(t.start, first4) - first4, to2 = Math.min(t.start + t.length, first4 + n) - first4, node = el("i", "tone" + (t.start < first4 ? " before" : ""));
         node.style.left = from / n * 100 + "%";
         node.style.width = (to2 - from) / n * 100 + "%";
@@ -15878,16 +16365,16 @@ ${source}
     go("drums");
     toast(partName(p) + " only plays here.");
   }
-  function changePart(k, own4) {
+  function changePart(k, own5) {
     const ids2 = [...new Set(blocks[k].list.map((c) => c.patternId))], pick3 = (id) => {
-      if (own4) onlyHere(k, id);
+      if (own5) onlyHere(k, id);
       else {
         openPart(id);
         go("drums");
       }
     };
     if (ids2.length === 1) pick3(ids2[0]);
-    else openSheet("which:" + k + (own4 ? ":own" : ""));
+    else openSheet("which:" + k + (own5 ? ":own" : ""));
   }
   function miniature(canvas, b) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -16324,7 +16811,7 @@ ${source}
       closeSheet();
       return;
     }
-    const def3 = instrumentFor(c), map = fieldOf(c), { params } = def3, stack = el("div", "ideaStack"), own4 = () => settingsOf(byId(c.id) ?? c), keep5 = structuredClone(Object.fromEntries(Object.keys(params).map((k) => k.split(".")[0]).filter((k) => k in own4()).map((k) => [k, own4()[k]]))), { volume, route } = c, mixer = structuredClone(Project.mixer);
+    const def3 = instrumentFor(c), map = fieldOf(c), { params } = def3, stack = el("div", "ideaStack"), own5 = () => settingsOf(byId(c.id) ?? c), keep5 = structuredClone(Object.fromEntries(Object.keys(params).map((k) => k.split(".")[0]).filter((k) => k in own5()).map((k) => [k, own5()[k]]))), { volume, route } = c, mixer = structuredClone(Project.mixer);
     const middleKey = () => percussive(c) ? STEP_KEY : Math.round(middle(pattern3(), c)), play3 = (always = false) => {
       if (engine.ctx && (always || !engine.playing)) engine.hit(byId(c.id) ?? c, LOUD2, middleKey() - STEP_KEY);
     };
@@ -16334,16 +16821,16 @@ ${source}
     let place3 = () => {
     };
     if (map) {
-      const top2 = ([k, most]) => ({ ...params[k], max: Math.min(most, params[k].max) }), field2 = el("div"), dot = el("i"), closed = map.open && own4()[map.open[0]] === map.open[1];
+      const top2 = ([k, most]) => ({ ...params[k], max: Math.min(most, params[k].max) }), field2 = el("div"), dot = el("i"), closed = map.open && own5()[map.open[0]] === map.open[1];
       field2.id = "ideaField";
-      let x = closed ? 1 : unit(own4()[map.x[0]], params[map.x[0]]), y = map.y.length ? unit(own4()[map.y[0][0]], top2(map.y[0])) : 0, from = null;
+      let x = closed ? 1 : unit(own5()[map.x[0]], params[map.x[0]]), y = map.y.length ? unit(own5()[map.y[0][0]], top2(map.y[0])) : 0, from = null;
       place3 = () => {
         dot.style.left = 10 + x * 80 + "%";
         dot.style.top = 88 - y * 74 + "%";
       };
       place3.again = () => {
-        x = map.open && own4()[map.open[0]] === map.open[1] ? 1 : unit(own4()[map.x[0]], params[map.x[0]]);
-        y = map.y.length ? unit(own4()[map.y[0][0]], top2(map.y[0])) : 0;
+        x = map.open && own5()[map.open[0]] === map.open[1] ? 1 : unit(own5()[map.x[0]], params[map.x[0]]);
+        y = map.y.length ? unit(own5()[map.y[0][0]], top2(map.y[0])) : 0;
         place3();
       };
       for (const [name, value_] of [["--field-a", channelColors.blueberry], ["--field-b", channelColors.sky], ["--field-c", channelColors.lemon], ["--field-d", colors.error]]) field2.style.setProperty(name, value_);
@@ -16356,18 +16843,18 @@ ${source}
         if (Math.abs(to2 - from.y) > 0.03) from.up = true;
         if (from.up) y = to2;
         engine.change(() => {
-          if (map.open && own4()[map.open[0]] === map.open[1]) own4()[map.open[0]] = map.open[2];
-          for (const k of map.x) own4()[k] = value(x, params[k]);
+          if (map.open && own5()[map.open[0]] === map.open[1]) own5()[map.open[0]] = map.open[2];
+          for (const k of map.x) own5()[k] = value(x, params[k]);
           if (from.up) map.y.forEach(([k, most], i) => {
             const p = top2([k, most]), was = from.values[i], u = unit(was, p);
-            own4()[k] = value(y >= from.y ? u + (1 - u) * (from.y < 1 ? (y - from.y) / (1 - from.y) : 0) : u * (from.y ? y / from.y : 0), p);
+            own5()[k] = value(y >= from.y ? u + (1 - u) * (from.y < 1 ? (y - from.y) / (1 - from.y) : 0) : u * (from.y ? y / from.y : 0), p);
           });
         });
         place3();
       };
       field2.onpointerdown = (e) => {
         e.preventDefault();
-        from = { y, values: map.y.map(([k]) => own4()[k]), up: false };
+        from = { y, values: map.y.map(([k]) => own5()[k]), up: false };
         field2.setPointerCapture(e.pointerId);
         put(e);
       };
@@ -16389,12 +16876,12 @@ ${source}
       box.append(field2);
     }
     stack.append(head);
-    const three = CHARACTERS[def3.id], same4 = (v2) => Object.entries(v2).every(([k, q]) => JSON.stringify(own4()[k]) === JSON.stringify(q));
+    const three = CHARACTERS[def3.id], same4 = (v2) => Object.entries(v2).every(([k, q]) => JSON.stringify(own5()[k]) === JSON.stringify(q));
     const kinds_ = three ? [...Object.entries(three).map(([name, [decay, tone2, drive]]) => ({ name, values: { decay, tone: tone2, drive } })), ...kitNames.map((name) => ({ name, values: kitSound(name, def3.id) }))] : def3.id === "drumPads" || def3.id === "sampler" || def3.id === "layer" ? [] : def3.id === "synth" ? forVoice(def3.presets, c, middleKey()) : def3.presets;
     if (kinds_.length) stack.append(Object.assign(choices(kinds_.map((k) => k.name), kinds_.findIndex((k) => same4(k.values)), (i) => {
       engine.change(() => {
         engine.invalidateScore();
-        Object.assign(own4(), structuredClone(kinds_[i].values));
+        Object.assign(own5(), structuredClone(kinds_[i].values));
       });
       place3.again?.();
       done("Choose " + kinds_[i].name);
@@ -16432,7 +16919,7 @@ ${source}
     foot.append(mute, btn("As it was", "Back to how it was when you opened this", () => {
       engine.change(() => {
         engine.invalidateScore();
-        Object.assign(own4(), structuredClone(keep5));
+        Object.assign(own5(), structuredClone(keep5));
         const mine3 = now2();
         for (const id of /* @__PURE__ */ new Set([mine3.route, route])) if (id) Project.mixer[id - 1] = structuredClone(mixer[id - 1]);
         mine3.route = route;
@@ -17053,7 +17540,7 @@ ${source}
       if (from.way !== from.scrolls && e.cancelable) e.preventDefault();
     }, { passive: false, capture: true });
   }
-  var playsAtOnce = () => on2 && !linkWaiting();
+  var playsAtOnce = () => on2 && !linkWaiting() && !meetingWaits();
   var shone2 = "";
   var lights = [];
   var pages = (p) => Math.max(1, Math.ceil(p.length / barSize()));
@@ -17120,6 +17607,7 @@ ${source}
     }));
     item("New beat", "Start an empty beat with the same sounds", newBeat);
     item("My songs", "Open a song you made here", () => $("openProject").click());
+    if (meetingsWork()) item("To my computer", "Go on with this song on your computer", safe(() => toComputer()));
     item("Mix", "A fader for each sound", () => openSheet("mix"));
     if (kitDrums(Project).length) item("Drum kit", "Other sounds for all drums", () => openSheet("kit"));
     item("Surprise me", "Change one or two hits of this beat", () => {
@@ -17361,88 +17849,12 @@ ${source}
     toast("New here?", [["Show me how", () => openSheet("help")]]);
   }
 
-  // src/core/short-link.js
-  var VERSION = 1;
-  var NONCE = 12;
-  var KEY = 16;
-  var MARK = 16;
-  var toText2 = (bytes) => btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-  var locksWork = () => !!globalThis.crypto?.subtle;
-  async function lock(bytes) {
-    const secret = crypto.getRandomValues(new Uint8Array(KEY)), iv = crypto.getRandomValues(new Uint8Array(NONCE));
-    const key3 = await crypto.subtle.importKey("raw", secret, "AES-GCM", false, ["encrypt"]);
-    const inside2 = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key3, bytes)), packet = new Uint8Array(1 + NONCE + inside2.length);
-    packet[0] = VERSION;
-    packet.set(iv, 1);
-    packet.set(inside2, 1 + NONCE);
-    return { packet, key: toText2(secret) };
-  }
-  var isKey = (text6) => /^[\w-]{22}$/.test(text6);
-  async function unlock(packet, text6) {
-    if (!isKey(text6) || packet.length <= 1 + NONCE + MARK || packet[0] !== VERSION) return null;
-    const secret = Uint8Array.from(atob(text6.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
-    try {
-      const key3 = await crypto.subtle.importKey("raw", secret, "AES-GCM", false, ["decrypt"]);
-      return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: packet.subarray(1, 1 + NONCE) }, key3, packet.subarray(1 + NONCE)));
-    } catch {
-      return null;
-    }
-  }
-
-  // src/ui/short-link.js
-  var HOME = "https://clankbox.app";
-  var ID = /^[a-km-np-z2-9]{8}$/;
-  var site = () => /^https?:$/.test(location.protocol) && /^\/(studio|s)\//.test(location.pathname) ? location.origin : HOME;
-  var shortLinksWork = locksWork;
-  var onShortLink = () => /^https?:$/.test(location.protocol) && /^\/s\/./.test(location.pathname);
-  async function ask2(path, wait, signal, options2 = {}) {
-    const control = new AbortController(), stop = () => control.abort(), limit = setTimeout(stop, wait);
-    signal?.addEventListener("abort", stop);
-    try {
-      if (signal?.aborted) stop();
-      const answer = await fetch(site() + path, { ...options2, signal: control.signal, credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" });
-      return { status: answer.status, body: answer.ok ? await answer.arrayBuffer() : null };
-    } finally {
-      clearTimeout(limit);
-      signal?.removeEventListener("abort", stop);
-    }
-  }
-  var last = null;
-  async function shorten(link, signal) {
-    if (last?.link === link) return last.short;
-    const { packet, key: key3 } = await lock(linkBytes(link));
-    if (packet.length > SHORT_PACKET) throw new Error("It is a long one, because this song is too large for a short link.");
-    let id;
-    try {
-      const { status, body } = await ask2("/api/s", SHORT_STORE, signal, { method: "POST", body: packet });
-      id = status === 201 && JSON.parse(new TextDecoder().decode(body)).id;
-    } catch {
-    }
-    if (!ID.test(id)) throw new Error("It is a long one, because clankbox.app could not store the song just now.");
-    last = { link, short: site() + "/s/" + id + "#" + key3 };
-    return last.short;
-  }
-  async function fetchShort() {
-    const id = location.pathname.split("/")[2], key3 = location.hash.slice(1);
-    if (!ID.test(id) || !isKey(key3)) throw cut();
-    let answer;
-    try {
-      answer = await ask2("/api/s/" + id, SHORT_FETCH);
-    } catch {
-    }
-    if (answer?.status === 404) throw new Error("clankbox.app does not have this song, so nothing was opened. Ask for a new link, or for the song as a file.");
-    if (!answer?.body) throw Object.assign(new Error("The song could not be fetched. Check your connection, then reload this page."), { again: true });
-    const bytes = answer.body.byteLength <= SHORT_PACKET && await unlock(new Uint8Array(answer.body), key3);
-    if (!bytes) throw cut();
-    return linkOf(bytes);
-  }
-
   // src/ui/song-link.js
   var NO_LINKS = "This browser is too old for links to songs. Update it to get Copy link.";
-  var waiting3 = null;
+  var waiting4 = null;
   var asked = 0;
-  var linkWaiting = () => !!(waiting3?.doc || waiting3?.coming);
-  var called = (doc) => "“" + (doc.name.length > PROJECT_NAME ? doc.name.slice(0, PROJECT_NAME) + "…" : doc.name) + "”";
+  var linkWaiting = () => !!(waiting4?.doc || waiting4?.coming);
+  var called2 = (doc) => "“" + (doc.name.length > PROJECT_NAME ? doc.name.slice(0, PROJECT_NAME) + "…" : doc.name) + "”";
   var last2 = null;
   function offerLast(doc) {
     last2 = doc;
@@ -17456,30 +17868,34 @@ ${source}
     }
   }
   function clearAddress() {
-    waiting3 = null;
+    waiting4 = null;
     asked++;
     showOnStart();
     if (onShortLink()) history.replaceState(null, "", "/studio/" + location.search);
     else if (isSongLink(location.hash)) history.replaceState(null, "", location.pathname + location.search);
   }
   function showOnStart() {
-    const doc = waiting3?.doc, here = linkWaiting(), phone = onPhone(), again4 = last2 && !(here && phone);
+    const doc = waiting4?.doc, here = linkWaiting(), phone = onPhone(), again4 = last2 && !(here && phone);
     $("openLink").hidden = !here;
     $("openLink").disabled = !doc;
-    $("linkNote").hidden = !waiting3 || here && (phone || !doc);
+    $("linkNote").hidden = !waiting4 || here && (phone || !doc);
     $("wake").classList.toggle("linked", here && phone || !!again4);
     document.documentElement.toggleAttribute("data-link-waits", here);
     $("goOn").hidden = !again4;
-    if (again4) $("goOn").replaceChildren(el("span", "", "Continue " + called(last2)));
+    if (again4) $("goOn").replaceChildren(el("span", "", "Continue " + called2(last2)));
     $("goOn").classList.toggle("primary", !here);
-    $("openLink").replaceChildren(el("span", "", !doc ? "Getting the song…" : phone ? "Play " + called(doc) : "Open this song"));
+    $("openLink").replaceChildren(el("span", "", !doc ? "Getting the song…" : phone ? "Play " + called2(doc) : "Open this song"));
     $("start").lastChild.textContent = phone && here ? "Start without this song" : again4 ? "Start with the example" : phone ? "Tap to play" : "Click to start audio";
     $("startMsg").hidden = here && phone;
-    $("linkNote").textContent = doc ? called(doc) + " came with this link." : waiting3?.error ?? "";
+    $("linkNote").textContent = doc ? called2(doc) + " came with this link." : waiting4?.error ?? "";
+    if (!waiting4 && meetingWaits()) {
+      $("linkNote").hidden = false;
+      $("linkNote").textContent = "After this tap you can send your song to your computer.";
+    }
     $("start").classList.toggle("primary", !here && !again4);
   }
   function openWaiting(play3 = false) {
-    const { doc } = waiting3;
+    const { doc } = waiting4;
     return openRequested(doc, null, null, [], () => {
       clearAddress();
       markUnsaved();
@@ -17492,17 +17908,17 @@ ${source}
     });
   }
   function offerLink() {
-    if (!waiting3 || waiting3.coming || !$("overlay").hidden) return;
+    if (!waiting4 || waiting4.coming || !$("overlay").hidden) return;
     if ($("dialog").open) {
       $("dialog").addEventListener("close", () => setTimeout(offerLink), { once: true });
       return;
     }
-    const mine3 = waiting3, box = modal("A song in a link");
+    const mine3 = waiting4, box = modal("A song in a link");
     let going = false;
     $("dialog").addEventListener("close", () => {
-      if (going || waiting3 !== mine3) return;
+      if (going || waiting4 !== mine3) return;
       if (mine3.again) {
-        waiting3 = null;
+        waiting4 = null;
         showOnStart();
       } else clearAddress();
     }, { once: true });
@@ -17510,7 +17926,7 @@ ${source}
       box.append(el("p", "", mine3.error));
       $("dialogFoot").append(btn("Close", "Go on with your song", () => $("dialog").close(), "primary"));
     } else {
-      box.append(el("p", "linkName", called(mine3.doc)), el("p", "infoLine", "It opens as a new song. Your saved songs stay as they are."));
+      box.append(el("p", "linkName", called2(mine3.doc)), el("p", "infoLine", "It opens as a new song. Your saved songs stay as they are."));
       $("dialogFoot").append(btn("Not now", "Go on with your song", () => $("dialog").close()), btn(onPhone() ? "Play this song" : "Open this song", onPhone() ? "Open the song of this link and play it" : "Open the song of this link", safe(async () => {
         going = true;
         try {
@@ -17523,13 +17939,13 @@ ${source}
     }
     $("dialogFoot").lastChild.focus();
   }
-  async function look() {
+  async function look2() {
     const short2 = onShortLink();
     if (!short2 && !isSongLink(location.hash)) return;
     const turn3 = ++asked;
     let found;
     if (short2) {
-      waiting3 = { coming: true };
+      waiting4 = { coming: true };
       showOnStart();
     }
     try {
@@ -17538,14 +17954,14 @@ ${source}
       found = { error: error.message, again: error.again };
     }
     if (turn3 !== asked) return;
-    waiting3 = found;
+    waiting4 = found;
     showOnStart();
     if ($("overlay").hidden) offerLink();
     else if (found.doc) $("openLink").focus();
   }
   async function showCopyLink() {
     applyTyping();
-    const doc = projectDocument(), own4 = doc.samples.filter((s) => !starter.has(s.id)).length, share2 = onPhone() && !!navigator.share, short2 = shortLinksWork(), back = sendsBack(), SEND = back ? "Send it back" : "Share", box = modal(back ? "Send it back" : share2 ? "Share this song" : "Copy link"), size4 = el("p", "infoLine", "Packing the song…"), closed = new AbortController();
+    const doc = projectDocument(), own5 = doc.samples.filter((s) => !starter.has(s.id)).length, share2 = onPhone() && !!navigator.share, short2 = shortLinksWork(), back = sendsBack(), SEND = back ? "Send it back" : "Share", box = modal(back ? "Send it back" : share2 ? "Share this song" : "Copy link"), size4 = el("p", "infoLine", "Packing the song…"), closed = new AbortController();
     $("dialog").addEventListener("close", () => closed.abort(), { once: true });
     size4.setAttribute("aria-live", "polite");
     const about3 = el("p"), tell = (stored2) => {
@@ -17553,7 +17969,7 @@ ${source}
     };
     tell(short2);
     box.append(about3);
-    if (own4) box.append(el("p", "warning", (own4 === 1 ? "One sound of this song is your own. It" : own4 + " sounds of this song are your own. They") + " will be missing, because a link has no audio."));
+    if (own5) box.append(el("p", "warning", (own5 === 1 ? "One sound of this song is your own. It" : own5 + " sounds of this song are your own. They") + " will be missing, because a link has no audio."));
     box.append(size4);
     let long = "", got = null;
     const warn = () => long.length > LINK_NOTE ? " Some chats cut messages above " + LINK_NOTE.toLocaleString("en") + " characters, and then the link does not open." : "";
@@ -17647,7 +18063,7 @@ ${source}
     size4.textContent = "Packing the song…";
     const leave = btn("Cancel", "Go back to the song", () => $("dialog").close());
     $("dialogFoot").append(leave);
-    if (own4) $("dialogFoot").append(btn("Song with sounds", "Save one file that holds the song and your own sounds", () => {
+    if (own5) $("dialogFoot").append(btn("Song with sounds", "Save one file that holds the song and your own sounds", () => {
       $("dialog").close();
       writeSong(sessionName, true);
     }));
@@ -17681,8 +18097,8 @@ ${source}
       await startAudio(false, true);
       if ($("overlay").hidden && linkWaiting()) await openWaiting(onPhone());
     });
-    window.addEventListener("hashchange", look);
-    look();
+    window.addEventListener("hashchange", look2);
+    look2();
   }
 
   // src/ui/example-songs.js
@@ -18164,7 +18580,7 @@ ${source}
     projectKey = null;
     savedState = "";
     syncDirty();
-    return "The other tab saved “" + called2(stored2) + "” after you opened it here. Saving now makes a second project.";
+    return "The other tab saved “" + called3(stored2) + "” after you opened it here. Saving now makes a second project.";
   }
   async function saveProject(name = sessionName, asCopy = false, quiet2 = false) {
     if (storageState2.blocked) throw await savingBlocked();
@@ -18763,7 +19179,7 @@ ${source}
     choice6("Blank Project", "120 BPM · 4/4 · One empty pattern and an empty Timeline", true);
     choice6("Starter Demo", "Night Shift · 122 BPM · Three patterns and an eight-bar arrangement", false);
   }
-  var called2 = (record) => typeof record?.doc?.name === "string" && record.doc.name.trim() ? record.doc.name : "No name";
+  var called3 = (record) => typeof record?.doc?.name === "string" && record.doc.name.trim() ? record.doc.name : "No name";
   var listable = (r) => typeof r?.doc?.name === "string" && typeof r.doc.project?.tempo === "number";
   function damagedRow(record, name, ...buttons) {
     const row2 = el("div", "fileRow"), details = el("div", "grow");
@@ -18776,7 +19192,7 @@ ${source}
     try {
       await open2();
     } catch (error) {
-      if (/^Invalid Clankbox project/.test(error.message)) row2.replaceWith(damagedRow(record, called2(record), ...buttons));
+      if (/^Invalid Clankbox project/.test(error.message)) row2.replaceWith(damagedRow(record, called3(record), ...buttons));
       throw error;
     }
   });
@@ -18812,6 +19228,7 @@ ${source}
       $("loadProjectFile").value = "";
       $("loadProjectFile").click();
     }), openOnly ? "primary" : "", "folder"));
+    if (openOnly && !phone && meetingsWork()) actions.append(btn("From my phone", "Bring a song over from your phone", safe(fromPhone)));
     if (phone) {
       const list5 = el("div");
       box.append(list5);
@@ -18853,7 +19270,7 @@ ${source}
     if (!list4.isConnected) return;
     if (!songs.length) list4.append(el("p", "infoLine", onPhone() ? "Nothing saved here yet." : "No saved projects yet. Press Ctrl+S to save this session."));
     for (const [key3, r] of songs.sort(newest2)) {
-      const remove2 = openOnly && !onPhone() ? [] : [btn("Delete", "Delete this saved copy", () => confirmAction(onPhone() ? "Delete this song" : "Delete saved project", onPhone() ? "“" + called2(r) + "” is gone from this phone afterwards." : "Remove “" + called2(r) + "” from this browser? Your samples are kept.", safe(async () => {
+      const remove2 = openOnly && !onPhone() ? [] : [btn("Delete", "Delete this saved copy", () => confirmAction(onPhone() ? "Delete this song" : "Delete saved project", onPhone() ? "“" + called3(r) + "” is gone from this phone afterwards." : "Remove “" + called3(r) + "” from this browser? Your samples are kept.", safe(async () => {
         await library.write(["projects"], (s) => s("projects").delete(key3));
         if (projectKey === key3) {
           projectKey = null;
@@ -18866,7 +19283,7 @@ ${source}
         toast(onPhone() ? "Deleted." : "Saved copy deleted");
       })))];
       if (!listable(r)) {
-        list4.append(damagedRow(r, called2(r), ...remove2));
+        list4.append(damagedRow(r, called3(r), ...remove2));
         continue;
       }
       const row2 = el("div", "fileRow"), details = el("div", "grow");
@@ -18887,13 +19304,13 @@ ${source}
     list4.append(el("div", "caps sheetLabel", "Unsaved work kept for recovery"));
     for (const [key3, r] of kept4) {
       const when = r?.updated ? new Date(r.updated).toLocaleString() : "an unknown time";
-      const discard = btn("Discard", "Remove this recovery copy", () => confirmAction("Discard recovery", "Remove the unsaved copy of “" + called2(r) + "” from " + when + "? This cannot be undone.", safe(async () => {
+      const discard = btn("Discard", "Remove this recovery copy", () => confirmAction("Discard recovery", "Remove the unsaved copy of “" + called3(r) + "” from " + when + "? This cannot be undone.", safe(async () => {
         await library.write(["sessions"], (s) => s("sessions").delete(key3));
         if (r?.id === work2.id) storedState = null;
         toast("Recovery copy discarded");
       })));
       if (!listable(r)) {
-        list4.append(damagedRow(r, called2(r), discard));
+        list4.append(damagedRow(r, called3(r), discard));
         continue;
       }
       const row2 = el("div", "fileRow kept"), details = el("div", "grow");
@@ -18997,7 +19414,7 @@ ${source}
   }
 
   // src/ui/report.js
-  var DATA = "--- DATA ---";
+  var DATA2 = "--- DATA ---";
   var MISSING = "not available";
   var LENGTH = 200;
   var WAIT = 2e3;
@@ -19008,7 +19425,7 @@ ${source}
   function readPage() {
     for (const node of document.querySelectorAll("[title],button,h2,option")) for (const text6 of [node.title, node.textContent]) if (text6?.trim()) written.add(text6.trim());
   }
-  function own3(text6) {
+  function own4(text6) {
     if (!read2) {
       read2 = true;
       for (const script of document.scripts) for (const m of script.textContent.matchAll(/"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'/g)) {
@@ -19025,12 +19442,12 @@ ${source}
     const made = (i) => {
       if (i === text6.length) return true;
       if (dead.has(i)) return false;
-      for (let j = text6.length; j > i; j--) if (ends(j) && own3(text6.slice(i, j)) && made(j)) return true;
+      for (let j = text6.length; j > i; j--) if (ends(j) && own4(text6.slice(i, j)) && made(j)) return true;
       dead.add(i);
       return false;
     };
     if (made(0)) return hideNames(text6.trim());
-    for (let j = text6.length; j > 2; j--) if (ends(j) && word.test(text6.slice(0, j)) && own3(text6.slice(0, j))) return text6.slice(0, j).trim() + " …";
+    for (let j = text6.length; j > 2; j--) if (ends(j) && word.test(text6.slice(0, j)) && own4(text6.slice(0, j))) return text6.slice(0, j).trim() + " …";
     return "";
   }
   function names() {
@@ -19122,7 +19539,7 @@ ${source}
   };
   var parts3 = {
     async Program() {
-      return { "Clankbox version": "1.5.1", "File format version": projectVersion, Opened: clock(journal.opened, true), "Minutes since then": round2((Date.now() - journal.opened) / 6e4) };
+      return { "Clankbox version": "1.5.2", "File format version": projectVersion, Opened: clock(journal.opened, true), "Minutes since then": round2((Date.now() - journal.opened) / 6e4) };
     },
     async Computer() {
       const more = await navigator.userAgentData?.getHighEntropyValues(["fullVersionList", "platformVersion", "architecture"]).catch(() => null);
@@ -19246,7 +19663,7 @@ ${source}
     const head = ["Clankbox report · " + clock(at3, true), "", "What happened?", happened.trim() || "(left empty)", "", "What did you expect?", expected.trim() || "(left empty)", ""];
     const summary = Object.entries(facts).flatMap(([name, value2]) => [name, ...lines(value2), ""]);
     const data3 = { report: 1, made: new Date(at3).toISOString(), happened, expected, ...facts, ...song6 ? { Song: song6 } : {} };
-    return [...head, ...summary, song6 ? "The song is included below." : "The song is not included.", "", "The same again for a program:", DATA, JSON.stringify(data3, null, 1), ""].join("\n");
+    return [...head, ...summary, song6 ? "The song is included below." : "The song is not included.", "", "The same again for a program:", DATA2, JSON.stringify(data3, null, 1), ""].join("\n");
   }
   var songForReport = () => projectDocument();
 
@@ -20570,7 +20987,7 @@ ${source}
   }
   var AT_ONCE = 300;
   var PER_FRAME = 150;
-  var waiting4 = [];
+  var waiting5 = [];
   function updateSteps(cells2) {
     if (cells2.length > AT_ONCE) {
       const box = $("rackScroller"), wide2 = stepWidth() || 1, first4 = box.scrollLeft / wide2 - 1, last4 = first4 + box.clientWidth / wide2 + 1, top2 = box.scrollTop, seen2 = /* @__PURE__ */ new Map();
@@ -20583,16 +21000,16 @@ ${source}
       };
       const near2 = [], far = [];
       for (const cell of cells2) (inView(cell) ? near2 : far).push(cell);
-      waiting4 = [...far.reverse(), ...near2.reverse()];
+      waiting5 = [...far.reverse(), ...near2.reverse()];
     } else {
-      waiting4 = [];
+      waiting5 = [];
       for (const cell of cells2) updateStep(...cell);
     }
   }
   function drawWaiting() {
-    for (let n = 0; n < PER_FRAME && waiting4.length; n++) updateStep(...waiting4.pop());
+    for (let n = 0; n < PER_FRAME && waiting5.length; n++) updateStep(...waiting5.pop());
   }
-  var stepsWaiting = () => waiting4.length;
+  var stepsWaiting = () => waiting5.length;
   function listPatterns() {
     const list4 = $("pattern"), now2 = Project.patterns;
     if (list4.options.length !== now2.length || now2.some((p, i) => list4.options[i].value !== String(p.id) || list4.options[i].text !== p.name)) options(list4, now2.map((p) => [p.id, p.name]), displayed);
@@ -20605,7 +21022,7 @@ ${source}
       return;
     }
     const old = /* @__PURE__ */ new Map();
-    for (const [c, i] of waiting4) {
+    for (const [c, i] of waiting5) {
       if (!old.has(c.id)) old.set(c.id, /* @__PURE__ */ new Set());
       old.get(c.id).add(i);
     }
@@ -20780,7 +21197,7 @@ ${source}
     touchPhone();
     const playingFrame = engine.playing && Project.mode === "song" && !held ? engine.frame(engine.at(engine.ctx.currentTime)) : null;
     const p = patternById(patternId) || playingFrame?.pattern || selectedPattern();
-    waiting4 = [];
+    waiting5 = [];
     setDisplayed(p.id);
     setActiveColumn(-1);
     setActivePattern(null);
@@ -21519,14 +21936,14 @@ ${source}
       );
       return;
     }
-    const { label: name, params: defs, panel: own4 } = effectTypes2[fx.type], head = el("div", "mixHeader");
+    const { label: name, params: defs, panel: own5 } = effectTypes2[fx.type], head = el("div", "mixHeader");
     head.append(
       el("strong", "grow", name),
       btn(fx.bypass ? "Enable" : "Bypass", "Toggle effect bypass", () => bypassEffect(id, index)),
       btn("", "Remove " + name, () => removeEffect(id, index), "icon", "close")
     );
     panel2.append(head);
-    own4?.(panel2, fx, (label, fn) => mixerEdit(label, fn, false));
+    own5?.(panel2, fx, (label, fn) => mixerEdit(label, fn, false));
     if (fx.type === "eq") {
       const canvas = el("canvas");
       canvas.id = "eqCurve";
@@ -21554,7 +21971,7 @@ ${source}
       advanced.append(el("summary", "", "Advanced"), extras);
       panel2.append(advanced);
     }
-    for (const [key3, { label, min, max, step, default: reset, unit: unit2, scale: scale2, options: choices2, names: names2 = choices2, tips, idle: idle2 }] of Object.entries(own4 ? {} : defs)) {
+    for (const [key3, { label, min, max, step, default: reset, unit: unit2, scale: scale2, options: choices2, names: names2 = choices2, tips, idle: idle2 }] of Object.entries(own5 ? {} : defs)) {
       const wrap = el("div", "control");
       (hidden.includes(key3) ? extras : params).append(wrap);
       const action = "Adjust " + name + " " + label;
@@ -23342,11 +23759,11 @@ ${source}
       g.lineTo(X(0), Y(zero));
       g.fillStyle = fade(color, 0.14);
       g.fill();
-      const own4 = canvas.matches(":focus-visible");
+      const own5 = canvas.matches(":focus-visible");
       s.forEach(([x, y], i) => {
         g.beginPath();
-        g.arc(X(x), Y(y), i === chosen3 && own4 ? 6 : s.length > 40 ? 2 : s.length > 24 ? 3 : 4, 0, 7);
-        g.fillStyle = i === chosen3 && own4 ? colors.text : color;
+        g.arc(X(x), Y(y), i === chosen3 && own5 ? 6 : s.length > 40 ? 2 : s.length > 24 ? 3 : 4, 0, 7);
+        g.fillStyle = i === chosen3 && own5 ? colors.text : color;
         g.fill();
       });
     };
@@ -24367,18 +24784,18 @@ ${source}
       knob2.append(svg);
       let now2 = "";
       painters.push(() => {
-        const own5 = c.links.filter((l) => l.to === key3), next2 = JSON.stringify([own5, c[key3]]);
+        const own6 = c.links.filter((l) => l.to === key3), next2 = JSON.stringify([own6, c[key3]]);
         if (next2 === now2) return;
         now2 = next2;
-        cell.classList.toggle("moved", own5.length > 0);
-        svg.replaceChildren(...own5.map((l, i) => {
+        cell.classList.toggle("moved", own6.length > 0);
+        svg.replaceChildren(...own6.map((l, i) => {
           const r = 47 - i % 3 * 6, [from2, to2] = movement(c, l).map((u) => (u * 270 - 225) * Math.PI / 180), path = document.createElementNS(SVG2, "path"), end = Math.max(to2, from2 + 0.03);
           path.setAttribute("d", `M${r * Math.cos(from2)} ${r * Math.sin(from2)}A${r} ${r} 0 ${end - from2 > Math.PI ? 1 : 0} 1 ${r * Math.cos(end)} ${r * Math.sin(end)}`);
           path.style.stroke = sourceColors[l.from];
           path.dataset.from = l.from;
           return path;
         }));
-        const said2 = own5.map((l) => SOURCE_NAMES[l.from] + " " + percent(l.amount)).join(", ");
+        const said2 = own6.map((l) => SOURCE_NAMES[l.from] + " " + percent(l.amount)).join(", ");
         cell.title = said2 ? "Moved by " + said2 : "";
       });
     }
@@ -24467,9 +24884,9 @@ ${source}
       control(head, k + "To");
       const table2 = head.querySelector("[data-param=" + k + "Table] select");
       const named4 = () => {
-        const own5 = readTable(c[k + "Own"]), last4 = table2.options[table2.options.length - 1];
-        last4.textContent = own5 ? "Own: " + own5.name : "Own (load one)";
-        last4.disabled = !own5 && c[k + "Table"] !== "Own";
+        const own6 = readTable(c[k + "Own"]), last4 = table2.options[table2.options.length - 1];
+        last4.textContent = own6 ? "Own: " + own6.name : "Own (load one)";
+        last4.disabled = !own6 && c[k + "Table"] !== "Own";
       };
       named4();
       refreshers.push(named4);
@@ -24555,7 +24972,7 @@ ${source}
     const move = section(panel2, "Movement", "waveMove"), bar2 = el("div", "waveSources"), detail = el("div", "waveDetail"), list4 = el("div", "waveLinks");
     bar2.append(el("h3", "", "Drag onto a knob"));
     move.append(bar2, detail, list4);
-    const own4 = [];
+    const own5 = [];
     let drawn2 = [];
     for (const source of order2) {
       const name = SOURCE_NAMES[source], chip = btn(name, "Drag " + name + " onto a knob to move it • Click to see it", () => {
@@ -24599,7 +25016,7 @@ ${source}
     function show(source) {
       shown4 = source;
       from.value = source;
-      own4.length = 0;
+      own5.length = 0;
       drawn2 = [];
       detail.replaceChildren();
       for (const chip of bar2.querySelectorAll(".waveChip")) toggle(chip, chip.dataset.source === source);
@@ -24610,14 +25027,14 @@ ${source}
         detail.append(view3);
         const line2 = el("div", "dials");
         view3.append(line2);
-        for (const x of "ADSR") control(line2, "e" + n + x, own4);
+        for (const x of "ADSR") control(line2, "e" + n + x, own5);
         drawn2.push(view3.refresh);
       } else if (detail.dataset.kind === "lfo") lfo(n, color);
       else detail.append(el("h3", "", SOURCE_NAMES[source]), el("p", "infoLine", about2[source]));
       for (const paint2 of drawn2) paint2();
     }
     refreshers.push(() => {
-      for (const r of own4) r();
+      for (const r of own5) r();
     });
     painters.push(() => {
       for (const paint2 of drawn2) paint2();
@@ -24659,16 +25076,16 @@ ${source}
       };
       cell.append(el("span", "caps", "Shape"), pick3);
       preset4();
-      own4.push(preset4, say3);
+      own5.push(preset4, say3);
       detail.append(canvas, line2);
       line2.append(cell);
-      control(line2, "l" + n + "Start", own4);
-      control(line2, "l" + n + "Sync", own4);
-      const rate2 = control(line2, "l" + n + "Rate", own4), hz2 = control(line2, "l" + n + "Hz", own4), timed = () => {
+      control(line2, "l" + n + "Start", own5);
+      control(line2, "l" + n + "Sync", own5);
+      const rate2 = control(line2, "l" + n + "Rate", own5), hz2 = control(line2, "l" + n + "Hz", own5), timed = () => {
         rate2.hidden = c["l" + n + "Sync"] !== "On";
         hz2.hidden = !rate2.hidden;
       };
-      own4.push(timed);
+      own5.push(timed);
       drawn2.push(timed);
       say3();
     }
@@ -25877,8 +26294,8 @@ ${source}
     }
     previewKit(name) {
       this.stopPreviews();
-      const now2 = this.soon(), own4 = (type) => Object.assign(makeChannel(type), { id: -1 }, kitSound(name, type));
-      const drums2 = { kick: own4("kick"), snare: own4("snare"), closed: own4("closed"), open: own4("open") };
+      const now2 = this.soon(), own5 = (type) => Object.assign(makeChannel(type), { id: -1 }, kitSound(name, type));
+      const drums2 = { kick: own5("kick"), snare: own5("snare"), closed: own5("closed"), open: own5("open") };
       for (const [type, at3] of KIT_BEAT) this.previews.push(new Drum(this, drums2[type]).trigger(60, 0.9, now2 + at3 * PREVIEW_STEP, drums2[type].decay));
     }
     previewSynth(name) {
@@ -26462,7 +26879,10 @@ ${source}
         setHeld(keepsView());
         startPlaying();
       }
-      if (!recovering) offerLink();
+      if (!recovering) {
+        offerLink();
+        offerMeeting();
+      }
     } catch (err) {
       showWake2("Could not start audio. Check the output device and browser sound permission. " + err.message, true);
       note(err);
@@ -27267,9 +27687,9 @@ ${source}
         waveStart = anchor - fraction * d / waveZoom;
       } else waveStart += (e.deltaX || e.deltaY) * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? w : 1) * d / (waveZoom * w);
       waveStart = clamp(waveStart, 0, d - d / waveZoom);
-      draw2();
+      draw3();
     }, { passive: false });
-    function draw2() {
+    function draw3() {
       const w = canvas.clientWidth, h = canvas.clientHeight;
       if (w < 22 || h < 1) return;
       const g = canvas2d(canvas, w, h);
@@ -27313,7 +27733,7 @@ ${source}
         input.value = Number(c[key3].toFixed(6));
         input.disabled = key3.startsWith("loop") && !c.loop;
       }
-      draw2();
+      draw3();
     }
     for (const [key3, label] of Object.entries(fieldNames)) {
       const input = el("input");
@@ -27409,7 +27829,7 @@ ${source}
     choice6("Root", "root", range(MIDI_KEYS).map((n) => [n, noteName(n)]), () => {
       base = clamp(12 * Math.floor(c.root / 12), 0, 108);
       buildKeys();
-      draw2();
+      draw3();
     });
     const choke = choice6("Choke", "choke", range(CHOKES + 1).map((i) => [i, i ? String(i) : "Off"]));
     choke.title = "Hits in the same numbered group cut one another off";
@@ -27452,7 +27872,7 @@ ${source}
         get: () => c[key3],
         set: (v2) => {
           engine.change(() => c[key3] = v2);
-          draw2();
+          draw3();
         }
       });
     }
@@ -27604,8 +28024,8 @@ ${source}
       }
       animation = requestAnimationFrame(cursor);
     }
-    canvas.repaint = draw2;
-    const observer = new ResizeObserver(draw2);
+    canvas.repaint = draw3;
+    const observer = new ResizeObserver(draw3);
     observer.observe(canvas);
     $("dialogFoot").append(status, btn("Play root", "Play at the root note for the configured length", () => {
       const hit = engine.hit(c, 1, c.root - 60);
@@ -28292,8 +28712,8 @@ ${source}
     dialog.classList.add("patch");
     frameWindow(dialog, "synth");
     nameWindow($("dialogTitle"), "Advanced Synth");
-    const own4 = el("strong", "ownName"), recolor = () => {
-      own4.textContent = c.name;
+    const own5 = el("strong", "ownName"), recolor = () => {
+      own5.textContent = c.name;
       tint(body, c.color, "accent");
       tabColor(body, c.color);
     };
@@ -28367,7 +28787,7 @@ ${source}
         save.disabled = false;
       }
     }));
-    bar2.append(color, own4, ...presetNav(picker), name, save, route);
+    bar2.append(color, own5, ...presetNav(picker), name, save, route);
     body.append(grid, keys2);
     box.append(bar2, body);
     picker.onchange = () => {
@@ -28447,9 +28867,9 @@ ${source}
         line2.classList.add("patchOsc");
         waveform.append(el("strong", "", String(i + 1)), el("span", "caps", "Shape"));
         const pick3 = choice6(waveform, o, "wave", oscillatorShapes, "Oscillator " + (i + 1) + " shape"), icon2 = el("span", "shapeIcon");
-        const draw2 = () => icon2.innerHTML = shapeIcon(o.wave === "sawtooth" ? "Saw" : o.wave[0].toUpperCase() + o.wave.slice(1));
-        pick3.addEventListener("change", draw2);
-        draw2();
+        const draw3 = () => icon2.innerHTML = shapeIcon(o.wave === "sawtooth" ? "Saw" : o.wave[0].toUpperCase() + o.wave.slice(1));
+        pick3.addEventListener("change", draw3);
+        draw3();
         waveform.append(icon2);
         dial(line2, o, "octave", "Octave", -3, 3, 1, 0, String);
         dial(line2, o, "semi", "Semi", -12, 12, 1, 0, String);
@@ -28484,7 +28904,7 @@ ${source}
         const line2 = row2(group2(right, title)), canvas = el("canvas");
         canvas.title = title + " ADSR";
         line2.append(canvas);
-        function draw2() {
+        function draw3() {
           const w = canvas.clientWidth, h = canvas.clientHeight;
           if (!w) return;
           const g = canvas2d(canvas, w, h), scale2 = (w - 8) / (env2.attack + env2.decay + 0.5 + env2.release);
@@ -28503,11 +28923,11 @@ ${source}
           g.fill();
           g.globalAlpha = 1;
         }
-        dial(line2, env2, "attack", "Attack", 1e-3, 4, 1e-3, 0.01, ms2, draw2, "log");
-        dial(line2, env2, "decay", "Decay", 1e-3, 4, 1e-3, 0.2, ms2, draw2, "log");
-        dial(line2, env2, "sustain", "Sustain", 0, 1, 0.01, 0.7, pct2, draw2);
-        dial(line2, env2, "release", "Release", 5e-3, 6, 1e-3, 0.25, ms2, draw2, "log");
-        draw2();
+        dial(line2, env2, "attack", "Attack", 1e-3, 4, 1e-3, 0.01, ms2, draw3, "log");
+        dial(line2, env2, "decay", "Decay", 1e-3, 4, 1e-3, 0.2, ms2, draw3, "log");
+        dial(line2, env2, "sustain", "Sustain", 0, 1, 0.01, 0.7, pct2, draw3);
+        dial(line2, env2, "release", "Release", 5e-3, 6, 1e-3, 0.25, ms2, draw3, "log");
+        draw3();
       }
       envelope2(p.amp, "Volume envelope");
       envelope2(p.filter, "Filter envelope");
@@ -28792,6 +29212,7 @@ ${source}
   showWake2(testsAsked && !testMode ? "The tests are in test.html, which npm run build makes next to this file." : "Then press Space to play");
   if (!testMode) showFirstSong();
   installSongLink();
+  installMeeting();
   requestAnimationFrame(animate);
   started();
   mark("First screen drawn");

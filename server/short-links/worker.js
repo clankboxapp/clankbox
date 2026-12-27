@@ -1,4 +1,4 @@
-// Short links: keeps locked songs for clankbox.app and gives them back. README.md beside this file says how to put it up.
+// Short links: keeps locked songs for clankbox.app and gives them back. The way from the phone to the computer is here too. README.md beside this file says how to put it up.
 // A packet was locked in the browser of the person who shares it. The key is only in the link, behind the #, which no
 // browser sends. So nothing here can open a song, and nothing here writes down who asked.
 export const MOST=100*1024;
@@ -10,7 +10,7 @@ const safe={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','
 // The app also runs from a downloaded file, so any page may ask these two paths. No cookies are read or set.
 const open={...safe,'Access-Control-Allow-Origin':'*','Content-Security-Policy':"default-src 'none'; sandbox"};
 const say=(status,error,more={})=>new Response(JSON.stringify({error}),{status,headers:{...open,'Content-Type':'application/json',...more}});
-const newId=()=>[...crypto.getRandomValues(new Uint8Array(LENGTH))].map(b=>LETTERS[b%LETTERS.length]).join('');
+const newId=(length=LENGTH)=>[...crypto.getRandomValues(new Uint8Array(length))].map(b=>LETTERS[b%LETTERS.length]).join('');
 
 // Stops at the limit, whatever the sender says about the size.
 async function bodyOf(request){
@@ -38,6 +38,76 @@ async function keep(request,env){
  }
  return say(503,'no free ID');
 }
+// From the phone to the computer: /api/m. The computer keeps a line open and gets a code, the phone sends one locked song to
+// that code, and it goes straight on. Nothing of the song is stored. Only for MEETING "on" and with the part MEETINGS.
+export const MINUTES=10;
+const CODE=6,TRIES=5,PATIENCE=12000,LOCK=/^[\w-]{87}$/,PLACE=new RegExp('^/api/m/(['+LETTERS+']{'+CODE+'})$');
+const tell=body=>new Response(JSON.stringify(body),{headers:{...open,'Content-Type':'application/json'}});
+async function meet(request,env,url){
+ const place=PLACE.exec(url.pathname)?.[1],start=url.pathname==='/api/m',allowed=start?'GET':'GET, POST';
+ if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...open,'Access-Control-Allow-Methods':allowed,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'86400'}});
+ if(!allowed.split(', ').includes(request.method))return say(405,'not here',{Allow:allowed});
+ if(env.MEETING!=='on'||!env.MEETINGS)return say(503,'off');
+ if(!start&&!place)return say(404,'unknown');
+ // Also against guessing codes.
+ if(env.LIMIT&&!(await env.LIMIT.limit({key:'m '+(request.headers.get('CF-Connecting-IP')??'?')})).success)return say(429,'too many');
+ const at=code=>env.MEETINGS.get(env.MEETINGS.idFromName(code));
+ if(!start){
+  if(request.method==='GET')return await at(place).fetch('https://meeting/lock');
+  const packet=await bodyOf(request);
+  if(!packet)return say(413,'too large');
+  if(packet.length<=1+65+12+16||packet[0]!==VERSION)return say(400,'not a packet');
+  return await at(place).fetch('https://meeting/song',{method:'POST',body:packet});
+ }
+ const lock=url.searchParams.get('lock');
+ if(request.headers.get('Upgrade')?.toLowerCase()!=='websocket'||!LOCK.test(lock))return say(400,'not a line');
+ for(let i=0;i<5;i++){
+  const code=newId(CODE),line=await at(code).fetch('https://meeting/line?code='+code+'&lock='+lock,{headers:{Upgrade:'websocket'}});
+  if(line.status!==409)return line;
+ }
+ return say(503,'no free code');
+}
+// One meeting. Cloudflare may put it to sleep while the line waits, which costs nothing then. So whatever it must remember
+// is on the line itself, and it never keeps a clock running while it waits. The alarm ends it.
+export class Meeting{
+ constructor(ctx){
+  this.ctx=ctx;this.arrived=null;
+  // A sign of life every half minute keeps the line open. This answer does not wake the meeting.
+  ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('?','!'));
+ }
+ line(){return this.ctx.getWebSockets().find(l=>l.readyState===1);}
+ async fetch(request){
+  const url=new URL(request.url),line=this.line();
+  if(url.pathname==='/line'){
+   if(line)return say(409,'taken');
+   const [near,far]=Object.values(new WebSocketPair()),until=Date.now()+MINUTES*60000;
+   this.ctx.acceptWebSocket(far);far.serializeAttachment({lock:url.searchParams.get('lock'),tries:0});await this.ctx.storage.setAlarm(until);
+   far.send(JSON.stringify({code:url.searchParams.get('code'),minutes:MINUTES}));
+   return new Response(null,{status:101,webSocket:near});
+  }
+  if(!line)return say(404,'unknown');
+  const known=line.deserializeAttachment();
+  if(url.pathname==='/lock')return tell({lock:known.lock});
+  if(this.arrived)return say(409,'busy');
+  let late;const word=new Promise(ok=>{this.arrived=ok;late=setTimeout(ok,PATIENCE,'late');});
+  try{
+   const packet=await request.arrayBuffer();
+   known.tries++;line.serializeAttachment(known);line.send(packet);
+   const said=await word;
+   // One song for each code. A packet that the computer cannot open does not count as one, but there are not many tries.
+   if(said==='yes'||known.tries>=TRIES)await this.end(said==='yes'?'done':'tries');
+   return said==='yes'?tell({arrived:true}):said==='no'?say(422,'not opened'):say(504,'no answer');
+  }finally{clearTimeout(late);this.arrived=null;}
+ }
+ webSocketMessage(line,text){if(text==='yes'||text==='no')this.arrived?.(text);}
+ async webSocketClose(){this.arrived?.('gone');await this.end('gone');}
+ async webSocketError(){this.arrived?.('gone');await this.end('gone');}
+ async alarm(){await this.end('time');}
+ async end(why){
+  for(const l of this.ctx.getWebSockets())try{l.close(1000,why);}catch{}
+  await this.ctx.storage.deleteAlarm();await this.ctx.storage.deleteAll();
+ }
+}
 async function answer(request,env){
  const url=new URL(request.url),{pathname}=url,method=request.method,id=ID.exec(pathname)?.[1];
  if(pathname==='/api/s'||pathname.startsWith('/api/s/')){
@@ -49,6 +119,7 @@ async function answer(request,env){
   if(!packet)return say(404,'unknown');
   return new Response(method==='HEAD'?null:packet,{headers:{...open,'Content-Type':'application/octet-stream'}});
  }
+ if(pathname==='/api/m'||pathname.startsWith('/api/m/'))return await meet(request,env,url);
  // The studio itself, at the address of the link. Sending the browser elsewhere could lose the part behind the #.
  if(/^\/s\/[^/]+\/?$/.test(pathname)&&(method==='GET'||method==='HEAD')){
   const page=await env.ASSETS.fetch(new Request(new URL('/studio/',url),{method})),headers=new Headers(page.headers);

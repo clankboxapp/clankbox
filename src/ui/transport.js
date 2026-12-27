@@ -21,6 +21,7 @@ import {songField} from './typing.js';
 import {openFirstSong,tellSaved} from './example-songs.js';
 import {note} from './problems.js';
 import {offerLink,onlyStart,showOnStart} from './song-link.js';
+import {offerMeeting} from './meet.js';
 import {setHeld} from './dock.js';
 import {keepsView,onPhone,playsAtOnce,touchPhone} from './phone.js';
 
@@ -54,7 +55,7 @@ async function startAudio(play=false,recovering=false,example=false){
   if(debugScore)console.info('Clankbox startup, ms',startupReport());
   if(debugScore&&engine.workletError)console.warn('Clankbox worklets unavailable',engine.workletError);
   if(plays){setHeld(keepsView());startPlaying();}
-  if(!recovering)offerLink();
+  if(!recovering){offerLink();offerMeeting();}
  }catch(err){
   showWake('Could not start audio. Check the output device and browser sound permission. '+err.message,true);note(err);
  }finally{unlocking=false;}

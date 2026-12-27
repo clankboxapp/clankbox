@@ -2,6 +2,10 @@
 
 What changed in each version, newest first. [docs/MANUAL.md](docs/MANUAL.md) says how to use and build Clankbox.
 
+## 1.5.2
+
+- **From your phone to your computer.** On the computer, **Open Project** has **From my phone**. It shows six letters and a QR code. On the phone, tap **Menu**, then **To my computer**, and type the letters. The song is locked on the phone, and the website passes it on without storing it. Songs with sounds of your own still go as a file.
+
 ## 1.5.1
 
 - **A song can always be saved.** A number that rounding left a hair outside its limits could stop a whole song from being saved. Saving now puts it back inside.

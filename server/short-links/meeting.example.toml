@@ -1,0 +1,18 @@
+# What wrangler.toml needs for the way from the phone to the computer, next to what is there for short links.
+# STAY IN THE FILE: once this is online, an upload without the two blocks at the end is refused. To stop the meetings,
+# set MEETING to "off" and leave everything else. Cloudflare cannot go back to a version from before this upload.
+
+# Add the two paths to the list that is there:
+#   run_worker_first = ["/api/s", "/api/s/*", "/s/*", "/api/m", "/api/m/*"]
+
+# In the [vars] that are there. First upload it "off", check the website, then "on".
+#   MEETING = "off"
+
+[[durable_objects.bindings]]
+name = "MEETINGS"
+class_name = "Meeting"
+
+# The free plan has only this kind (sqlite). The tag must be new if the file has migrations already.
+[[migrations]]
+tag = "meeting-1"
+new_sqlite_classes = ["Meeting"]

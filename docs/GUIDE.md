@@ -312,6 +312,19 @@ Click the chain beside **Save to file**, then **Copy link**. On a phone the butt
 - A link always shows the song as it was when you copied it.
 - A link opens on clankbox.app. With a long one you can also add everything from `#song=` on to the address of a downloaded Clankbox.
 
+### From your phone to your computer
+
+1. On your computer, click **Open Project**, then **From my phone**. It shows six letters and a QR code.
+2. On your phone, open the song, tap **Menu**, then **To my computer**.
+3. Type the letters and tap **Send**.
+4. The computer shows the name of the song. Click **Open this song**, or **Keep for later** to find it under your saved songs.
+
+- You can also point the camera of the phone at the QR code. Some phones then open another browser than the one with your songs. It tells you so, and the letters always work.
+- The letters work for ten minutes and for one song. Closing the window ends them.
+- Your phone locks the song before it is sent. clankbox.app passes it on without storing it. With the QR code your phone also checks that the lock belongs to your computer. With typed letters it has to trust the website for that.
+- A song with sounds you recorded or imported goes as a file. The phone offers **Save to file** then.
+- The song stays on your phone, too. The two are separate from then on.
+
 ## On a phone
 
 The phone is for the idea, and the computer is for finishing it. Hold the phone **sideways** to make beats. If your phone does not turn its picture, tap **Turn it for me**. Upright, Clankbox plays your song. **Show me how** answers one question, or lets you try everything once, step by step. It is under **Help** in the menu too. A tablet and a computer show the full studio.

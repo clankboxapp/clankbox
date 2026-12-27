@@ -331,6 +331,23 @@ Browsers never send the part after the `#` to a server. The same part works afte
 
 Unlocked, the first byte is the version of the packing, 1, and the rest are the bytes of the long link as above, from the CRC-32 on. They go through the same checks. Each link gets a new key. The code is `src/core/short-link.js` and `server/short-links/worker.js`.
 
+### From the phone to the computer
+
+    https://clankbox.app/studio/#to=k7x2ab.bIvyEzCnMeeCHpqmt32p6w
+
+This address stands in the QR code. After `to=` come the six letters, a point, and the mark of the computer's key: the first 16 bytes of the SHA-256 of its open half, in base64url. The letters have the same characters as the place of a short link.
+
+The open half is a point on P-256, uncompressed, 65 bytes, 87 characters in base64url. `https://clankbox.app/api/m/k7x2ab` gives it as `{"lock":"…"}`. The phone sends this packet there, at most 102,400 bytes:
+
+| Bytes | What |
+|---|---|
+| 0 | The version, 1 |
+| 1–65 | The open half of the phone's own pair of keys, made for this one song |
+| 66–77 | 12 random bytes, the nonce |
+| from 78 | The locked song with the 16 bytes of its mark at the end, AES-GCM with 128 bit and no further data |
+
+The key is HKDF with SHA-256 of the shared secret (ECDH). Its salt is the computer's open half followed by the phone's, its info the text `clankbox meeting 1`. Inside is the same as in a short link. The code is `src/core/meet.js`.
+
 ### What is left out of a link
 `test/links/base.json` has the values that a link is put against. It is part of packing 1 and never changes, also not when a blank song in a later Clankbox does.
 

@@ -21,6 +21,7 @@ import {needsPrompt,loadDocument,projectDocument,projectKey,saveProject,sessionN
 import {storageState} from './storage.js';
 import {songSeek} from './playlist.js';
 import {linkWaiting,showOnStart} from './song-link.js';
+import {meetingWaits,meetingsWork,toComputer} from './meet.js';
 import {backToWork,buildPages,canLook,clickBeside,closeBeside,closeOld,closeSheet,drawPages,editPlace,go,keepWork,lookCloser,lookingClose,newSong,openSheet,playWhat,pressing,refreshTour,settingsOf,showsNow,slider,surpriseMe,songPage,startAt,told,touring} from './phone-pages.js';
 import {safe} from './browser.js';
 
@@ -177,7 +178,7 @@ function installStay(){
  },{passive:false,capture:true});
 }
 // What the first tap does. A song that came with a link waits for its own button.
-export const playsAtOnce=()=>on&&!linkWaiting();
+export const playsAtOnce=()=>on&&!linkWaiting()&&!meetingWaits();
 
 /* Upright: the player */
 // What sounds in the bar that plays, as lights in the window of the machine.
@@ -218,6 +219,7 @@ export function phoneMenu(box){
  const all=el('div','ideaMenu'),item=(label,help,action)=>all.append(btn(label,help,()=>{closeSheet();action();}));
  item('New beat','Start an empty beat with the same sounds',newBeat);
  item('My songs','Open a song you made here',()=>$('openProject').click());
+ if(meetingsWork())item('To my computer','Go on with this song on your computer',safe(()=>toComputer()));
  item('Mix','A fader for each sound',()=>openSheet('mix'));
  if(kitDrums(Project).length)item('Drum kit','Other sounds for all drums',()=>openSheet('kit'));
  item('Surprise me','Change one or two hits of this beat',()=>{if(showsNow()!=='drums')go('drums');drawPhone();surpriseMe();});

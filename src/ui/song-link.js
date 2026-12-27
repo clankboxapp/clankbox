@@ -12,6 +12,7 @@ import {startPlaying} from './live.js';
 import {setHeld} from './dock.js';
 import {onPhone,sendsBack,turnSent,yourTurn} from './phone.js';
 import {applyTyping} from './typing.js';
+import {meetingWaits} from './meet.js';
 import {fetchShort,onShortLink,shorten,shortLinksWork} from './short-link.js';
 import {markUnsaved,openRequested,projectDocument,saveToFile,sessionName,writeSong} from './projects.js';
 
@@ -44,6 +45,7 @@ export function showOnStart(){
  $('start').lastChild.textContent=phone&&here?'Start without this song':again?'Start with the example':phone?'Tap to play':'Click to start audio';
  $('startMsg').hidden=here&&phone;
  $('linkNote').textContent=doc?called(doc)+' came with this link.':waiting?.error??'';
+ if(!waiting&&meetingWaits()){$('linkNote').hidden=false;$('linkNote').textContent='After this tap you can send your song to your computer.';}
  $('start').classList.toggle('primary',!here&&!again);
 }
 // It opens as a new song that is saved nowhere yet, also when a saved one has its name.

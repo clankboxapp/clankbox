@@ -36,6 +36,7 @@ import {starter} from '../core/starter.js';
 import {act,journal,saveFailed,saved} from '../core/journal.js';
 import {linksWork} from '../core/song-link.js';
 import {NO_LINKS,offerLink} from './song-link.js';
+import {fromPhone,meetingsWork} from './meet.js';
 import {asItCame,fileComes,keptAll,nothingYet,onPhone,saveFirst} from './phone.js';
 import {keepNote,savingRisk} from '../core/keep-note.js';
 import {openMidi,showMidi} from './midi-import.js';
@@ -627,6 +628,7 @@ async function showProjects(openOnly=false){
    btn('Save to file','Save the song as a file',()=>saveToFile(value()),'','download'));
  }
  actions.append(btn('Open file','Open a song file · .clankbox, .json or a MIDI file',safe(()=>{requireProjectIdle();$('loadProjectFile').value='';$('loadProjectFile').click();}),openOnly?'primary':'','folder'));
+ if(openOnly&&!phone&&meetingsWork())actions.append(btn('From my phone','Bring a song over from your phone',safe(fromPhone)));
  // A phone has no mouse to drop a file with, and there the songs come first.
  if(phone){const list=el('div');box.append(list);$('dialogFoot').append(actions);try{await listProjects(box,list,openOnly);}finally{if(list.isConnected)box.append(exampleRows());}return;}
  if(!openOnly&&soundsNeedCheck())actions.append(btn('Check sounds','Review missing sounds and sounds linked by name',checkSounds));
