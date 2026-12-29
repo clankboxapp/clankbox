@@ -14,6 +14,8 @@ import {commitEdit} from './history.js';
 import {SampleVoice,samplerDefaults} from '../engine/instruments.js';
 import {builtins} from '../plugins.js';
 import {$,btn,el,icon,options,toast,toggle,tint} from './dom.js';
+import {chopWindow} from './chop.js';
+import {stretchWindow} from './stretch.js';
 import {current,updateViews,views} from './dock.js';
 import {addChannel,insertChannel,insertChannels,renderRack,selectChannel} from './rack.js';
 import {actionButton,askName,confirmAction,field,modal,popup} from './controls.js';
@@ -196,12 +198,14 @@ function sampleMenu(anchor,item){
  if(starter.has(item.id)){
   popup(anchor,[
    ['Open in new sampler',()=>installSample(item,null,true)],
+   ['Chop into slices',()=>chopWindow(item)],['Stretch or change pitch',()=>stretchWindow(item)],
    ['Sound details',()=>sampleDetails(item)],
    ['Download generated WAV',safe(async()=>download(await library.original(item.id),item.name+'.wav'))]
   ]);return;
  }
  const actions=[
   ['Open in new sampler',()=>installSample(item,null,true)],
+  ['Chop into slices',()=>chopWindow(item)],['Stretch or change pitch',()=>stretchWindow(item)],
   ['Rename',()=>askName('Rename sample',item.name,safe(async name=>{await library.edit(item.id,{name});renderLibrary();}),false)],
   ['Details, licence and tags',()=>sampleDetails(item)],
   ['Download original',()=>reviewBefore([item],safe(async()=>download(await library.original(item.id),item.name)))],
@@ -426,7 +430,14 @@ function clearDrop(){
 }
 // Recording is opt-in. Capture tracks are never connected to the master.
 let micSession=null;
+// While a recording runs or is being saved, the browser asks before it leaves the page.
+const held=new Set(),askFirst=e=>{e.preventDefault();e.returnValue=true;};
+function holdPage(session,on){
+ if(on)held.add(session);else held.delete(session);
+ if(held.size)window.addEventListener('beforeunload',askFirst);else window.removeEventListener('beforeunload',askFirst);
+}
 function releaseMic(session){
+ holdPage(session,false);
  clearInterval(session.timer);
  for(const track of session.stream?.getTracks()||[])track.stop();
  if(micSession===session){
@@ -436,6 +447,7 @@ function releaseMic(session){
 function endRecording(discard){
  const session=micSession;
  if(!session)return;
+ if(session.end){session.end(discard);return;}
  session.discard=discard;
  if(session.recorder?.state==='recording'){
   session.recorder.stop();
@@ -524,7 +536,7 @@ function installBrowser(){
   if(micSession){endRecording(false);return;}
   if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined')
    throw new Error('Microphone recording is unavailable. Try localhost or HTTPS and allow microphone access.');
-  const session=micSession={folder:destination(),discard:false,chunks:[]};
+  const session=micSession={folder:destination(),discard:false,chunks:[]};holdPage(session,true);
   $('micPanel').hidden=false;$('micTime').textContent='Allow mic…';$('micStop').disabled=true;
   $('mic').disabled=true;
   try{
@@ -542,10 +554,11 @@ function installBrowser(){
     const blob=new Blob(session.chunks,{type});
     const name='Recording '+new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')+'.'+ext;
     if(!blob.size)throw new Error('Nothing was recorded. Try recording for longer.');
+    holdPage(session,true);
     try{
      const saved=await importEntries([{blob,info:{name,folder:session.folder,tags:['mic']}}]);
      if(!saved.length)download(blob,name);
-    }catch(error){download(blob,name);throw error;}
+    }catch(error){download(blob,name);throw error;}finally{holdPage(session,false);}
    });
    rec.start();$('micStop').disabled=false;$('mic').disabled=false;toggle($('mic'),true);
    const start=performance.now();
@@ -561,6 +574,6 @@ function setDatabaseReady(value){databaseReady=value;}
 function setReadingImports(value){readingImports=value;}
 function setMicSession(value){micSession=value;}
 export {browse,clearDrop,deleteSample,download,friendly,importEntries,importFiles,importing,installBrowser,
- installSample,libraryStatus,loadForPlacement,loadMapping,loadSounds,micSession,previewId,previewVoice,
+ holdPage,installSample,libraryStatus,loadForPlacement,loadMapping,loadSounds,micSession,previewId,previewVoice,
  readingImports,renderLibrary,safe,sampleDetails,setDatabaseReady,setDownload,setImporting,
  setMicSession,setReadingImports,showPicker,stopPreview,writeFile};

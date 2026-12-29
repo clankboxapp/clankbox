@@ -9,9 +9,9 @@ import {plugins} from '../src/core/registry.js';
 
 // The two files of version 9 as Clankbox 1.0 wrote them. They are never written again, whatever fails here.
 // A field, a plugin or a setting that comes after 1.0 is named in this list instead.
-// Since 1.4: Wave Synth and the arpeggiator of a channel. test/arp.test.js and test/wave.test.js look at them.
+// Since 1.4: Wave Synth and the arpeggiator of a channel. test/arp.test.js and test/wave.test.js look at them. Since 1.6: takes, in test/voice-take.test.js. Since 1.7: stretch and the timing of takes, in test/stretch.test.js.
 // Since 1.5: Stutter, see test/stutter.test.js.
-const later=['wave','channel app · arp','arpeggiator','stutter'];
+const later=['wave','channel app · arp','arpeggiator','stutter','audio clip · takes','audio clip · stretch','stretch','audio clip · timing','take timing'];
 const sha=b=>createHash('sha256').update(b).digest('hex'),bytes=f=>readFileSync('test/locked/'+f);
 const open=(doc,said=[])=>validateDocument(structuredClone(doc),said,said);
 const locked=JSON.parse(bytes('v9.json'));

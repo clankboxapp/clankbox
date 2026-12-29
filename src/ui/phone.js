@@ -18,12 +18,13 @@ import {commitEdit,lastPlace,markPlaces,onRestore,travelHistory} from './history
 import {releaseInputs} from './live.js';
 import {setTempo,startAudio} from './transport.js';
 import {needsPrompt,loadDocument,projectDocument,projectKey,saveProject,sessionName,setSessionName,showProjectName} from './projects.js';
-import {storageState} from './storage.js';
+import {storageState,updateStorageNotice} from './storage.js';
 import {songSeek} from './playlist.js';
 import {linkWaiting,showOnStart} from './song-link.js';
 import {meetingWaits,meetingsWork,toComputer} from './meet.js';
 import {backToWork,buildPages,canLook,clickBeside,closeBeside,closeOld,closeSheet,drawPages,editPlace,go,keepWork,lookCloser,lookingClose,newSong,openSheet,playWhat,pressing,refreshTour,settingsOf,showsNow,slider,surpriseMe,songPage,startAt,told,touring} from './phone-pages.js';
 import {safe} from './browser.js';
+import {endVoice,voiceLine,voiceSettings} from './voice.js';
 
 const TURN='Turn your phone to make beats',LIGHTS=12,GLOW=1400,KEEP=1500;
 let on=false,dirty=true,wide=false,turned=false,lightBar=0;
@@ -124,6 +125,8 @@ function layout(){
  if(on)dataset.phone=next?'wide':'tall';else delete dataset.phone;
  document.documentElement.toggleAttribute('data-turned',on&&turned);
  if(next===wide)return;
+ // The line that ends a recording stands on the pages.
+ if(voiceLine())endVoice();
  fillNext=on&&flat&&!stayOut;
  wide=next;$('phoneDesk').hidden=!wide;$('phonePlayer').hidden=wide;closeSheet();releaseInputs();dirty=true;if(on&&songOf){if(!songPage()){if(wide)backToWork();else keepWork();}playWhat(!wide||songPage());setTimeout(refreshTour,80);offerTour();}
 }
@@ -155,7 +158,7 @@ export function setPhone(want){
  // Later sound costs less than a gap. Edits are heard at once all the same.
  engine.leastAhead=on?limits.LOOKAHEAD_PHONE:limits.LOOKAHEAD_MIN;engine.latencyHint=on?'balanced':'interactive';
  if(on&&navigator.audioSession)navigator.audioSession.type='playback';
- showOnStart();
+ showOnStart();updateStorageNotice();
  dirty=true;releaseInputs();if(!on)renderRack();
 }
 // A finger along the page would take the browser back to the page before. style.css says which way each list
@@ -223,6 +226,7 @@ export function phoneMenu(box){
  item('Mix','A fader for each sound',()=>openSheet('mix'));
  if(kitDrums(Project).length)item('Drum kit','Other sounds for all drums',()=>openSheet('kit'));
  item('Surprise me','Change one or two hits of this beat',()=>{if(showsNow()!=='drums')go('drums');drawPhone();surpriseMe();});
+ item('Voice settings','Headphones, and how late this phone is',voiceSettings);
  item('Rename','Give this song a name',()=>askName('Rename song',sessionName,safe(rename)));
  item('As it was','Back to how the song was when you opened it',asOpened);
  if(canFill())item(document.fullscreenElement?'Leave full screen':'Full screen','Hide the bars of the phone',safe(async()=>{stayOut=!!document.fullscreenElement;if(stayOut)await document.exitFullscreen();else await fill();}));
@@ -260,7 +264,7 @@ export function installPhone(){
  desk.id='phoneDesk';desk.hidden=true;player.id='phonePlayer';rail.id='ideaRail';rail.setAttribute('aria-label','Pages');side.id='ideaSide';top.id='ideaTop';
  const notice=el('div');notice.id='phoneNotice';
  const play=btn('Play','Play or stop',()=>{
-  if(engine.playing)engine.halt();else{playHere();told('play');}dirty=true;
+  if(voiceLine())endVoice();else if(engine.playing)engine.halt();else{playHere();told('play');}dirty=true;
  });play.id='phonePlay';rail.append(play);
  for(const [key,label] of [['drums','Drums'],['melody','Melody'],['song','Song']]){const b=btn(label,'Show '+label,()=>go(key),'ideaTab',TAB[key]);b.id='ideaTab-'+key;b.dataset.page=key;rail.append(b);}
  const menu=btn('Menu','Tempo, volume and your songs',()=>openSheet('menu'));menu.id='ideaMenu';menu.setAttribute('aria-expanded','false');rail.append(menu);

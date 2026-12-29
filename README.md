@@ -6,7 +6,11 @@ No account. Works offline. Nothing locked.
 
 ![A pink vending machine playing a house beat, with one can for each instrument](images/machine.gif)
 
-**[Open Clankbox](https://clankbox.app)** or download `Clankbox.html` and double-click it. The whole studio is that one file, and it works without the internet.
+**[Open the studio](https://clankbox.app/studio/)** · **[Download Clankbox 1.7](https://github.com/clankboxapp/clankbox/releases/latest/download/Clankbox.html)** · [What's new](https://github.com/clankboxapp/clankbox/releases/latest)
+
+The whole studio is that one file. Double-click it, and it works without the internet.
+
+<sub>SHA-256 of `Clankbox.html` 1.7: `dd886b80fab4f804bde7c1031b8f7d3d6b7b4abd82d4f5188d09d13155a02e1a`</sub>
 
 ![The studio, with the Beat Grid above the Piano Roll](images/studio.png)
 
@@ -23,7 +27,9 @@ No account. Works offline. Nothing locked.
 - **More instruments:** FM Duo, Advanced Synth, a sampler, 32 drum pads, 13 built-in drum sounds and two drum kits.
 - **Effects:** EQ, compressor, limiter, reverb, delay, chorus, distortion and more.
 - **Stutter** repeats, reverses, scratches or chops a sound, in time with the song.
-- **Recording** from your microphone, and WAV export, as one file or one for each channel.
+- **Voice.** Sing along with your song, keep several takes and choose the best. **Tune** puts you in key, or turns you into a robot.
+- **Chop and Stretch.** Cut a loop onto drum pads, or fit it to the tempo of your song at the same pitch.
+- **WAV export**, as one file or one for each channel.
 - **A song in a link.** Send it to a friend, and one tap opens it.
 - **On your phone.** Hold it sideways for three simple pages: Drums, Melody and Song. Start an idea there and finish it on a computer.
 - **MIDI files** in and out.
@@ -42,13 +48,24 @@ No account. Works offline. Nothing locked.
 ## Good to know
 
 - It's new, and it has bugs. [Tell me about them](../../issues/new/choose).
-- It works on a phone too, with three simple pages. We've tried it on one Android phone, and for a few minutes on a real iPhone.
 - The app works without the internet. Short song links need it, both to make and to open one, and so does sending a song from your phone to your computer.
-- Use Chrome, Edge or Firefox. Opening a link, the phone screens and saving were tested in WebKit, the engine inside Safari, but not on a real Mac.
+- Use Chrome, Edge or Firefox. It works on a phone too, with three simple pages.
 - It can't load VST plugins.
-- Nobody has tested it with a MIDI keyboard yet.
 - Songs are kept in your browser, and clearing your browser data deletes them. Safari can delete songs that are saved in the browser if you don't open Clankbox for a week. Use **Save to file** to keep them.
 - If a song uses sounds you imported or recorded, choose **Song with sounds** when you save it to a file. That file includes them.
+
+### Where it was tested
+
+| Where | How |
+|---|---|
+| Chrome, Edge and Firefox on Windows | Automatic tests before every release |
+| One Android phone, a Samsung | Tried by hand, but not the new **Tune** |
+| A real iPhone | Tried by hand, for a few minutes, without **Voice** |
+| WebKit, the engine inside Safari | Automatic tests of the phone pages only, without sound. **Voice** and **Tune** were not tested there |
+| A Mac | Not tried yet |
+| A real MIDI keyboard | Not tried yet, only a simulated one |
+
+Something doesn't work on yours? [Tell me](../../issues/new/choose).
 
 ## How it was made
 

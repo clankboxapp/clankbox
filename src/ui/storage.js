@@ -9,6 +9,7 @@ import {saveFailed} from '../core/journal.js';
 import {showReport} from './problems.js';
 import {reviewItems} from '../core/sounds.js';
 import {readPresets} from './presets.js';
+import {onPhone} from './phone.js';
 import {catchUp,saveToFile,sessionName} from './projects.js';
 
 // Device settings live in IndexedDB. Lock handles, progress and the dirty
@@ -29,6 +30,7 @@ function backupDue(now=Date.now()){
 // Closed by hand. It comes back with the next new sound, or after a week.
 const resting=(now=Date.now())=>storageState.closedAt>0&&now-storageState.closedAt<limits.NOTICE_REST&&
  [...library.index.values()].every(item=>item.date<=storageState.closedAt);
+// A phone has neither the Browser nor this menu, so it is not told.
 const DUE='Library backup due · New sounds or 30 days since backup. Use Browser → Library menu → Export library.';
 const keep=(key,value)=>library.db&&!storageState.blocked?library.write(['settings'],s=>s('settings').put(value,key)).catch(e=>storageFailure('Settings',e)):null;
 const OTHER_TAB='This song is open in another tab, so this tab can’t save in the browser. Use Save to file to keep changes made here.';
@@ -48,7 +50,7 @@ async function savingBlocked(){
 function updateStorageNotice(){
  const notice=$('storageNotice');
  const message=storageState.taking?TAKING:storageState.blocked?storageState.free?TAB_CLOSED:OTHER_TAB:
-  storageState.error||library.warning||(storageState.backupRequested>storageState.lastBackup&&storageState.backupRequested>=storageState.addedAt?requested:backupDue()&&!resting()?DUE:'');
+  storageState.error||library.warning||(storageState.backupRequested>storageState.lastBackup&&storageState.backupRequested>=storageState.addedAt?requested:backupDue()&&!resting()&&!onPhone()?DUE:'');
  // The same message again must not take the focus from its button.
  if(message&&!notice.hidden&&notice.firstChild?.textContent===message)return;
  notice.hidden=!message;notice.textContent=message;

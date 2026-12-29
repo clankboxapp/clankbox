@@ -12,7 +12,7 @@ import {kitSound} from '../core/kits.js';
 import {hitNote} from '../core/arp.js';
 import {Drum,SilentInstrument,Synth} from './instruments.js';
 import {AutomationPlayback} from './automation-playback.js';
-import {clipRate,clipVersion,scoreEvents,songScore,timeline} from '../core/clips.js';
+import {clipRate,clipVersion,roundNow,scoreEvents,setRound,songScore,timeline} from '../core/clips.js';
 import {loadCrusher} from './worklets.js';
 import {leavePlace,setPlace} from './place.js';
 import {boundInstrument} from '../plugins.js';
@@ -187,6 +187,7 @@ class AudioEngine{
  // sound whose pitch moves needs no delay, see `onBlock`, and keeps all of its lead.
  soon(){const {currentTime,sampleRate}=this.ctx,block=limits.QUANTUM/sampleRate;return this.whole(currentTime+Math.ceil(.004/block)*block);}
  get playing(){return this.state==='playing';}
+ get loops(){return !!roundNow()||Project.loop;}
  get stepSeconds(){return limits.STEP_TIME/Project.tempo;}
  warp(step){return warp(step,this.frames.length,Project.swing,this.frames.origin);}
  unwarp(step){return unwarp(step,this.frames.length,Project.swing,this.frames.origin);}
@@ -218,7 +219,7 @@ class AudioEngine{
   return this.unwarp(Math.max(this.heardFrom,(time-this.anchor)/this.stepSeconds));
  }
  frame(step){
-  if(!this.frames.length||(!Project.loop&&step>=this.frames.length))return null;
+  if(!this.frames.length||(!this.loops&&step>=this.frames.length))return null;
   return this.frames[Math.floor(step)%this.frames.length];
  }
  startTicker(){
@@ -316,13 +317,14 @@ class AudioEngine{
   const cycle=Math.floor(phase/len);
   return cycle*len+Math.min(len,Math.ceil((phase%len-1e-7)/beatSize())*beatSize());
  }
- play(){
+ // `counting` asks for a bar to count in, also when no notes are recorded.
+ play(counting=false){
   if(this.playing)return;
   this.monitored=new WeakMap();
   this.refreshFrames();
   const start=this.ctx.currentTime+.032;
   this.runStart=start;
-  const count=Project.record&&performanceSettings.countIn&&this.state!=='paused'?Project.numerator:0;
+  const count=counting||Project.record&&!roundNow()&&performanceSettings.countIn&&this.state!=='paused'?Project.numerator:0;
   this.countRemaining=count;this.countTime=start;
   this.countEnd=count?start+count*beatSize()*this.stepSeconds:0;
   this.begin(this.position%this.frames.length,this.countEnd||start);
@@ -333,19 +335,28 @@ class AudioEngine{
   this.mixer?.releaseDucks(time);
   for(const v of this.voices)v.stop(time);
  }
+ // One clip round and round (see clips.js). Called again while it plays, it goes on at the same place with what is new.
+ playRound(round){
+  if(this.playing&&roundNow()){this.change(()=>{setRound({...roundNow(),...round});this.invalidateScore();},false,true);return;}
+  if(this.playing)this.halt();
+  setRound({...round,back:this.position});this.invalidateScore();this.position=0;this.play();
+ }
  halt(paused=false,natural=false){
   if(paused&&!this.playing)return;
+  // What went round is over with it, also after a pause: its places are not those of the song.
+  const round=roundNow();if(round)paused=false;
   this.stopTicker();
   if(this.pendingFrame)cancelAnimationFrame(this.pendingFrame);
   this.pendingFrame=null;
   const time=this.ctx?.currentTime||0;
   if(this.playing)finishRecordings(time);
   this.countRemaining=0;this.countEnd=0;
-  this.position=paused?this.at(time)%this.frames.length:0;
+  this.position=paused?this.at(time)%this.frames.length:round?.back??0;
   this.state=paused?'paused':'stopped';
   this.automation.reset(time);
   if(!natural){leavePlace(this,time);releaseInputs();stopPreview();this.silence(time);}
-  paintTransport();
+  if(round){setRound(null);this.invalidateScore();}
+  paintTransport();round?.ended?.();
  }
  // Rebuild only the unsounded lookahead. Keeping an absolute clock across
  // ordinary ticks avoids accumulating callback jitter over a long session.
@@ -369,7 +380,7 @@ class AudioEngine{
    for(const v of this.voices)if(v.scheduled)v.stop(this.ctx.currentTime);
   }
   const phase=this.at(time),goal=to?.(phase),wait=playing?this.waitLeft(this.phaseAt(time)):0;
-  const ending=playing&&!Project.loop&&phase>=this.frames.length;
+  const ending=playing&&!this.loops&&phase>=this.frames.length;
   let pendingStart=playing?Math.max(time,this.anchor+this.startPhase*this.stepSeconds):time;
   const countBeats=(pendingStart-time)/(beatSize()*this.stepSeconds);
   if(playing){
@@ -389,10 +400,10 @@ class AudioEngine{
    this.countEnd=pendingStart;
   }
   this.refreshFrames();
-  if(ending&&!restart&&!Project.loop){
+  if(ending&&!restart&&!this.loops){
    this.halt(false,true);return;
   }
-  this.position=restart?0:to?goal:playing&&Project.loop?phase:phase%this.frames.length;
+  this.position=restart?0:to?goal:playing&&this.loops?phase:phase%this.frames.length;
   const {heardFrom}=this;
   if(playing){
    this.begin(this.position,pendingStart,restart?undefined:Math.min(wait,this.waitAt(this.position)));
@@ -403,7 +414,7 @@ class AudioEngine{
   }else if(this.automation.active||hasMacros())this.automation.reset(this.ctx.currentTime,true);
  }
  playAudio(event,time,elapsed=0){
-  const clip=event.audio,buffer=library.cache.get(clip.sampleId)?.normal;
+  const clip=event.audio,buffer=clip.sound??library.cache.get(clip.sampleId)?.normal;
   if(!buffer)return;
   // Joined in the middle, the clip goes on with the sample it would be at. Its
   // offset is a whole sample of the sound, for the same reason as its start.
@@ -502,7 +513,7 @@ class AudioEngine{
  schedule(){
   if(!this.playing||this.ctx.state!=='running')return;
   const now=this.ctx.currentTime,horizon=now+this.lookahead, len=this.frames.length, dt=this.stepSeconds;
-  if(!Project.loop&&now>=this.anchor+len*dt){this.halt(false,true);return;}
+  if(!this.loops&&now>=this.anchor+len*dt){this.halt(false,true);return;}
   // Skip missed ticks after tab suspension instead of playing a burst of old hits.
   const stale=(now-.008-this.anchor)/dt;
   if(this.next<this.unwarp(stale)-1e-7){
@@ -516,13 +527,13 @@ class AudioEngine{
     if(this.countTime>=now-.008)this.tickClick(Math.max(now,this.countTime),this.countRemaining===Project.numerator);
     this.countRemaining--;this.countTime+=beatSize()*dt;
    }
-   while(Project.loop||this.next<len){
+   while(this.loops||this.next<len){
     const event=this.events[this.eventIndex],start=this.next,time=this.clock(this.due(event,start));
     if(time>=horizon)break;
     this.eventIndex++;this.advanceEvent();
     this.dispatch(event,start,Math.max(now,time));
    }
-   while(Project.loop||this.nextClick<len){
+   while(this.loops||this.nextClick<len){
     const time=this.anchor+this.nextClick*dt;
     if(time>=horizon)break;
     const local=this.nextClick%len;

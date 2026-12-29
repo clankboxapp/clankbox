@@ -39,7 +39,7 @@ export async function drive(job){
  HTMLAnchorElement.prototype.click=function(){};
  const result={line:$('startMsg').textContent,tests:!!(window.clankerTest||window.__testResults)};
  // What stands behind the welcome screen as soon as anything does.
- const behind=await until(()=>getComputedStyle($('studio')).visibility==='visible'&&$('projectName').textContent,'the studio');
+ const behind=await until(()=>getComputedStyle($('studio')).visibility==='visible'&&(!job.open||!$('goOn').hidden)&&$('projectName').textContent,'the studio');
  if(!$('overlay').hidden){$('start').click();await until(()=>$('overlay').hidden,'audio');}
  result.first=[behind,$('projectName').textContent,$('song').classList.contains('on')?'Song':'Pattern',$('time').textContent,$('play').classList.contains('on')].join();
  // Someone who comes back is told where the saved songs are.
@@ -295,7 +295,8 @@ export async function second(step){
  const saved=async()=>{$('saveNow').click();await until(()=>/^Saved .* in this browser/.test($('toast').textContent),'save');$('toast').textContent='';};
  const rows=async()=>{$('openProject').click();const n=(await until(()=>{const r=$('dialog').querySelectorAll('.fileRow button[title^="Open"],.fileRow button:first-child');return r.length&&r;},'projects')).length;$('closeDialog').click();return n;};
  // Once the studio stands behind it, the small button starts with the example. Before that it goes on with the last song.
- const enter=async()=>{if(!$('overlay').hidden){await until(()=>getComputedStyle($('studio')).visibility==='visible','the first screen');$('start').click();await until(()=>$('overlay').hidden,'audio');}};
+ // On a busy machine the studio shows before the last song is read, so its own button is waited for. Every step here has one.
+ const enter=async()=>{if(!$('overlay').hidden){await until(()=>getComputedStyle($('studio')).visibility==='visible'&&!$('goOn').hidden,'the first screen with the last song');$('start').click();await until(()=>$('overlay').hidden,'audio');}};
  if(step==='first'){await enter();await saved();return JSON.stringify({notice:notice(),rows:await rows()});}
  if(step==='first saves'){click(5);await saved();return '{}';}
  if(step==='first reloaded'){await enter();return JSON.stringify({notice:notice()});}

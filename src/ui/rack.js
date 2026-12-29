@@ -4,6 +4,7 @@ import {clamp,pad,range} from '../core/math.js';
 import {Project,soundSlots,makeChannel,newId,newStep,patternById,selectedPattern} from '../core/project.js';
 import {library} from '../storage/library.js';
 import {engine} from '../engine/audio-engine.js';
+import {nameWith} from '../core/free-name.js';
 import {commitEdit} from './history.js';
 import {pluginPicker} from './plugin-picker.js';
 import {capabilities,instrumentFor} from '../core/registry.js';
@@ -46,7 +47,7 @@ function selectChannel(c){
 function addChannel(type,source=null){
  const c=source?structuredClone(source):makeChannel(type);
  if(source){
-  c.id=newId();c.name+=' copy';c.solo=false;
+  c.id=newId();c.name=nameWith(c.name,' copy');c.solo=false;
   let skipped=0;
   for(const macro of c.macros)macro.mappings=macro.mappings.filter(({target})=>{
    if(target.kind==='channel'&&target.id===source.id){target.id=c.id;return true;}

@@ -110,7 +110,7 @@ const soundSlots=c=>instrumentFor(c)?.sounds?.(c)??(capabilities(c).trim&&c.zone
 const feeds=(c,id)=>c.route===id||!!instrumentFor(c)?.outputs?.(c).has(id);
 function sampleRefs(data){
  const ids=data.channels.flatMap(c=>[...capabilities(c).refs.map(key=>c[key]),...soundSlots(c).map(slot=>slot.sampleId)]);
- return new Set(ids.concat(data.playlist.clips.map(c=>c.sampleId)).filter(Boolean));
+ return new Set(ids.concat(data.playlist.clips.flatMap(c=>[c.sampleId,c.stretch?.from,...c.takes??[],...(c.timing??[]).map(t=>t.copy)])).filter(Boolean));
 }
 // Point every use of a library sound at another ID. `links` maps old to new.
 function relinkSounds(data,links){
@@ -119,7 +119,9 @@ function relinkSounds(data,links){
   for(const key of capabilities(c).refs)move(c,key);
   for(const slot of soundSlots(c))move(slot,'sampleId');
  }
- for(const c of data.playlist.clips)move(c,'sampleId');
+ for(const c of data.playlist.clips){move(c,'sampleId');if(c.stretch)move(c.stretch,'from');if(c.takes?.some(id=>links.has(id)))c.takes=[...new Set(c.takes.map(id=>links.get(id)??id))];
+  if(c.timing)c.timing=c.timing.map(t=>{const next={...t,...t.stretch&&{stretch:{...t.stretch}}};move(next,'take');move(next,'copy');if(next.stretch)move(next.stretch,'from');return next;}).filter((t,i,all)=>all.findIndex(o=>o.take===t.take)===i);
+ }
 }
 // A song whose Timeline has something to play opens in Song, every other one in Pattern.
 const opensIn=project=>project.playlist.clips.some(c=>c.type!=='automation')?'song':'pat';

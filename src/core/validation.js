@@ -181,6 +181,10 @@ function validate(doc,dropped=[],repaired=null){
  const integer=(x,a,b)=>Number.isInteger(x)&&num(x,a,b);
  const id=x=>Number.isSafeInteger(x)&&x>0&&x<limits.ID_LIMIT;
  const validName=s=>typeof s==='string'&&s.length>0&&s.length<=limits.TEXT;
+ // What a stretched clip remembers. How it was made is a word, so that a later version can know more of them.
+ const validStretch=s=>obj(s)&&validName(s.from)&&num(s.speed,limits.STRETCH_LEAST,limits.STRETCH_MOST)&&integer(s.pitch,-limits.PITCH_MOST,limits.PITCH_MOST)&&validName(s.way)&&(s.tempo===undefined||num(s.tempo,limits.TEMPO_MIN,limits.TEMPO_MAX));
+ // What a take that does not play now needs to come back as it was.
+ const validTiming=t=>obj(t)&&validName(t.take)&&(t.long===undefined||num(t.long,1/limits.TAKE_LONG,limits.TAKE_LONG))&&(t.copy===undefined?t.stretch===undefined:validName(t.copy)&&validStretch(t.stretch)&&t.stretch.from===t.take);
  const color=x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x);
  const bool=(...args)=>args.every(v=>typeof v==='boolean');
  const list=(x,n)=>Array.isArray(x)&&x.length===n;
@@ -300,7 +304,7 @@ function validate(doc,dropped=[],repaired=null){
   }
   check(integer(c.track,0,limits.TRACKS-1)&&(c.type==='audio'?num:integer)(c.start,0,limits.SONG_LIMIT)&&num(c.offset,0,limits.SONG_LIMIT)&&num(c.length,.000001,limits.SONG_LIMIT),'invalid track, start, offset or length for clip '+c.id);
   if(c.type==='pattern')check(patterns.has(c.patternId)&&Number.isInteger(c.length)&&Number.isInteger(c.offset),'missing pattern or non-integer steps on clip '+c.id);
-  else check(c.type==='audio'&&validName(c.sampleId)&&validName(c.name)&&bool(c.syncTempo)&&num(c.sourceBpm,limits.TEMPO_MIN,limits.TEMPO_MAX)&&(!c.follow||id(c.follow))&&c.length*p.tempo/(limits.STEP_TIME*(c.syncTempo?clamp(p.tempo/c.sourceBpm,limits.CLIP_MIN_RATE,limits.CLIP_MAX_RATE):1))<=limits.SONG_LIMIT,'invalid audio reference or original tempo on clip '+c.id);
+  else check(c.type==='audio'&&(c.takes===undefined||Array.isArray(c.takes)&&c.takes.length<=limits.TAKES_MOST&&c.takes.every(validName))&&(c.stretch===undefined||validStretch(c.stretch))&&(c.timing===undefined||Array.isArray(c.timing)&&c.timing.length<=limits.TAKES_MOST+1&&c.timing.every(validTiming))&&validName(c.sampleId)&&validName(c.name)&&bool(c.syncTempo)&&num(c.sourceBpm,limits.TEMPO_MIN,limits.TEMPO_MAX)&&(!c.follow||id(c.follow))&&c.length*p.tempo/(limits.STEP_TIME*(c.syncTempo?clamp(p.tempo/c.sourceBpm,limits.CLIP_MIN_RATE,limits.CLIP_MAX_RATE):1))<=limits.SONG_LIMIT,'invalid audio reference or original tempo on clip '+c.id);
  }
  return doc;
 }

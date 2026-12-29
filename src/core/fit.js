@@ -53,6 +53,8 @@ function fitClip(c,put){
  const time=(key,low,high)=>put(c,key,low,high,c.type==='pattern',HAIR_STEPS);
  time('start',0,limits.SONG_LIMIT);time('offset',0,limits.SONG_LIMIT);time('length',.000001,limits.SONG_LIMIT);
  put(c,'sourceBpm',limits.TEMPO_MIN,limits.TEMPO_MAX);
+ for(const s of [c.stretch,...(c.timing??[]).map(t=>t.stretch)])if(s){put(s,'speed',limits.STRETCH_LEAST,limits.STRETCH_MOST);if(s.tempo!==undefined)put(s,'tempo',limits.TEMPO_MIN,limits.TEMPO_MAX);}
+ for(const t of c.timing??[])if(t.long!==undefined)put(t,'long',1/limits.TAKE_LONG,limits.TAKE_LONG);
  const points=c.points??[];for(const p of points){put(p,'step',0,c.length,false,HAIR_STEPS);put(p,'value',0,1);}
  // Two points cannot stand on one place. The later one goes a millionth of a step on, or at the end the earlier one back.
  for(let i=1;i<points.length;i++){

@@ -26,8 +26,9 @@ import {refreshPads} from './pads.js';
 let lastMusic=musicalSnapshot(),restoring=false,waitingForSamples=false;
 const historyQueue=[];
 function historyButtons(){
- const {past,future}=Project.history;
- for(const [key,stack] of [['Undo',past],['Redo',future]]){
+ // A window with steps of its own shows and takes back those.
+ const {past,future}=Project.history,own=$('dialog').open&&$('dialog').editor?.steps||Project.history;
+ for(const [key,stack] of [['Undo',own.past],['Redo',own.future]]){
   for(const b of document.querySelectorAll('[data-history="'+key+'"]')){
    b.disabled=!stack.length;
    b.title=stack.length?key+': '+stack.at(-1).label:key+' unavailable';
@@ -119,8 +120,8 @@ function restoreMusic(next){
  paintArp();restored?.();
  if($('dialog').open){
   const editor=$('dialog').editor;
-  if(editor?.lane||editor?.macros)editor.refresh();
-  else if(!editor||byId(editor.channel.id)!==editor.channel)$('dialog').close();
+  if(editor?.lane||editor?.macros||editor?.takes)editor.refresh();
+  else if(!editor?.channel||byId(editor.channel.id)!==editor.channel)$('dialog').close();
   else editor.refresh();
  }
  refreshPads();
@@ -144,6 +145,7 @@ function completeHistory(redo,entry,next){
 function travelHistory(redo){
  flushWheel();
  if(restoring||activeDrags||rendering||projectBusy||!$('overlay').hidden||document.querySelector('#licenceReview[open]'))return;
+ const own=$('dialog').open&&$('dialog').editor?.travel;if(own){own(redo);return;}
  if(waitingForSamples){historyQueue.push(redo);return;}
  const entry=(redo?Project.history.future:Project.history.past).at(-1);
  if(!entry)return;

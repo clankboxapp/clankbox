@@ -1,0 +1,2 @@
+# The build must be the same file on every computer, so Git never changes the ends of lines.
+* text=auto eol=lf

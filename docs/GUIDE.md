@@ -73,6 +73,61 @@ From **Blank Project** choose **Add Channel**, then **Triple Osc**, pick a prese
 - The view stays where you put it while you work. **Fit** shows the whole song.
 - Drag a clip to move it, or its right edge to change its length. Hold Shift and drag to select several.
 
+### Record your voice
+
+1. Put on headphones if you have some, and connect a microphone.
+2. In the **Timeline**, click the track you want to sing on, then **Voice**. The first time, your browser asks whether Clankbox may use the microphone.
+3. You hear one bar of clicks. Then the song plays, and you sing. The track shows a red bar as long as it records.
+4. Press Space to finish. Your recording lies where you sang it, and **Listen** plays it from there.
+
+It works for a guitar or anything else that makes a sound, too. While the song plays already, **Voice** starts at once and without clicks. If something lies on the track you chose, the recording goes to an empty one. The × in the red box throws the recording away. A recording can be 15 minutes long. If you close the page while it runs, the browser asks first.
+
+To record several takes, switch **Region** on and set the loop to the part you want to sing. Every round is a take of its own, so sing it as often as you like. Then click your recording and choose **Takes**. **Listen** plays that part round and round while you click from take to take. The one you click last stays in the song. **Sing another** records one more take after a bar of clicks. If the first half is best in one take and the second half in another, use **Split** in the **Timeline** and choose for each part. A take that you stretched stays stretched while you try the others, and a new one is as long as what you sang to.
+
+**Tune** changes the notes of your voice. Click your recording, then **Tune**. There are three ways:
+
+- **Natural** puts you in key, and you still sound like a singer.
+- **Hard** is the well-known snap: flat notes that jump, without slides.
+- **Robot** puts every word on one note, or on the chords of your song. It works with speech and rap too. Choose the note under **Robot sings**.
+
+**Voice alone** and **With the beat** play your recording round and round. Change the way while it plays, and the sound changes with it. **As sung** is what you recorded, to compare. Natural and Hard take the key from your song, or from your voice when the song has only drums. Change **Key** and **Scale** if it guessed wrong. In the picture the thin line is what you sang and the thick one is what comes out. **Keep** puts the result into the song as one more take. What you sang stays under **Takes**. It works best when only your voice is in the recording, so sing with headphones. If Clankbox can’t hear a clear voice, it says so. Then go closer to the microphone, or use Robot.
+
+Clankbox asks once about your headphones. With them your voice is recorded just as it is, best **With a cable**. **Bluetooth** works too, but the voice sounds thinner, like on the telephone. Without headphones the browser takes the song out of the recording, and that changes your voice too. On some phones nothing of it is left. You change the answer under **Edit**, **Voice settings**.
+
+Do your recordings sit late? Every computer needs a moment to play a sound and to hear it again, wireless headphones above all. Clankbox takes off what the browser tells it. If that is not right, choose **Measure** in **Voice settings** and hold your headphones to the microphone. Ten clicks later the number is right. It stays on this device and is not part of your song. If a number from the browser makes no sense, Clankbox does not use it, and your recording is kept in any case.
+
+Recordings are kept in the folder My voice in the **Browser**. They stay on your computer.
+
+### Chop a loop into slices
+
+A drum loop never quite fits your song, and you can't change a single hit in it. **Chop** solves both.
+
+1. Click a loop in the **Timeline**, then **Chop**. For a sound that is not in the song yet, use the **…** beside it in the **Browser** and choose **Chop into slices**.
+2. Click into the picture to hear a slice. The lines show where Clankbox cuts. **Sensitivity** finds more or fewer hits. Drag a line to move it, and double-click to add or remove one. Undo takes back your last cut.
+3. Look at **Length of the loop**. If it is wrong, choose the right one or type the tempo under **Its tempo**. An end that only fades out does not count.
+4. Click **Put on pads**.
+
+Every slice is now on a drum pad, and a new pattern plays the loop as notes. It follows the tempo of your song, and the pitch stays. Open the **Piano Roll** and move, copy or leave out slices for a new beat. On the pads you can tune, mute or reverse each one. Your loop itself stays as it was.
+
+For chords or a voice, cut by **1/4** or **1/8** instead of **Hits**. A loop can have up to 32 slices, 16 bars and one minute. When your song is much slower than the loop, small gaps appear between the slices.
+
+### Fit a loop to your song
+
+A loop at another tempo runs away from your song. **Stretch** makes it longer or shorter, and its pitch stays.
+
+1. Click the clip in the **Timeline**, then **Stretch**. For a sound that is not in the song yet, use the **…** beside it in the **Browser** and choose **Stretch or change pitch**.
+2. Check **Its tempo**. Clankbox finds it in most loops. If you know better, type it.
+3. Under What it is, choose **Beat or song**, **Chords** or **One voice**.
+4. Compare **Before** and **After**, then click **Keep**.
+
+**Pitch** moves the sound up or down by up to 12 semitones, and its length stays. With **One voice** a singer still sounds like the same person. **Speed** makes a sound slower or faster without following your song.
+
+When you change the tempo of your song later, a button in the **Timeline** says how many clips to fit. One click makes them all again. That always starts from the original, so nothing gets worse. To go back to the original, open **Stretch** again, choose **As it was** and set **Pitch** to 0.
+
+If you cut the clip with **Split** before, only the piece you clicked changes, and the others stay where they are. Under What changes you can choose all pieces instead.
+
+A sound can become at most twice as long or half as long. Small changes sound best. The copies are kept in the folder Stretched in the **Browser**.
+
 ### Playing a part of the song
 
 Click or drag anywhere on the ruler of the **Timeline** to play from there. Hold Shift and drag at least a beat to loop a region, or use the region controls. Click the **Loop region on ×** button in the top bar to return to the whole song with Loop still on.
@@ -125,7 +180,7 @@ Every key of the **Piano Roll** shows its name. Middle C, MIDI note 60, is shown
 
 Click **Add Channel**, then **Sampler**, or drag a sound into the **Beat Grid**.
 
-- Changing the speed of a sound also changes its pitch, like a record that turns faster. That goes for **Speed** in the **Sampler** and for **Clip tempo** in the **Timeline**.
+- Changing the speed of a sound also changes its pitch, like a record that turns faster. That goes for **Speed** in the **Sampler** and for **Clip tempo** in the **Timeline**. **Stretch** changes one without the other.
 - A **Sampler** can hold a different recording for each range of keys. To try it, add Bowed string · Multi to the **Beat Grid** and open **Multisample zones** to edit the low, high and root MIDI keys. Choose **Apply zones** to save.
 - Layer assignments and sample trim markers stay in the song.
 
@@ -294,6 +349,7 @@ Every track becomes a channel with a built-in sound of its kind: bass, keys, pad
 - A song of built-in sounds is always complete as a small JSON file.
 - If the song uses sounds you imported or recorded, choose **Song with sounds**. The `.clankbox` file holds them too and sounds the same on another computer. When someone opens it, the sounds go into their library, and a sound that is already there is not added twice.
 - **Song only** leaves those sounds out. They are silent on another computer.
+- If this browser no longer has one of your sounds, the window names it. **Save anyway** writes the rest, and **Cancel** writes nothing.
 - A damaged or incomplete file is refused, and nothing in your song or library changes.
 
 A browser cannot confirm a download. **Save in browser** therefore gets a blue edge with a ring, and the song still counts as unsaved. Library backups work the same way.
@@ -339,6 +395,7 @@ The phone is for the idea, and the computer is for finishing it. Hold the phone 
 - The arrow at the top takes back your last change on the page you are on. When it is grey, your last change was somewhere else. The menu has an Undo for everything, and it says what it takes back.
 - What you see is what plays. On Drums and Melody the part repeats, and on **Song** you hear the whole song. A dot beside the number of a bar says that something is in it, and a small green light says that it is playing. Change a bar that is not playing, and it comes next.
 - **Song** has your parts from left to right. **+ Add a part** puts one at the end. Tap a part to play it **Again**, move it or **Remove** it. A change in a part is heard everywhere it plays.
+- **Voice**, on **Song**, records you while the song plays. The first time it asks about headphones and plays ten clicks, to learn how late your phone is. After a bar of clicks you sing, and **Done** ends it. **With the beat** plays it in your song, round and round, and **Voice alone** without the rest. **Keep** leaves it in your song, and **Again** records one more take. If it does not sit on the beat, tap **Earlier** or **Later** while the song plays. Bluetooth needs that most, and there Clankbox remembers it for the next time. **Recordings** opens all of this again. **Tune**, in the same window, puts your voice in key or makes it a robot. The blue line in a part is your voice.
 - **Look closer**: spread two fingers, or tap **Closer**. You see half as many boxes, twice as wide. Pinch, or tap **Whole bar**, to go back. It changes nothing in your song.
 - **+** starts **A new beat of my own**, or adds a part to this song: a copy of the one you see, or an empty one. Your song stays in **My songs**.
 - **Menu** has the volume of everything, the tempo, **Mix**, **New beat**, **My songs** and **Redo**, which brings back what you undid. Tap it again to close it. **Mix** has a fader, **Mute** and **Solo** for each sound.

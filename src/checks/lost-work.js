@@ -61,6 +61,8 @@ export async function lostWorkChecks({test,assert,loadDocument,until,nap}){
  });
  await test('Clankbox 1.5.1 · a setting a hair outside its limits: the song saves in the browser, to a file and as a recovery copy, and opens again',async()=>{
   await song([{type:'tripleOsc'}],{size:16});const {master}=Project;master.volume=1.6000001;c().pan=-1.0000002;
+  // Unsaved work of another song, left by a check before this one, would rightly keep its place there.
+  await library.write(['sessions'],s=>s('sessions').clear());
   const key=await saveProject('Hair');let file=null;await writeProjectFile('Hair',null,blob=>{file=blob;});await autosave(true,true);
   const stored=(await library.read('projects',key)).doc,last=(await library.read('sessions','last')).doc;
   for(const [what,doc] of [['browser',stored],['file',JSON.parse(await file.text())],['recovery copy',last]]){readDocument(JSON.stringify(doc));assert(doc.project.master.volume===1.6&&doc.project.channels[0].pan===-1,what+' '+doc.project.master.volume);}

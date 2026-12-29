@@ -45,9 +45,9 @@ async function kept(page,type,action){
   return btoa(s);
  },type).then(s=>Buffer.from(s,'base64'));
 }
-// Since 28.3 a song with own sounds asks which file to write.
+// Since 28.3 a song with own sounds asks which file to write. Since 1.7 it has one choice when none of them is here any more.
 const songOf=async page=>JSON.parse(await kept(page,'json',async()=>{
- await page.click('#saveFile');const only=page.locator('#dialog .projectChoice',{hasText:'Song only'});
+ await page.click('#saveFile');const only=page.locator('#dialog .projectChoice',{hasText:/^(Song only|Save anyway.*without your own sounds)/});
  await page.waitForFunction(()=>window.kept.length||document.querySelector('#dialog .projectChoice, #licenceReview'));
  if(await only.count())await only.click();
  await page.waitForFunction(()=>window.kept.length||document.querySelector('#licenceReview'));

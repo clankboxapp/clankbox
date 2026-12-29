@@ -1,5 +1,7 @@
-import {Project,makePattern,newId,patternById,patternClip} from '../core/project.js';
+import {Project,barSize,makePattern,newId,patternById} from '../core/project.js';
 import {pad} from '../core/math.js';
+import {nameWith} from '../core/free-name.js';
+import {inOrder,orderChanges,orderOf,patternOf,sameOrder} from '../core/song-order.js';
 import {engine} from '../engine/audio-engine.js';
 import {commitEdit} from './history.js';
 import {paintTransport} from './transport.js';
@@ -29,7 +31,7 @@ function patternTools(inPlaylist=false){
   })],
   ['Rename pattern',()=>askName('Rename pattern',p.name,name=>{p.name=name;renderRack();layoutPlaylist();commitEdit('Rename pattern');})],
   ['Clone pattern',()=>{
-   const copy=structuredClone(p);copy.id=newId();copy.name+=' copy';Project.patterns.push(copy);choose(copy.id);
+   const copy=structuredClone(p);copy.id=newId();copy.name=nameWith(copy.name,' copy');Project.patterns.push(copy);choose(copy.id);
    commitEdit('Clone pattern');
   }],
   ['Recolor pattern',()=>{
@@ -47,17 +49,23 @@ function patternTools(inPlaylist=false){
  popup(inPlaylist?$('clipPatterns'):$('patterns'),items);
 }
 function songEditor(){
- const box=modal('Song order'),draft=Project.playlist.clips.filter(c=>c.type==='pattern').sort((a,b)=>a.start-b.start).map(c=>c.patternId),list=el('div');
+ const box=modal('Song order'),clips=()=>Project.playlist.clips,draft=orderOf(clips()),list=el('div'),note=el('p','warning');
  const picker=el('select');options(picker,Project.patterns.map(p=>[p.id,p.name]),Project.pattern);
  picker.title='Pattern to append';
  const add=el('div','flex');
- add.append(picker,btn('Append','Add to end of song',()=>{draft.push(Number(picker.value));render();},'','plus'));
- box.append(el('p','','Apply replaces pattern clips with this sequence on track 1. Audio clips stay in place. Use F5 for overlapping tracks.'),add,list);
+ add.append(picker,btn('Append','Add to end of song',()=>{draft.push({patternId:Number(picker.value)});render();},'','plus'));
+ box.append(el('p','','The patterns play one after the other in this order. Audio clips stay in place. To layer patterns, use the Timeline (F5).'),note,add,list);
+ // Said before Apply, because a row cannot hold what plays together.
+ const warn=()=>{
+  const {layered,gaps,longer}=orderChanges(clips(),draft),n=Math.round(Math.abs(longer)/barSize()*100)/100;note.hidden=!layered&&!gaps;
+  note.textContent='This song has '+[...(layered?['layered clips']:[]),...(gaps?['gaps between its clips']:[])].join(' and ')+'. '+
+   (sameOrder(clips(),draft)?'If you change the order, Apply':'Apply')+' puts everything in a row'+(n?' and makes it '+n+(n===1?' bar ':' bars ')+(longer>0?'longer.':'shorter.'):'.');
+ };
  function render(){
-  list.replaceChildren();
-  draft.forEach((id,i)=>{
+  list.replaceChildren();warn();
+  draft.forEach((entry,i)=>{
    const row=el('div','line');
-   row.append(el('span','grow',pad(i+1)+'   '+patternById(id).name));
+   row.append(el('span','grow',pad(i+1)+'   '+patternById(patternOf(entry)).name));
    if(i)row.append(btn('↑','Move up',()=>{[draft[i-1],draft[i]]=[draft[i],draft[i-1]];render();}));
    if(i<draft.length-1)row.append(btn('↓','Move down',()=>{[draft[i],draft[i+1]]=[draft[i+1],draft[i]];render();}));
    if(draft.length>1)row.append(btn('','Remove entry',()=>{draft.splice(i,1);render();},'icon','close'));
@@ -65,10 +73,8 @@ function songEditor(){
   });
  }
  render();
- actionButton('Apply',()=>{engine.change(()=>{
-  let x=0;
-  const clips=draft.map(id=>{const p=patternById(id),clip=patternClip(p,0,x);x+=p.length;return clip;});
-  engine.invalidateScore();Project.playlist.clips=Project.playlist.clips.filter(c=>c.type!=='pattern').concat(clips);
+ actionButton('Apply',()=>{if(sameOrder(clips(),draft))return;engine.change(()=>{
+  engine.invalidateScore();Project.playlist.clips=inOrder(clips(),draft);
  },Project.mode==='song');paintTransport();commitEdit('Edit song order');layoutPlaylist();});
 }
 

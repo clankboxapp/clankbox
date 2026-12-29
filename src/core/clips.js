@@ -13,6 +13,10 @@ const clipSpan=(c,tempo=Project.tempo)=>c.type==='audio'?c.length/sourceStep(c,t
 // Split anchors store the predecessor ID. Recompute fractional starts from
 // source seconds so tempo changes do not introduce a gap or a double hit. Returns
 // the pieces that lost their left half: gone, of another sound or on another track.
+// Pieces of one recording belong together, also when another take was chosen for one of them.
+// So do a piece and a stretched copy of another one.
+const soundOf=c=>c.stretch?.from??c.sampleId;
+const sameSound=(a,b)=>soundOf(a)===soundOf(b)||a.takes?.includes(soundOf(b))||b.takes?.includes(soundOf(a));
 function alignSplits(clips=Project.playlist.clips,tempo=Project.tempo){
  const byId=new Map(clips.map(c=>[c.id,c]));
  const done=new Set(),loose=[];
@@ -22,7 +26,7 @@ function alignSplits(clips=Project.playlist.clips,tempo=Project.tempo){
   let c=clip;
   while(c.follow&&!done.has(c)){
    const parent=byId.get(c.follow);
-   if(!parent||parent.type!=='audio'||parent.sampleId!==c.sampleId||parent.track!==c.track||seen.has(parent)||parent===c){
+   if(!parent||parent.type!=='audio'||!sameSound(parent,c)||parent.track!==c.track||seen.has(parent)||parent===c){
     delete c.follow;loose.push(c);break;
    }
    seen.add(c);chain.push(c);c=parent;
@@ -68,9 +72,14 @@ export function detachMoved(clips,selected){
 function songLength(){
  return Math.max(1,Project.playlist.clips.reduce((end,c)=>Math.max(end,Math.ceil(c.start+clipSpan(c)-1e-8)),0));
 }
-function audibleClips(){
- const {tracks,clips}=Project.playlist,solo=tracks.some(t=>t.solo);
- return patternRuns(clips.filter(c=>!tracks[c.track].mute&&(!solo||tracks[c.track].solo)));
+// One clip that goes round and round while somebody chooses a sound for it, alone or with the song: {clip, region, alone, play}.
+// `clip` is its ID, and `play` stands in for it, with an audio buffer as `sound`. Nothing of this is in the song.
+let round=null;
+const setRound=to=>{round=to;},roundNow=()=>round;
+function audibleClips(only=null){
+ const {tracks,clips}=Project.playlist,solo=tracks.some(t=>t.solo),heard=c=>!tracks[c.track].mute&&(!solo||tracks[c.track].solo);
+ if(!only)return patternRuns(clips.filter(heard));
+ return patternRuns(clips.filter(c=>c.id===only.clip||heard(c)&&(!only.alone||c.type==='automation')).map(c=>c.id===only.clip&&only.play||c));
 }
 function patternRuns(clips){
  const sorted=[...clips].sort((a,b)=>a.track-b.track||a.start-b.start);
@@ -87,12 +96,12 @@ function patternRuns(clips){
  }
  return runs;
 }
-function timeline(scope=Project.mode==='pat'?'pattern':Project.loop&&Project.playlist.useRegion?'region':'song'){
+function timeline(scope=round?'round':Project.mode==='pat'?'pattern':Project.loop&&Project.playlist.useRegion?'region':'song'){
  const pattern=selectedPattern();
  if(scope==='pattern')return range(pattern.length).map(i=>({pattern,i}));
- const [left,right]=scope==='region'?Project.playlist.region:[0,songLength()];
+ const [left,right]=scope==='round'?round.region:scope==='region'?Project.playlist.region:[0,songLength()];
  const frames=range(right-left).map(i=>({pattern,i:(i+left)%pattern.length,empty:true}));
- frames.origin=left;frames.clips=audibleClips();
+ frames.origin=left;frames.clips=audibleClips(scope==='round'?round:null);
  // The first pattern at a position drives the rack display and recording.
  // All overlapping clips are scheduled independently below.
  for(const clip of frames.clips){
@@ -156,4 +165,4 @@ function scoreEvents(frames){
  });
  return events.sort((a,b)=>a.pos-b.pos);
 }
-export {requestedRate,clipRate,sourceStep,clipSpan,alignSplits,copyRun,songLength,audibleClips,patternRuns,timeline,songScore,clipVersion,scoreEvents};
+export {setRound,roundNow,requestedRate,clipRate,sourceStep,clipSpan,alignSplits,copyRun,songLength,audibleClips,patternRuns,timeline,songScore,clipVersion,scoreEvents};

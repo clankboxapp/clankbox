@@ -613,7 +613,8 @@ async function runChecks(results,suites){
  let files=[];setDownload((blob,name)=>files.push([blob.size,name]));
  // Stems have checks of their own in stems.js.
  for(const b of $('dialogFoot').querySelectorAll('button'))if(b.textContent!=='Export stems')b.click();
- await until(()=>!rendering,'export dialog',15000);
+ // This only says when to give up. How fast an export is has a check of its own in export-speed.js.
+ await until(()=>!rendering,'export dialog',60000);
  assert(files.length===2,'export menu '+$('content').textContent);
  await log('downloads',files.length);$('dialog').close();
  });

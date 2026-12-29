@@ -1,4 +1,6 @@
 import * as limits from './limits.js';
+// A name with something behind it, never longer than a song may hold. No letter is cut in half.
+export const nameWith=(name,end)=>name.slice(0,limits.TEXT-end.length).replace(/[\uD800-\uDBFF]$/,'')+end;
 // “Rain” becomes “Rain 2” when there is one already, and “Rain 2” becomes “Rain 3”. So two songs never look like one.
 export function freeName(name,used){
  if(!used.has(name))return name;

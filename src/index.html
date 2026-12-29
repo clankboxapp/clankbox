@@ -26,7 +26,7 @@
  </div>
  <div class="group historyTools"><button class="icon" data-history="Undo" data-icon="undo" disabled></button><span id="historyCount">0</span><button class="icon" data-history="Redo" data-icon="redo" disabled></button></div>
  <div class="grow"></div>
- <div id="micPanel" class="flex" hidden><span id="micTime" role="status"></span><button id="micStop" class="flat icon" data-icon="stop" title="Stop and save microphone recording" aria-label="Finish recording"></button><button id="micDiscard" class="flat icon" data-icon="close" title="Discard recording" aria-label="Discard recording"></button></div>
+ <div id="micPanel" class="flex" hidden><span id="micTime" role="status"></span><span id="micLevelBox"><i id="micLevel" hidden></i></span><button id="micStop" class="flat icon" data-icon="stop" title="Stop and save microphone recording" aria-label="Finish recording"></button><button id="micDiscard" class="flat icon" data-icon="close" title="Discard recording" aria-label="Discard recording"></button></div>
  <nav class="tabs">
   <button id="layoutSwitch" title="Layout · Choose one or two docked panels" aria-label="Layout" data-icon="layout">Layout</button>
   <button id="viewBrowser" title="Toggle the sound browser (F8)" data-icon="library">Browser <kbd>F8</kbd></button>
@@ -120,6 +120,11 @@
     <button id="clipMove" data-icon="hand" title="Drag to move the view. No clip changes (V)">Move</button>
    </div>
    <div class="grow"></div>
+   <button id="voice" data-icon="mic" title="Record your voice or an instrument while the song plays">Voice</button>
+   <button id="clipTakes" disabled title="Choose between the takes of the selected recording, or sing another">Takes</button>
+   <button id="clipTune" disabled title="Move what was sung in the selected recording to the notes of the song">Tune</button>
+   <button id="clipChop" disabled title="Cut the selected audio clip into slices and put them on drum pads">Chop</button>
+   <button id="clipStretch" disabled title="Make the selected audio clip longer, shorter, higher or lower">Stretch</button>
    <button id="clipTempo" disabled title="Fit the selected audio clips to the tempo. Their speed and pitch change together">Clip tempo</button>
    <button id="clipActions" title="Select, copy, paste, duplicate and delete clips">Edit</button>
    <button id="closePlaylist" class="icon flat" data-icon="close" title="Close Timeline" aria-label="Close Timeline"></button>
@@ -128,6 +133,7 @@
    <label>Snap <select id="clipSnap" title="Timeline grid resolution"><option value="bar" selected>Bar</option><option value="beat">Beat</option><option value="2">1/8</option><option value="1">1/16</option></select></label>
    <button id="regionBtn" data-icon="loop" title="Loop between the markers in Song mode">Region</button>
    <button id="regionSet" class="flat" title="Set loop range from selected clips or the full song">Set range</button>
+   <button id="clipFit" hidden class="primary" title="Make all stretched clips again in the tempo of the song, from their originals">Fit clips</button>
    <div class="grow"></div><span id="songDuration" class="small"></span>
    <div class="group"><button id="plZoomOut" title="Zoom out (−)">−</button><button id="plFit" title="Fit the full song">Fit</button><button id="plZoomIn" title="Zoom in (+)">+</button></div>
   </div>

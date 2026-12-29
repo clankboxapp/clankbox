@@ -12,7 +12,8 @@ test('a zip has the size it says, and the unpacker of the system reads it',t=>{
  try{
   fs.writeFileSync(path.join(folder,'a.zip'),zip);
   if(process.platform!=='win32'){t.skip('only on Windows');return;}
-  const run=spawnSync('powershell',['-NoProfile','-Command','Expand-Archive -LiteralPath a.zip -DestinationPath .'],{cwd:folder,encoding:'utf8'});assert.equal(run.status,0,run.stderr);
+  const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>k.toLowerCase()!=='psmodulepath'));// PowerShell 7 hands on a list that is not for this one.
+  const run=spawnSync('powershell',['-NoProfile','-Command','Expand-Archive -LiteralPath a.zip -DestinationPath .'],{cwd:folder,env,encoding:'utf8'});assert.equal(run.status,0,run.stderr);
   const there=fs.readdirSync(folder).filter(n=>n!=='a.zip').sort();assert.deepEqual(there,files.map(f=>f.name));
   assert.deepEqual(new Uint8Array(fs.readFileSync(path.join(folder,'01 Kick.wav'))),files[0].data);assert.equal(fs.readFileSync(path.join(folder,there[1]),'utf8'),'short');assert.equal(fs.statSync(path.join(folder,'01 Kick.wav')).mtime.getFullYear(),2026);
  }finally{fs.rmSync(folder,{recursive:true,force:true});}

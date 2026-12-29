@@ -9,6 +9,7 @@ import {requestPersistence,storageState} from './storage.js';
 import {engine} from '../engine/audio-engine.js';
 import {commitEdit} from './history.js';
 import {armRecording,endTake,finishRecordings,startPlaying} from './live.js';
+import {fitAll,unfit} from './stretch.js';
 import {$,el,options,semis,toast,toggle} from './dom.js';
 import {syncDirty} from './projects.js';
 import {mixView} from './mixer.js';
@@ -66,6 +67,7 @@ function setTempo(value,record=true){
  if(bpm!==Project.tempo)engine.change(()=>{Project.tempo=bpm;alignSplits();engine.invalidateScore();},false,true);
  $('tempo').value=Project.tempo;
  if(record)commitEdit('Change tempo');layoutPlaylist();
+ const late=record?unfit().length:0;if(late)toast(late===1?'1 stretched clip was made for another tempo.':late+' stretched clips were made for another tempo.',[late===1?'Fit it':'Fit them',fitAll]);
 }
 let taps=[];
 let masterFader,masterKnob,heard='stopped';

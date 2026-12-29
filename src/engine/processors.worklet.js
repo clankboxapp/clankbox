@@ -29,6 +29,18 @@ registerProcessor('clankerstudio-place',class extends AudioWorkletProcessor{
  process(){return false;}
 });
 
+// The microphone, in pieces of 2048 frames with the frame each one begins at. When it gives nothing, silence keeps the time.
+registerProcessor('clankerstudio-mic',class extends AudioWorkletProcessor{
+ constructor(){super();this.open=true;this.sound=null;this.at=0;this.from=0;this.peak=0;this.heard=false;this.port.onmessage=()=>{this.send();this.port.postMessage('end');this.open=false;};}
+ send(){if(!this.at)return;const sound=this.sound.slice(0,this.at);this.port.postMessage({from:this.from,sound,peak:this.peak},[sound.buffer]);this.at=this.peak=0;}
+ process([[input]],[[out]]){
+  if(input)this.heard=true;if(!this.open||!this.heard)return this.open;
+  this.sound??=new Float32Array(2048);if(!this.at)this.from=currentFrame;
+  const n=out.length;for(let i=0;i<n;i++){const v=input?input[i]:0,a=v<0?-v:v;this.sound[this.at+i]=v;if(a>this.peak)this.peak=a;}
+  this.at+=n;if(this.at+n>2048)this.send();return true;
+ }
+});
+
 // Direct form II transposed, normalized by a0. The two shelf filters use
 // alpha = sin(w)/(2 Q) so that their resonance is adjustable too. Steeper
 // types run up to four stages. Returns the number of stages in use.

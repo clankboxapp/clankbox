@@ -115,11 +115,21 @@ settings of the instrument, and `app`.
 
 **Clip.** `id`, `type`, `track` (0–15), `start` and `offset` from 0, and `length` from 0.000001, up to 1,000,000 steps.
 - `pattern`: `patternId`. Start, length and offset are whole. A clip longer than its pattern repeats it. `offset` is where in the pattern it starts.
-- `audio`: `sampleId`, `name`, `syncTempo`, `sourceBpm` (40–300) and, on the right piece of a split, `follow`, the ID of the left one. `length` and `offset` are
+- `audio`: `sampleId`, `name`, `syncTempo`, `sourceBpm` (40–300) and, on the right piece of a split, `follow`, the ID of the left one. Since 1.6 also `takes`, since 1.7 also `stretch` and `timing`, see below. `length` and `offset` are
   seconds of the sound, not steps. Its start may lie between steps. With `syncTempo` it plays at `tempo` / `sourceBpm` times its speed, from half to double.
   Opening a song, and every change of tempo, sets the `start` of a clip with `follow` to the end of its left piece. A `start` in the file that differs is not used. `follow` is dropped, and `start` stays,
-  when the left piece is missing, is no audio clip, has another `sampleId` or lies on another `track`. When pieces follow each other in a circle, only one of them loses `follow` and stays: take the first clip in the list
+  when the left piece is missing, is no audio clip, has another sound that is in neither clip's `takes` (for a clip with `stretch` its sound is `from`, since 1.7), or lies on another `track`. When pieces follow each other in a circle, only one of them loses `follow` and stays: take the first clip in the list
   that is in the circle or leads into it, go from left piece to left piece, and it is the last one before the circle closes. The others are placed after it as usual. A message names the clip that lost `follow`.
+  `takes` is a list of up to 64 sound IDs to choose from. The chosen one is in `sampleId`, and only that one sounds. All of them begin at the same moment, so `offset` and `length` fit each, unless `timing` says otherwise. The list changes no sound, so it has no entry in
+  `needs`: an older version plays the chosen take, names the field in a message and keeps it, but its song files hold only the chosen sound. When `sampleId` is not in the list, it counts as one more take.
+  `stretch` is there when `sampleId` is a copy that was made longer, shorter, higher or lower: `from`, the ID of the original sound, `speed` (0.5–2), how fast the copy is against it, `pitch` (−12–12 whole
+  semitones), `way`, a word for how it was made (`beat`, `chords` or `voice`; any other is kept), and `tempo` (40–300), the tempo of the original, only when the copy is meant to fit the tempo of the song. It fits while `tempo` · `speed`
+  is the `tempo` of the song. `offset` and `length` are seconds of the copy, and `speed` times as many of the original. `takes` belong to the original, which is then the chosen one. The field changes no sound, so it has no entry in `needs`: an older
+  version plays the copy, names the field in a message and keeps it, but its song files do not hold the original. Whoever gives the clip another sound removes the field.
+  `timing` is a list with an entry for every take that is not simply as long as a plain recording: `take`, its ID, `long` (1/64–64, 1 when it is missing), how many seconds it plays for each second of a plain one, because it was sung to a stretched
+  one, and `copy` and `stretch`, only together, for a take that was stretched and does not play now: the `sampleId` and the `stretch` it gets back when it is chosen. `stretch.from` is then `take`. For the chosen take only `long` counts. To go from
+  one take to another, bring `offset` and `length` to the original (`speed` times, with `stretch`), divide them by the `long` of the old take, multiply them by that of the new one, and divide them by its `speed` when it has a `copy`. `start` stays.
+  The field changes no sound, so it has no entry in `needs`.
 - `automation`: `target` and 2–256 `points`, each at a later step: `step` within the clip (0–`length`), `value` (0–1), `curve` (`linear` or `hold`, the way to the next point).
 
 **Strip.** `id` (its number), `name`, `color`, `volume` (0–1.6), `pan`, `width` (0–2, 1 is unchanged), `mute`, `solo`, `invert`, `output` (0–16 for an insert, without a loop, and 0 for the

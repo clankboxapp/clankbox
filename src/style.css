@@ -114,6 +114,9 @@ output .valueEdit.invalid{border-color:var(--error);outline:1px solid var(--erro
 /* While recording, the timer takes the room of two labels. Nothing left of them moves. */
 @media(max-width:1500px){.topbar:has(#micPanel:not([hidden])) :is(#saveFile,#exportNow){width:var(--control);padding:0;font-size:0;gap:0}}
 #micPanel{gap:4px;padding:0 2px 0 8px;border:2px solid var(--text);border-radius:var(--corner-control);background:var(--error);color:var(--ink);font-weight:700}
+#content .tunePicture{display:block;width:100%;height:120px;margin-top:12px;border-radius:var(--corner-control);background:var(--night)}:is(:root[data-phone] #content .tuneKeys,#content .inPairs){display:grid;grid-template-columns:1fr 1fr;gap:12px}#content .tuneKeys[hidden]{display:none}#content .tuneWays{display:flex;margin:10px 0}#content .tuneWays button{flex:1}:root[data-phone] #content .tunePicture{height:46px;margin-top:0}:root[data-phone] #content .tuneWays{margin:6px 0}
+#content .takes{display:grid;gap:6px;margin:12px 0}#content .take{gap:6px}#content .take>.grow{justify-content:flex-start;overflow:hidden;text-overflow:ellipsis}
+#micLevelBox{flex:none;width:44px;height:6px;border-radius:var(--corner-hair);overflow:hidden;background:var(--text)}#micLevelBox:has([hidden]){display:none}#micLevel{display:block;height:100%;width:0;background:var(--ink)}
 #micPanel button{min-height:22px;width:24px;color:var(--ink);background:transparent;border-color:transparent}
 #micPanel button:hover{border-color:var(--ink)}
 .toolbar{flex:none;gap:7px;min-height:var(--play-row);flex-wrap:nowrap}
@@ -1092,6 +1095,7 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
 .ideaBlock canvas{display:block;width:100%;height:100%;min-height:0;border-radius:var(--corner-control);background:color-mix(in srgb,var(--black) 68%,var(--c))}
 .ideaBlock.rest{opacity:.6}
 .ideaBlock.chosen{outline:3px solid var(--text);outline-offset:1px}
+#phone #ideaActs b{flex:none;min-width:104px;color:var(--error);font-size:var(--text-strong)}.ideaLevel{flex:1;min-width:60px;height:10px;overflow:hidden;border-radius:var(--corner-round);background:var(--button)}.ideaLevel i{display:block;height:100%;background:var(--on);transform:scaleX(var(--v,0));transform-origin:0 0}
 .ideaRun{position:absolute;right:8px;bottom:4px;left:8px;height:4px;overflow:hidden;border-radius:var(--corner-round);background:color-mix(in srgb,var(--black) 35%,transparent)}
 .ideaRun i{display:block;height:100%;background:var(--black);transform:scaleX(var(--run,0));transform-origin:0 0}
 #phone .ideaAdd{flex:none;width:104px;min-height:0;border:2px dashed var(--line);border-radius:var(--corner-panel);background:none;font-size:var(--text-strong);font-weight:700;white-space:normal}

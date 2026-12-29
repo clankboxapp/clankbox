@@ -94,8 +94,9 @@ export function renderWorklets(code){
  const wave=classes.get('clankerstudio-wave'),wavetable=classes.get('clankerstudio-wavetable');
  // The Stutter needs a song that goes on. It has runs of its own at the end.
  const stutter=classes.get('clankerstudio-stutter'),place=classes.get('clankerstudio-place');
+ // The microphone gives back what it hears and when, and plays nothing. It has a run of its own as well.
  // The census of the checks counts processors and makes no sound.
- const runs=[...classes].filter(([id,Ctor])=>Ctor!==raw&&Ctor!==hexa&&Ctor!==wave&&Ctor!==wavetable&&Ctor!==stutter&&Ctor!==place&&!id.endsWith('-test-census')).map(([id,Ctor])=>[id,id,Ctor,{},0]);
+ const runs=[...classes].filter(([id,Ctor])=>Ctor!==raw&&Ctor!==hexa&&Ctor!==wave&&Ctor!==wavetable&&Ctor!==stutter&&Ctor!==place&&id!=='clankerstudio-mic'&&!id.endsWith('-test-census')).map(([id,Ctor])=>[id,id,Ctor,{},0]);
  for(const [name,id,edits,rest=0] of [
   ['clankerstudio-eq7 types','clankerstudio-eq7',{b0Type:3,b0Slope:1,b1Type:4,b2Type:2,b3Type:2,b3Slope:1,b4Type:1,b5Type:0,b6Type:1,b6Slope:1}],
   ['clankerstudio-eq7 solo','clankerstudio-eq7',{b1Gain:6,solo:4}],
@@ -145,6 +146,13 @@ export function renderWorklets(code){
   }
   assert(peak>0&&Number.isFinite(sum),id);
   output[name]={frames,peak,sha256:hash.digest('hex')};
+ }
+ {
+  // Two blocks before the first sound, a gap in the middle, then the end.
+  const mic=new (classes.get('clankerstudio-mic'))(),hash=createHash('sha256');let peak=0,heard=0;
+  for(let frame=0;frame<frames;frame+=128){const input=Float32Array.from({length:128},(_,i)=>.7*Math.sin((frame+i)*.05)*Math.cos((frame+i)*.0007)),none=frame<256||frame>=9600&&frame<10240,out=[new Float32Array(128)];scope.currentFrame=frame;mic.process([none?[]:[input]],[out]);assert(!out[0].some(Boolean),'the microphone is heard');}
+  mic.port.onmessage();for(const m of mic.messages)if(m!=='end'){assert(m.from===256+heard,'a piece is missing at '+m.from);heard+=m.sound.length;hash.update(m.sound);peak=Math.max(peak,m.peak);}
+  assert(heard===frames-256&&mic.messages.at(-1)==='end','the microphone gave '+heard);output['clankerstudio-mic']={frames,peak,sha256:hash.digest('hex')};
  }
  delete scope.currentFrame;
  for(const [name,processorOptions] of rawRuns){

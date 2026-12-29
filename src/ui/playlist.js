@@ -15,6 +15,11 @@ import {actionButton,applyDialog,drag,field,modal,moveView,popup,wheelDelta} fro
 import {dock,hidePane,showPane} from './dock.js';
 import {patternTools,pickPattern} from './patterns.js';
 import {clearDrop,loadForPlacement,safe} from './browser.js';
+import {takesWindow} from './takes.js';
+import {tuneWindow} from './tune.js';
+import {chopWindow} from './chop.js';
+import {fitAll,stretchWindow,unfit} from './stretch.js';
+import {voiceBand,voiceSettings} from './voice.js';
 import {openRoll} from './piano-roll.js';
 import {targetInfo} from '../core/automation.js';
 import {channelEvents} from '../core/steps-or-notes.js';
@@ -132,7 +137,8 @@ export const SILENT=.37;
 function drawPlaylist(){
  if(!arrangement.visible)return;
  const a=arrangement,pl=Project.playlist,w=songCanvas.clientWidth,h=songCanvas.clientHeight;
- $('clipTempo').disabled=!placed().some(c=>c.type==='audio');
+ $('clipTempo').disabled=$('clipTakes').disabled=$('clipTune').disabled=$('clipChop').disabled=$('clipStretch').disabled=!placed().some(c=>c.type==='audio');
+ const late=unfit().length;$('clipFit').hidden=!late;$('clipFit').textContent=late===1?'Fit 1 clip':'Fit '+late+' clips';
  if(w<1||h<1)return;
  const g=canvas2d(songCanvas,w,h),bs=barSize(),beat=beatSize(),left=plTime(0),right=plTime(w);
  $('trackTitles').style.transform='translateY('+(-plY.scrollTop)+'px)';
@@ -171,7 +177,7 @@ function drawPlaylist(){
   g.fillStyle=colors.night;g.fillRect(x,y,cw,ch);
   g.globalAlpha=1;g.fillStyle=strip;g.fillRect(x,y,cw,17);
   g.fillStyle=textOn(strip);
-  const label=lane?(info?.label||targetLabel(clip.target)):p?.name||item?.name||clip.name;
+  const label=lane?(info?.label||targetLabel(clip.target)):p?.name||(clip.takes?clip.takes.length+' takes · ':'')+(item?.name||clip.name);
   g.fillText((missing?'Missing · ':info?.idle?'No effect · ':lane?'↗ ':clip.syncTempo?'Sync · ':'')+label,Math.max(3,x+6),y+13);
   if(silent)g.globalAlpha=SILENT;
   g.fillStyle=color;
@@ -228,10 +234,14 @@ function detailedPeaks(buffer){
 }
 function drawSongHead(){
  if(!arrangement.visible)return;
- const x=songX(songPosition());
- if(x===arrangement.head)return;
+ const x=songX(songPosition()),band=voiceBand();
+ if(x===arrangement.head&&!band)return;
  arrangement.head=x;
  const canvas=$('plHead'),g=canvas2d(canvas);
+ if(band){
+  const y=songY(band.track);g.save();g.beginPath();g.rect(0,arrangement.top,canvas.clientWidth,canvas.clientHeight);g.clip();
+  g.fillStyle=colors.error;g.globalAlpha=.55;g.fillRect(songX(band.from),y+2,Math.max(2,band.length*arrangement.px),arrangement.h-4);g.restore();
+ }
  g.fillStyle=colors.text;g.fillRect(Math.round(x),15,2,canvas.clientHeight);
  g.beginPath();g.moveTo(x-6,15);g.lineTo(x+6,15);g.lineTo(x,23);g.fill();
 }
@@ -449,13 +459,15 @@ function installPlaylist(){
    arrangement.tool==='Move'?'grab':arrangement.tool==='Erase'?'not-allowed':!c||arrangement.tool==='Split'?'crosshair':
    pt.x>=songX(c.start+clipSpan(c))-9?'ew-resize':'move';
  };
- $('clipTempo').onclick=()=>clipTempoEditor();
+ $('clipTempo').onclick=()=>clipTempoEditor();$('clipTakes').onclick=()=>takesWindow();$('clipTune').onclick=()=>tuneWindow();
+ $('clipChop').onclick=()=>{const clip=placed().find(c=>c.type==='audio'),item=clip&&library.item(clip.sampleId);if(item)chopWindow(item,clip);};
+ $('clipStretch').onclick=()=>{const clip=placed().find(c=>c.type==='audio'),item=clip&&library.item(clip.sampleId);if(item)stretchWindow(item,clip);};$('clipFit').onclick=()=>fitAll();
  songCanvas.ondblclick=e=>{
   const pt=clipPoint(e);
   if(pt.y<arrangement.top)return;
   const c=clipAt(pt);
   if(c?.type==='automation'&&arrangement.tool!=='Split'){automationEditor(c);return;}
-  if(c?.type==='audio'&&arrangement.tool!=='Split'){clipTempoEditor(c);return;}
+  if(c?.type==='audio'&&arrangement.tool!=='Split'){if(c.takes)takesWindow(c);else clipTempoEditor(c);return;}
   if(c?.type==='pattern'&&arrangement.tool!=='Split'){pickPattern(c.patternId);openRoll();}
  };
  $('songStage').addEventListener('wheel',e=>{
@@ -509,12 +521,12 @@ function installPlaylist(){
  for(const name of ['Draw','Select','Split','Erase','Move'])$('clip'+name).onclick=()=>plTool(name);
  $('clipActions').onclick=()=>popup($('clipActions'),[
   ['Select all   Ctrl+A',selectClips],['Copy   Ctrl+C',copyClips],['Paste   Ctrl+V',pasteClips],
-  ['Duplicate   Ctrl+D',duplicateClips],['Repeat   Ctrl+B',duplicateClips],['Delete   Del',deleteClips,'danger']
+  ['Duplicate   Ctrl+D',duplicateClips],['Repeat   Ctrl+B',duplicateClips],['Delete   Del',deleteClips,'danger'],['Voice settings',voiceSettings]
  ]);
  plTool('Draw');
 }
 
 export {addAudioClip,arrangement,copyClips,deleteClips,drawPlaylist,drawSongHead,duplicateClips,
- editPlaylist,installPlaylist,layoutPlaylist,moveTool,pasteClips,plGrid,plTool,plX,plY,playlistVisible,
+ editPlaylist,installPlaylist,layoutPlaylist,moveTool,pasteClips,placed,plGrid,plTool,plX,plY,playlistVisible,
  selectClips,setRegion,songCanvas,songPosition,songSeek,songX,songY,splitClip,trackDialog,
  zoomSong};

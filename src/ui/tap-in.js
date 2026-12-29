@@ -1,5 +1,6 @@
 // Tap it in: somebody taps a rhythm on one big button, as loosely as they like. After a short pause it stands in the boxes.
 // What the taps mean is found out in core/tap-rhythm.js. Here is the window, and what the song gets.
+import {heardLate} from '../core/late.js';
 import * as limits from '../core/limits.js';
 import {clamp,range} from '../core/math.js';
 import {Project,beatSize,patternById,pianoNote} from '../core/project.js';
@@ -22,7 +23,7 @@ const EXAMPLE=[0,1,2.5,3],BAR=4,LIT=.16;
 function startExample(){
  const {ctx}=engine,size=beatSize();let beat=size*engine.stepSeconds,wait=0;if(rowNow().c.mute||!(beat>0))return;
  // Along with the song it begins on a beat that is heard.
- if(ctx&&engine.playing){const x=engine.at(ctx.currentTime)%size;wait=(size-x)%size*engine.stepSeconds+(ctx.outputLatency||0);}
+ if(ctx&&engine.playing){const x=engine.at(ctx.currentTime)%size;wait=(size-x)%size*engine.stepSeconds+heardLate(ctx);}
  while(beat>=.72)beat/=2;while(beat<.36)beat*=2;
  ui.example={from:performance.now()/1000+wait,beat};
 }
@@ -44,7 +45,7 @@ function company(p,row){
 function heardAt(e){
  const {ctx}=engine,{contextTime=0,performanceTime=0}=ctx.getOutputTimestamp?.()??{},age=clamp((performance.now()-e.timeStamp)/1000,0,1);
  const now=ctx.currentTime-age,out=contextTime+(e.timeStamp-performanceTime)/1000;
- return contextTime&&performanceTime&&out<=now+.05&&out>now-1?out:now-(ctx.outputLatency||ctx.baseLatency||0);
+ return contextTime&&performanceTime&&out<=now+.05&&out>now-1?out:now-heardLate(ctx);
 }
 function tap(e){
  const p=pattern(),row=rowNow();endExample();if(!engine.ctx||!p||!row)return;

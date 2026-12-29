@@ -51,7 +51,7 @@ const fields={
  effect:'id type pluginId pluginVersion bypass mix values',
  Timeline:'tracks clips region useRegion',track:'name color mute solo route',
  'pattern clip':'id type patternId track start length offset',
- 'audio clip':'id type track start length offset sampleId name syncTempo sourceBpm follow',
+ 'audio clip':'id type track start length offset sampleId name syncTempo sourceBpm follow takes stretch timing',stretch:'from speed tempo pitch way','take timing':'take long copy stretch',
  'automation clip':'id type target track start length offset points',point:'step value curve',
  sound:'id name size hash original author source licence tags rootNote','original sound':'id name size',zone:'sampleId root low high'
 };
@@ -108,7 +108,7 @@ export function unknownFields(doc){
  }
  for(const t of p.playlist.tracks)look(t,'track');
  for(const c of p.playlist.clips){
-  look(c,c.type+' clip');
+  look(c,c.type+' clip');if(c.stretch)look(c.stretch,'stretch');for(const t of c.timing??[]){look(t,'take timing');if(t.stretch)look(t.stretch,'stretch');}
   if(c.type==='automation'){look(c.target,'target');for(const point of c.points)look(point,'point');}
  }
  for(const s of doc.samples){look(s,'sound');if(s.original)look(s.original,'original sound');}

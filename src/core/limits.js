@@ -33,7 +33,25 @@ export const LINK_LENGTH=200000, LINK_BYTES=32*MiB, LINK_PIECE=1024, LINK_NOTE=2
 // A short link: the largest locked song that the website keeps, and how many milliseconds storing and fetching may take.
 export const SHORT_PACKET=100*1024, SHORT_STORE=6000, SHORT_FETCH=15000;
 // From the phone to the computer: how long sending may take, and how often the waiting computer says that it is there.
+// A voice recorded along with the song: the longest and the shortest in seconds, how far somebody can move it in ms, how long to
+// wait for the microphone and how often to look after the recording in ms, and below which peak it counts as silent.
+export const VOICE_SECONDS=900, VOICE_LEAST=.1, VOICE_SHIFT=500, VOICE_WAIT=8000, VOICE_LOOK=60, VOICE_QUIET=.001, VOICE_FOLDER='My voice';
+// The most a browser can mean when it says how late sound is, in seconds. Android states about 75 ms too little: that is what one
+// phone measured, and it counts until somebody has measured their own.
+export const LATE_MOST=.5, VOICE_ANDROID=-75;
+// One tap on Earlier or Later moves a recording by this many milliseconds.
+export const VOICE_NUDGE=10;
+// Finding and moving notes stops after this many ms, so that the page can draw.
+export const TUNE_SLICE=12;
+// Takes: the most a clip can hold and the most one recording makes, the seconds kept before and after each round, and how
+// much of a round must have been sung for it to become a take.
+// TAKE_LONG is how many times as long as the plain recordings of a clip another take of it can be.
+export const TAKE_LONG=64, TAKES_MOST=64, VOICE_TAKES=16, VOICE_LEAD=.5, VOICE_KEEP=1;
 export const MEET_SEND=20000, MEET_BEAT=30000;
+// Chop: two cuts lie at least this many seconds apart, and neighbours fade into each other for so long. A loop has at most so many seconds.
+export const CHOP_LEAST=.02, CHOP_FADE=.001, CHOP_SECONDS=60, CHOP_FOLDER='Chopped', CHOP_NUDGE=.002;
+// How slow and how fast a stretched copy may be against its original, and how long the original, in seconds.
+export const STRETCH_LEAST=.5, STRETCH_MOST=2, STRETCH_SECONDS=600, STRETCH_FOLDER='Stretched', PITCH_MOST=12;
 export const THUMBNAIL=256, FFT_SIZE=2048, BINS=FFT_SIZE/2;
 export const EXPORT_WARNING_MIB=512, PCM_FRAMES=32768, RENDER_SECONDS=.25, ZIP_PIECE=4*1024*1024, STEMS_AT_ONCE=4;
 // The end an export finds by itself: at most this long, silent below -80 dB, and a moment after the last sound.

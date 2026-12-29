@@ -69,23 +69,23 @@ function say(text,tag='p',css='infoLine'){
  const line=el(tag,css);line.append(...text.split(/\{([^}]+)\}/).map((part,i)=>i%2?el('b','',part):part));return line;
 }
 const screens=[
- '{Browser} holds the sounds you can use, built in and your own.',
+ '{Browser} holds all sounds, also your own.',
  '{Beat Grid} is where you make a pattern, one row for each sound.',
  '{Piano Roll} is for melodies and chords. {Song} shows the whole song. {Arp} plays chords note by note.',
- '{Timeline} joins patterns into a song.',
- '{Mixer} sets levels and adds effects. {Stutter} chops a sound in time.',
+ '{Timeline} joins patterns into a song. {Voice} records you while it plays. {Chop} slices a loop, {Stretch} fits it.',
+ '{Mixer} sets levels and adds effects. {Stutter} repeats sound in time.',
  'In {Wave Synth}, drag a source onto a knob to move it.'
 ];
 const saving=[
  'Every half minute Clankbox keeps a copy in case of a crash. Your song is saved only when you click {Save in browser}.',
  'Saved songs stay in this browser. Deleting its site data deletes them too. For songs you care about, click {Save to file}. The chain beside it makes a link and stores the song locked on clankbox.app.',
- 'With sounds you recorded or imported, choose {Song with sounds}. Then it plays on another computer too.'
+ 'With sounds you recorded or imported, choose {Song with sounds}. Then it plays elsewhere too.'
 ];
 const silent=[
  'Is something playing? Press Space. {Pattern} plays only the pattern you see, {Song} plays the {Timeline}.',
- 'Is it turned down? Check {Master} at the top, the volume of your computer and whether the browser tab is muted.',
+ 'Is it turned down? Check {Master} at the top, your computer’s volume and whether the browser tab is muted.',
  'Is a channel muted? A lit {M} silences its row, a lit {S} all others.',
- 'Do the bars in the {Master} panel move? Then the sound goes to other speakers. Check the sound output of your computer.'
+ 'Do the bars in the {Master} panel move? Then the sound goes to other speakers. Check your computer’s sound output.'
 ];
 function list(lines,tag='ul'){
  const box=el(tag,'helpList');for(const line of lines)box.append(say(line,'li',''));return box;

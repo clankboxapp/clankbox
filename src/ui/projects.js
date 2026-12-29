@@ -97,13 +97,13 @@ function unsaveable(why,doc){
 }
 function fileName(name){return name.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').trim().slice(0,limits.FILE_NAME)||'Clankbox';}
 // A file with sounds is read back before anything is written. One that would not open is never saved.
-async function songWithSounds(doc){
- const blob=await buildSong(doc);
+async function songWithSounds(doc,told){
+ const blob=await buildSong(doc,told);
  try{await readSong(blob);}catch(error){throw Object.assign(new Error('The file with your sounds would not open again, so nothing was saved. Your song is still open here.'),{unopenable:true,cause:error});}
  return blob;
 }
 // `sounds` puts the song's own sounds into the file.
-async function writeProjectFile(name,picker=window.showSaveFilePicker?.bind(window),fallback=download,sounds=false){
+async function writeProjectFile(name,picker=window.showSaveFilePicker?.bind(window),fallback=download,sounds=false,told=null){
  while(quietSave)await quietSave;
  if(savingProject||projectBusy||rendering)throw Error('Wait for the current operation to finish.');
  applyTyping();
@@ -111,7 +111,7 @@ async function writeProjectFile(name,picker=window.showSaveFilePicker?.bind(wind
  try{saveable(doc);}catch(error){saveFailed('file',error);throw error;}
  savingProject=true;
  try{
-  const blob=sounds?await songWithSounds(doc):new Blob([JSON.stringify(doc)],{type:'application/json'});
+  const blob=sounds?await songWithSounds(doc,told):new Blob([JSON.stringify(doc)],{type:'application/json'});
   const written=await writeFile(blob,suggestedName,sounds?'Clankbox song with sounds':'Clankbox song',picker,fallback);
   if(written){
    toast('Saved '+written);saved('file');markClean(mark);
@@ -125,32 +125,39 @@ async function writeProjectFile(name,picker=window.showSaveFilePicker?.bind(wind
   }
   syncDirty();
  }catch(error){
+  if(error.gone)throw error;
   if(error.name!=='AbortError')saveFailed('file',error);
   if(error.unopenable)throw error;
   if(error.name!=='AbortError')throw Error('Could not save to file. Check folder permissions and free space. '+error.message);
  }finally{savingProject=false;}
 }
 // A song with own sounds goes with them into one file, or without them.
-const writeSong=(name,sounds)=>reviewBefore(projectSamples(Project),safe(()=>writeProjectFile(name,undefined,undefined,sounds).catch(error=>{
+// `told` names the missing ones that the window has spoken of.
+const writeSong=(name,sounds,told=[])=>reviewBefore(projectSamples(Project),safe(()=>writeProjectFile(name,undefined,undefined,sounds,told).catch(error=>{
+ if(error.gone)return saveToFile(name);
  if(!error.unopenable)throw error;
  modal('Nothing was saved').append(el('p','',error.message),el('p','infoLine','You can save the song without your own sounds. Export library backup, in the menu of the Browser, saves the sounds.'));
  $('dialogFoot').append(btn('Song only','Save the song without your own sounds',()=>{$('dialog').close();writeSong(name,false);},'primary'));
 })));
 const saveToFile=safe(async name=>{
  applyTyping();fileComes();
- const write=sounds=>writeSong(name,sounds);
- if(!ownSounds(Project))return write(false);
- const {here,missing,size}=await songSounds(projectDocument(name));
- if(!here.length)return write(false);
- const box=modal('Save to file'),n=here.length;if(onPhone())$('dialogFoot').append(btn('Not now','Go on without saving a file',()=>$('dialog').close()));
+ if(!ownSounds(Project))return writeSong(name,false);
+ const {here,missing,size}=await songSounds(projectDocument(name)),write=sounds=>writeSong(name,sounds,missing);
+ const box=modal('Save to file'),n=here.length,all=n+missing.length;
+ if(missing.length||onPhone())$('dialogFoot').append(btn(missing.length?'Cancel':'Not now','Go on without saving a file',()=>$('dialog').close()));
+ if(missing.length)box.append(el('p','warning',(n?n+' of '+all+' sounds '+(n===1?'is':'are')+' in the file.':all===1?'Its own sound is not in the file.':'None of its '+all+' own sounds is in the file.')+' Missing: '+missing.join(', ')),
+  el('p','infoLine','This browser no longer has '+(missing.length===1?'it, so that part':'them, so those parts')+' of the song '+(missing.length===1?'is':'are')+' silent. Cancel writes nothing.'));
  const choice=(title,description,sounds)=>{
   const button=btn('',title,()=>{$('dialog').close();write(sounds);},'projectChoice');
   button.append(el('strong','',title),el('small','',description));box.append(button);return button;
  };
- choice('Song with sounds',fileName(name)+'.clankbox · With '+(n===1?'your own sound':'your '+n+' own sounds')+' inside, '+sizeLabel(size)+'. Sounds the same on another computer.',true).focus();
+ // Without all of its sounds a file cannot promise to sound the same.
+ if(!n){choice('Save anyway',fileName(name)+'.json · Notes and settings, without your own sounds.',false);$('dialogFoot').lastChild.focus();return;}
+ const first=choice(missing.length?'Save anyway':'Song with sounds',fileName(name)+'.clankbox · With '+(missing.length?n+' of '+all+' sounds':n===1?'your own sound':'your '+n+' own sounds')+' inside, '+sizeLabel(size)+
+  (missing.length?'. The missing '+(all-n===1?'one is':'ones are')+' silent.':'. Sounds the same on another computer.'),true);
+ if(missing.length)$('dialogFoot').lastChild.focus();else first.focus();
  choice('Song only',fileName(name)+'.json · Notes and settings, without your own sounds. On another computer they are silent.',false);
- box.append(el('p','infoLine','Your own sounds in this song: '+here.map(s=>s.name).join(', ')));
- if(missing.length)box.append(el('p','warning','Missing here, so no file can hold them: '+missing.join(', ')));
+ box.append(el('p','infoLine',(missing.length?'In the file: ':'Your own sounds in this song: ')+here.map(s=>s.name).join(', ')));
 });
 function requireDB(){
  if(!library.db)throw Object.assign(new Error('Browser storage is unavailable. Use Save to file to keep a project file.'),{name:'StorageGone'});

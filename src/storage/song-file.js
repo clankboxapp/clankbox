@@ -28,8 +28,10 @@ export async function songSounds(doc){
  }
  return {here,missing,size:once(here).reduce((n,item)=>n+item.size,0)};
 }
-export async function buildSong(source){
- const doc=structuredClone(source),{here}=await songSounds(doc),items=[],files=[];
+export async function buildSong(source,told=null){
+ const doc=structuredClone(source),{here,missing}=await songSounds(doc),items=[],files=[];
+ // A sound that went away since the window named them is a reason to ask again.
+ if(told&&missing.some(name=>!told.includes(name)))throw Object.assign(new Error('A sound of this song is gone.'),{gone:true});
  if(once(here).reduce((n,item)=>n+decodedBytes(item),0)>limits.SONG_DECODED)throw new Error('Its sounds are too long to open together in a browser.');
  for(const item of here){
   const file=await library.original(item.id),ref=doc.samples.find(s=>s.id===item.id);

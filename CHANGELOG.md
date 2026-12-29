@@ -2,6 +2,25 @@
 
 What changed in each version, newest first. [docs/MANUAL.md](docs/MANUAL.md) says how to use and build Clankbox.
 
+## 1.7
+
+This version holds what was planned as 1.6 as well. 1.6 was never published.
+
+- **Tune your voice.** Click your recording and choose **Tune**. **Natural** puts you in key. **Hard** snaps every word flat onto its note. **Robot** puts everything on one note or on the chords of your song, also when you talk or rap. **Voice alone** and **With the beat** play it round and round while you try. What you sang stays, as a take.
+- **Sing on your phone.** **Song** has a **Voice** button too. Clankbox first plays ten clicks and learns how late your phone is, so your voice sits on the beat. Then sing, tap **Done**, listen with **Voice alone** or **With the beat**, and choose **Keep** or **Again**. **Earlier** and **Later** move your voice while the song plays.
+- **Sing along with your song.** The **Timeline** has a **Voice** button. The song plays after a bar of clicks, and what you sing lies in the Timeline where you sang it. Clankbox asks once about headphones: with them your voice is recorded just as it is, best with a cable. If recordings sit late on your computer, **Edit → Voice settings → Measure** corrects it.
+- **Several takes.** With **Region** on, every round of the loop is a take. **Takes** plays them in the song, you choose one, and **Sing another** adds one more. After **Split** each part can use another take.
+- **Quick taps on a slow phone:** when a phone was busy for a moment, a quick tap on a box could open the window of a long one. Now it stays a tap.
+- **Tap it in:** a wrong number from the browser about its own delay can no longer put your taps in the wrong boxes.
+- **Chop a loop.** Click a loop in the **Timeline** and choose **Chop**, or open the menu of a sound in the **Browser**. Clankbox finds the hits and cuts there, or on every 1/4, 1/8 or 1/16. **Put on pads** gives each slice a drum pad of its own and writes a pattern that plays the loop again, in the tempo of your song and at the same pitch. Then change the order in the **Piano Roll**, or tune and reverse single slices.
+- **Fit any loop to your song.** Click a clip in the **Timeline** and choose **Stretch**. Clankbox knows the tempo of most loops and makes yours as long as your song needs it, at the same pitch. Drums keep their edge. **Speed** and **Pitch** go each their own way, and **One voice** keeps a voice sounding like itself when you move it up or down. You get a copy, the original stays.
+- **Changed the tempo? One button** fits all stretched clips again, always from their originals.
+- **Song order** leaves the song alone when you change nothing. Patterns that stay keep their cut and their track, and the window says before **Apply** when layered patterns would end up in a row.
+- **Save to file** says which of your own sounds are missing, also when all of them are, and you can cancel.
+- **Leaving the page while you record** now asks first, for **Voice** and for the microphone in the **Browser**.
+- A copy of a pattern or channel with a very long name no longer stops a song from being saved.
+- **On the phone** a hint about a recording, for example that it is silent, stands in its window and no longer lies over the buttons.
+
 ## 1.5.2
 
 - **From your phone to your computer.** On the computer, **Open Project** has **From my phone**. It shows six letters and a QR code. On the phone, tap **Menu**, then **To my computer**, and type the letters. The song is locked on the phone, and the website passes it on without storing it. Songs with sounds of your own still go as a file.
