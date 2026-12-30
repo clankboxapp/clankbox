@@ -13,6 +13,7 @@ function placeOf(part){
  for(const strip of part.mixer?.strips??[]){const slot=strip.path?.effects.indexOf(part)??-1;if(slot>=0)return stripName(strip.id)+' · slot '+(slot+1);}
  const n=Project.channels.indexOf(part.channel);return n<0?'no longer in the song':'Channel '+(n+1);
 }
+export const hasStopped=part=>part?.fault===stopped;
 // Called by `processorerror`. The node stays silent from then on.
 export function processorStopped(part,message){
  if(part.dead||part.fault===stopped)return;
@@ -34,7 +35,7 @@ export function playbackStatus(engine){
    // A stopped processor with its own dry output is silent even when bypassed.
    const heard=!off||effect?.fault===stopped;
    if(fault&&heard)issues.push({strip:strip.id,slot,type:fx.type,fault,text:stripName(strip.id)+' · slot '+(slot+1)+' · '+(def?.label??fx.type)+' · '+fault});
-   if(!strip.id&&def?.limits&&!off)master.add(fault?'fault':'active');
+   if(!strip.id&&(typeof def?.limits==='function'?def.limits(fx.values):def?.limits)&&!off)master.add(fault?'fault':'active');
   });
  }
  for(const c of Project.channels){

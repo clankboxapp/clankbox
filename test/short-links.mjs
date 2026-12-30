@@ -23,7 +23,7 @@ for(const name of arg('browser','chrome').split(',')){
    },share);
    await p.goto(at);await p.waitForFunction(()=>document.getElementById('goOn')&&getComputedStyle(document.getElementById('studio')).visibility==='visible',null,{timeout:30000});return {p,asked,errors,context};
   };
-  const text=(p,id)=>p.evaluate(id=>document.getElementById(id).textContent.trim(),id),shown=(p,id)=>p.evaluate(id=>!!document.getElementById(id).getClientRects().length,id),shot=async(p,n)=>{if(pictures){mkdirSync(pictures,{recursive:true});await p.screenshot({path:pictures+'/'+name+' '+n+'.png'});}};
+  const text=(p,id)=>p.evaluate(id=>{const n=document.getElementById(id);return id==='toast'&&!n.getClientRects().length?'':n.textContent.trim();},id),shown=(p,id)=>p.evaluate(id=>!!document.getElementById(id).getClientRects().length,id),shot=async(p,n)=>{if(pictures){mkdirSync(pictures,{recursive:true});await p.screenshot({path:pictures+'/'+name+' '+n+'.png'});}};
   const start=async p=>{await p.click('#start');await p.waitForFunction(()=>document.getElementById('overlay').hidden,null,{timeout:20000});},foot=(p,t)=>p.locator('#dialogFoot button',{hasText:t}),ready=(p,t)=>p.waitForFunction(t=>{const b=[...document.querySelectorAll('#dialogFoot button')].find(b=>b.textContent===t);return b&&!b.disabled;},t);
   const sound=name!=='webkit';
 
@@ -35,7 +35,7 @@ for(const name of arg('browser','chrome').split(',')){
   assert(key,'the link is '+short);assert(short.startsWith(server.address));assert.equal('https://clankbox.app/s/'.length+id.length+1+key.length,54);
   assert.equal(a.asked.length,1);const [sent]=a.asked;assert.equal(sent.method,'POST');assert(!sent.url.includes(key)&&!JSON.stringify(sent.headers).includes(key));
   const stored=Buffer.from(env.SONGS.all.get(id));for(const part of [key,Buffer.from(key,'base64url'),'Night'])assert.equal(stored.indexOf(part),-1,'the server gets the key or the name');
-  await a.p.waitForFunction(()=>!document.getElementById('dialog').open);assert.match(await text(a.p,'toast'),/^Link copied\. Paste it/);
+  await a.p.waitForFunction(()=>!document.getElementById('dialog').open&&document.getElementById('toast').getClientRects().length);assert.match(await text(a.p,'toast'),/^Link copied\. Paste it/);
   // The same song again needs no second place, a changed one does.
   await copy();await a.p.keyboard.press('Enter');await a.p.waitForFunction(()=>copied.length===2);assert.equal(a.asked.length,1);assert.equal(await a.p.evaluate(()=>copied[1]),short);
 
@@ -67,7 +67,7 @@ for(const name of arg('browser','chrome').split(',')){
    for(const how of ['off','away']){
     if(how==='off')env.STORING='off';else await a.context.route('**/api/s',r=>r.abort());
     await a.p.fill('#tempo',how==='off'?'132':'133');await a.p.keyboard.press('Enter');const before=await a.p.evaluate(()=>copied.length);await copy();await a.p.keyboard.press('Enter');await a.p.waitForFunction(n=>copied.length>n,before);
-    const long=await a.p.evaluate(()=>copied.at(-1));assert.match(long,/^https:\/\/clankbox\.app\/studio\/#song=1\./);await a.p.waitForFunction(()=>/clankbox\.app could not store the song just now/.test(document.getElementById('toast').textContent));assert.match(await text(a.p,'toast'),/above 2,000 characters/);if(how==='off')await shot(a.p,'long link');
+    const long=await a.p.evaluate(()=>copied.at(-1));assert.match(long,/^https:\/\/clankbox\.app\/studio\/#song=1\./);await a.p.waitForFunction(()=>document.getElementById('toast').getClientRects().length&&/clankbox\.app could not store the song just now/.test(document.getElementById('toast').textContent));assert.match(await text(a.p,'toast'),/above 2,000 characters/);if(how==='off')await shot(a.p,'long link');
     const b=await visit(studio+long.slice(long.indexOf('#')));assert(await shown(b.p,'openLink'));await b.context.close();
     if(how==='off')env.STORING='on';else await a.context.unroute('**/api/s');
    }

@@ -2,12 +2,20 @@
 // and a melody do not become part of it. Nothing of it is saved.
 import {capabilities} from './registry.js';
 import {barSize,Project} from './project.js';
-import {songNotes} from './song-notes.js';
+import {scoreEvents} from './clips.js';
+import {scoreNotes,songNotes} from './song-notes.js';
 
 const KINDS=[[0,4,7],[0,3,7]],STAY=.12,BASS=.35;
 // [{at, keys}] with `at` in steps of the song and keys from 0 to 11, the root first. Empty when nobody plays a note.
-export function songChords(timingOf){
- const {length,notes}=songNotes(timingOf),part=Math.max(1,barSize()/2),all=[];
+export const songChords=timingOf=>chordsIn(songNotes(timingOf));
+// The chords of what plays: of the pattern alone, or of the whole song, also when only a part of it goes round. Steps count as
+// one step each here, so nothing depends on the instruments and an export finds the same.
+export function chordsNow(frames){
+ if(frames.clips)return songChords(()=>({}));
+ return chordsIn(scoreNotes(frames,scoreEvents(frames),()=>({})));
+}
+function chordsIn({length,notes}){
+ const part=Math.max(1,barSize()/2),all=[];
  for(const c of Project.channels){const {pitched,kit}=capabilities(c);if(pitched&&!kit&&c.type!=='drumPads')for(const n of notes.get(c.id))all.push({from:n.start,to:n.start+n.length,key:Math.round(n.key+c.pitch)});}
  return chordsOf(all,length,part);
 }

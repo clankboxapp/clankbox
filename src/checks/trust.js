@@ -71,11 +71,15 @@ export async function trustChecks({test,assert,nap,log,key,until,loadDocument}){
   assert($('limiter').textContent.includes('Limiter off')&&places().every(x=>!x.length),'Amount 0 reads '+$('limiter').textContent);
   putEffect(0,0,'limiter2');assert($('limiter').textContent.includes('Limiter active'),'running limiter');
   // A processor that really throws. Browsers differ on events a page sends itself.
-  await withBroken(effectTypes.limiter2.processor,()=>putEffect(0,0,'limiter2'));
+  putEffect(0,0,'limiter');await withBroken(effectTypes.limiter2.processor,()=>putEffect(0,0,'limiter2'));
   await until(()=>engine.mixer.strips[0].path.effects[0].fault,'the limiter to stop');
   let lists=places();
   assert(lists.every(x=>x.length===1&&x[0].includes('Limiter')&&x[0].includes('stopped')),'stopped limiter '+JSON.stringify(lists));
   assert(!$('limiter').textContent.includes('Limiter active'),'badge after the stop');
+  // The same effect again starts it, with its settings and without an undo step.
+  const slot=Project.master.slots[0],was=JSON.stringify(slot),before=Project.history.past.length;
+  putEffect(0,0,'limiter2');assert($('limiter').textContent.includes('Limiter active')&&places().every(x=>!x.length),'started again');
+  assert(Project.master.slots[0]===slot&&JSON.stringify(slot)===was&&Project.history.past.length===before,'starting it again changed the song');await nap(300);assert(!engine.mixer.strips[0].path.effects[0].fault,'it stopped again');
   putEffect(0,0,'limiter');assert($('limiter').textContent.includes('Limiter active')&&places().every(x=>!x.length),'replaced');
   // A voice of an instrument can stop too.
   const lead=Project.channels.at(-1);await withBroken('clankerstudio-raw',()=>engine.hit(lead));

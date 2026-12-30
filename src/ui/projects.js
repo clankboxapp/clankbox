@@ -36,6 +36,7 @@ import {starter} from '../core/starter.js';
 import {act,journal,saveFailed,saved} from '../core/journal.js';
 import {linksWork} from '../core/song-link.js';
 import {NO_LINKS,offerLink} from './song-link.js';
+import {offerUnfinished} from './voice.js';
 import {fromPhone,meetingsWork} from './meet.js';
 import {asItCame,fileComes,keptAll,nothingYet,onPhone,saveFirst} from './phone.js';
 import {keepNote,savingRisk} from '../core/keep-note.js';
@@ -736,7 +737,7 @@ function installProjects(){
    e.stopPropagation();await startAudio(false,true);
    const record=await library.read('sessions','last');
    if($('overlay').hidden&&record)await openRecovery(record);
-   offerLink();
+   offerLink();await offerUnfinished();
   });
  }));
  if(!testMode)setInterval(()=>{autosave();updateStorageNotice();},limits.AUTOSAVE_MS);

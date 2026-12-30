@@ -96,7 +96,7 @@ Clankbox asks once about your headphones. With them your voice is recorded just 
 
 Do your recordings sit late? Every computer needs a moment to play a sound and to hear it again, wireless headphones above all. Clankbox takes off what the browser tells it. If that is not right, choose **Measure** in **Voice settings** and hold your headphones to the microphone. Ten clicks later the number is right. It stays on this device and is not part of your song. If a number from the browser makes no sense, Clankbox does not use it, and your recording is kept in any case.
 
-Recordings are kept in the folder My voice in the **Browser**. They stay on your computer.
+Recordings are kept in the folder My voice in the **Browser**. They stay on your computer. If the page closes while you sing, open Clankbox again: it asks whether to keep what you sang.
 
 ### Chop a loop into slices
 
@@ -181,7 +181,7 @@ Every key of the **Piano Roll** shows its name. Middle C, MIDI note 60, is shown
 Click **Add Channel**, then **Sampler**, or drag a sound into the **Beat Grid**.
 
 - Changing the speed of a sound also changes its pitch, like a record that turns faster. That goes for **Speed** in the **Sampler** and for **Clip tempo** in the **Timeline**. **Stretch** changes one without the other.
-- A **Sampler** can hold a different recording for each range of keys. To try it, add Bowed string · Multi to the **Beat Grid** and open **Multisample zones** to edit the low, high and root MIDI keys. Choose **Apply zones** to save.
+- A **Sampler** can hold a different recording for each range of keys. To try it, add Bowed string · Multi to the **Beat Grid** and open **Multisample zones** to edit the low, high and root MIDI keys. **Apply zones** or **Done** saves them.
 - Layer assignments and sample trim markers stay in the song.
 
 ## Triple Osc
@@ -217,6 +217,16 @@ You find it in **Essentials**. Three oscillators sound together.
 - For a wide sound raise **Voices** and **Detune**. For a deep one switch on **Sub**.
 - **Load table** takes a WAV with one cycle, or with cycles of 2,048 samples in a row. The table stays inside your song.
 
+## Acid Bass
+
+**Add Channel**, **Synths**, **Acid Bass**. Click **New pattern** until you like the line, press **Play** and turn **Cutoff** slowly.
+
+- **Scream** makes the filter whistle, **Sweep** and **Decay** say how far and how long each note opens it.
+- In a pattern of more than 16 steps that has notes, **New pattern** changes only the steps you see. So the first half can stay while you look for a second one.
+- In the steps, drag a note up or down. **A** makes it loud and bright, **S** lets it slide into the next one. A few of each are enough.
+- In the **Piano Roll**, a note that reaches into the next one slides, and a loud one is an accent.
+- For a whole song out of one line: automate **Cutoff**, let it rise over 16 bars, and add **Drive** near the top.
+
 ## FM Duo
 
 Choose **FM Duo** in **Essentials** for bells, keys and bass.
@@ -227,7 +237,7 @@ Choose **FM Duo** in **Essentials** for bells, keys and bass.
 
 ## Which instrument settings can move during a song
 
-**Triple Osc** and **FM Duo** both support automation of channel volume and pan. **Triple Osc** can also move **Cutoff** and **Resonance**, and **FM Duo** its **Wave**. **Wave Synth** can move **Volume**, **Position**, **Level**, **Cutoff** and **Resonance**. A change of another setting is heard from the next note on.
+**Triple Osc** and **FM Duo** both support automation of channel volume and pan. **Triple Osc** can also move **Cutoff** and **Resonance**, and **FM Duo** its **Wave**. **Wave Synth** can move **Volume**, **Position**, **Level**, **Cutoff** and **Resonance**, and **Acid Bass** all of its knobs. A change of another setting is heard from the next note on.
 
 ## Layout and themes
 
@@ -242,14 +252,40 @@ An insert is a strip of the **Mixer** with its own effects.
 
 - Press **FX** on a playing channel, then route it to a free insert if needed. If other sounds share its insert, a line names them. **Give this one its own track** moves this channel to a free insert, **Use for all of them** leaves everything as it is. Click an empty slot and search for **Delay**. While its **Sync** is on, **Time** is dimmed and has no effect.
 - If all inserts are busy, share an output from the **Beat Grid**. When you add an effect this way, the Mixer names the other channels on that insert.
-- F9 and an empty effect slot open the studio effects: **Finisher**, **Compressor**, **Gate**, **Stutter**, **Studio EQ**, **Limiter**, **Reverb** and **Soft clipper / shaper**. Select an effect to edit it or to load a preset.
-- These effects need a part of the browser called AudioWorklet. If it is missing, or an effect stops, the badge at the bottom of the **Master** panel counts the faults. Click it for the list, which the Mixer and the **Export** panel show too. If AudioWorklet is missing, try clankbox.app, or a newer browser.
+- F9 and an empty effect slot open the studio effects: **Finisher**, **Compressor**, **Multiband compressor**, **Gate**, **Transient shaper**, **Stutter**, **Vocoder**, **Studio EQ**, **Limiter**, **Reverb** and **Soft clipper / shaper**. Select an effect to edit it or to load a preset.
+- These effects need a part of the browser called AudioWorklet. If it is missing, or an effect stops, the badge at the bottom of the **Master** panel counts the faults. Click it for the list, which the Mixer and the **Export** panel show too. To start a stopped effect again, choose **Replace effect** and pick the same one: its settings stay. If AudioWorklet is missing, try clankbox.app, or a newer browser.
 
 ### Compressor: make a bass pump with the kick
 
 Open the **Mixer** (F9), select the insert of the bass or pad, add **Compressor** and choose the **Kick sidechain** preset. **Sidechain** picks which insert controls the level. It listens after that insert’s effects and before its fader and mute, so a muted kick still works.
 
 If other sounds share the kick’s insert, a line under the presets names them. Its button moves the kick to a free insert, without the effects of the shared one, and points **Sidechain** there. Choices that would cause feedback are not listed.
+
+### Transient shaper: drums with more punch
+
+Put **Transient shaper** on the insert of your drums and turn **Attack** up: each hit begins harder. **Body** to the left makes the drums dry and short, to the right the room around them grows. Turn **Level** down if it gets too loud.
+
+### Multiband compressor: a louder song, a calmer bass
+
+**Multiband compressor** presses the lows, the middle and the highs apart from each other. So a loud kick no longer pulls the voice down with it.
+
+- For a whole song, put it last on the **Master** and choose **Louder master**. **Loudness** turns the song up, and **Ceiling** is a level it never passes. If the song sounds flat or tired, turn **Loudness** down again.
+- For one sound, choose **Tame the bass** when some bass notes boom, **Glue the drums** on an insert with all drums, or **Bring the voice forward** on your voice.
+- In the picture, the dashed line of a band is its threshold: what is louder gets pressed. The colour that hangs from the top shows how much. Drag the line up for less, or drag a white border sideways to choose what belongs to a band. **S** plays one band alone.
+- **Neutral** leaves the sound as it was, so you can begin from nothing.
+
+### Vocoder: a synth that speaks your words
+
+**Vocoder** listens to your voice and lets a synth say the same. **Robot** in **Tune** makes a new take out of one recording. The Vocoder works while the song plays, with knobs you can turn and automate, and with any synth of your song.
+
+1. Record your voice with **Voice** in the **Timeline**. Whispering, talking and rapping are fine, you don’t have to hit a note.
+2. Right-click the track of the recording. Under **Audio clips to** choose an insert that nobody uses, then **Apply**.
+3. In the **Mixer**, select that insert, click an empty slot and choose **Vocoder**. Press Play. It speaks on the chords of your song.
+
+- **Every Word** is best when people should understand each word, also with a recording from a phone. It speaks on your chords. **Talking Robot** has one low note, **Choir Machine** is wide and soft, **Whisper Synth** has no note at all, and **Night Drive** glides from chord to chord.
+- Words unclear? Turn **Release** down first, then **Clarity** up or down. **Hiss** is how much of each S and T comes from your own voice. If the room can be heard between the words, turn **Gate** up.
+- **Plays** chooses between whole chords, only their roots, and one note that you set with **Pitch**. **Formant** makes the speaker smaller or bigger without changing the notes.
+- **Synth** can be another insert, for example one with a pad that plays long chords. Only the words are to be heard? Pull the fader of that insert down, the Vocoder still hears it.
 
 ### Gate
 

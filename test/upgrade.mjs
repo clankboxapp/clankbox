@@ -82,7 +82,7 @@ async function before(page,url){
  await page.click('#layoutSwitch');await page.selectOption('#dialog select >> nth=0','cols');
  await page.selectOption('#dialog select >> nth=1','rack');await page.selectOption('#dialog select >> nth=2','mixer');
  await page.click('#dialog button:has-text("Apply layout")');
- await page.click('#saveNow');await page.waitForFunction(()=>/^Saved .* in this browser/.test(document.getElementById('toast').textContent));
+ await page.click('#saveNow');await page.waitForFunction(()=>/^Saved .* in this browser/.test(document.getElementById('toast').textContent)&&document.getElementById('toast').getClientRects().length);
  const saved=await songOf(page),wav=await wavOf(page);
  assert(saved.project.channels.some(c=>c.macros.length)&&saved.project.playlist.clips.some(c=>c.type==='automation'),'the song needs macros and automation');
  await page.locator('#rows [data-i="3"]').first().click();

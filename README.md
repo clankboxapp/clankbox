@@ -6,11 +6,11 @@ No account. Works offline. Nothing locked.
 
 ![A pink vending machine playing a house beat, with one can for each instrument](images/machine.gif)
 
-**[Open the studio](https://clankbox.app/studio/)** · **[Download Clankbox 1.7](https://github.com/clankboxapp/clankbox/releases/latest/download/Clankbox.html)** · [What's new](https://github.com/clankboxapp/clankbox/releases/latest)
+**[Open the studio](https://clankbox.app/studio/)** · **[Download Clankbox 1.8](https://github.com/clankboxapp/clankbox/releases/latest/download/Clankbox.html)** · [What's new](https://github.com/clankboxapp/clankbox/releases/latest)
 
 The whole studio is that one file. Double-click it, and it works without the internet.
 
-<sub>SHA-256 of `Clankbox.html` 1.7: `dd886b80fab4f804bde7c1031b8f7d3d6b7b4abd82d4f5188d09d13155a02e1a`</sub>
+<sub>SHA-256 of `Clankbox.html` 1.8: `2cac798e7a1b51cfa22fa3c2ad54ad5ae4158a8e48128966786c91a88ac57d0b`</sub>
 
 ![The studio, with the Beat Grid above the Piano Roll](images/studio.png)
 
@@ -24,8 +24,10 @@ The whole studio is that one file. Double-click it, and it works without the int
 - **Timeline** for arranging patterns and recordings, and drawing changes over time.
 - **Mixer** with 16 inserts, 4 sends and 6 effect slots on each.
 - **Wave Synth** moves through wave tables. Drag an LFO onto a knob, and the knob moves by itself.
+- **Acid Bass** plays one line that slides and squelches, and rolls a new one in the key of your song.
 - **More instruments:** FM Duo, Advanced Synth, a sampler, 32 drum pads, 13 built-in drum sounds and two drum kits.
-- **Effects:** EQ, compressor, limiter, reverb, delay, chorus, distortion and more.
+- **Effects:** EQ, compressor, multiband compressor, limiter, reverb, delay, chorus, distortion and more.
+- **Vocoder.** Record a sentence, and a synth says it on the chords of your song.
 - **Stutter** repeats, reverses, scratches or chops a sound, in time with the song.
 - **Voice.** Sing along with your song, keep several takes and choose the best. **Tune** puts you in key, or turns you into a robot.
 - **Chop and Stretch.** Cut a loop onto drum pads, or fit it to the tempo of your song at the same pitch.

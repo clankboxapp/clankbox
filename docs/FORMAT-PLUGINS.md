@@ -14,6 +14,7 @@ or a macro may move. `log` settings move evenly in ratio, as [FORMAT.md](FORMAT.
 | `fmDuo` | 1 | FM Duo | on the channel | for its length |
 | `hexa` | 1 | Hexa Synth | on the channel | for its length |
 | `wave` | 1 | Wave Synth | on the channel | for its length |
+| `acid` | 1 | Acid Bass | on the channel | for its length |
 | `drumPads` | 1 | Drum pads | in `kit` | to its own end, or its length on pads with `envelope` |
 | `kick` | 1 | Kick | on the channel | to its own end |
 | `snare` | 1 | Snare | on the channel | to its own end |
@@ -245,6 +246,19 @@ or a macro may move. `log` settings move evenly in ratio, as [FORMAT.md](FORMAT.
 | `l2Rate` | Rate of LFO 2 | `"4 bars"`, `"2 bars"`, `"1 bar"`, `"1/2"`, `"1/4"`, `"1/4 T"`, `"1/8"`, `"1/8 T"`, `"1/16"`, `"1/16 T"`, `"1/32"` |  |  | `"1 bar"` |  |
 | `l3Rate` | Rate of LFO 3 | `"4 bars"`, `"2 bars"`, `"1 bar"`, `"1/2"`, `"1/4"`, `"1/4 T"`, `"1/8"`, `"1/8 T"`, `"1/16"`, `"1/16 T"`, `"1/32"` |  |  | `"1/8"` |  |
 
+### Acid Bass · `acid`
+
+| Setting | Name | Values | Unit | Scale | Default | Automation |
+|---|---|---|---|---|---|---|
+| `shape` | Wave | `"Saw"`, `"Square"` |  |  | `"Saw"` |  |
+| `cutoff` | Cutoff | 50 to 6000 | Hz | log, step 1 | `420` | yes |
+| `scream` | Scream of the filter | 0 to 1 | 1 = 100% |  | `0.72` | yes |
+| `sweep` | Sweep of the filter | 0 to 1 | 1 = 100% |  | `0.5` | yes |
+| `fall` | Decay of the sweep | 0.03 to 2.5 | s | log, step 0.001 | `0.3` | yes |
+| `accent` | Strength of the accents | 0 to 1 | 1 = 100% |  | `0.6` | yes |
+| `slide` | Length of a slide | 0 to 0.5 | s |  | `0.07` | yes |
+| `drive` | Drive | 0 to 1 | 1 = 100% |  | `0.3` | yes |
+
 ### Sampler · `sampler`
 
 | Setting | Name | Values | Unit | Scale | Default | Automation |
@@ -407,10 +421,13 @@ The keys count up from 48, so pad A1 has `key` 48 and B16 has 79. A layer:
 | `gain` | 1 | Gain / utility | 1 |
 | `duck` | 1 | Kick ducking | 1 |
 | `compressor2` | 1 | Compressor | 1 |
+| `multiband` | 1 | Multiband compressor | 1 |
 | `eq7` | 2. Version 1 opens and becomes 2 | Studio EQ | 1 |
 | `finisher` | 1 | Finisher | 1 |
 | `gate` | 1 | Gate | 1 |
+| `transient` | 1 | Transient shaper | 1 |
 | `stutter` | 1 | Stutter | 1 |
+| `vocoder` | 1 | Vocoder | 1 |
 | `limiter2` | 1 | Limiter | 1 |
 | `hall` | 2. Version 1 opens and becomes 2 | Reverb | 0.28 |
 | `shape` | 1 | Soft clipper / shaper | 1 |
@@ -560,6 +577,36 @@ The keys count up from 48, so pad A1 has `key` 48 and B16 has 79. A layer:
 | `knee` | Knee type | `"Hard"`, `"Medium"`, `"Vintage"`, `"Soft"` |  |  | `"Medium"` |  |
 | `sidechain` | Sidechain | `"None"`, `"Insert 1"`, `"Insert 2"`, `"Insert 3"`, `"Insert 4"`, `"Insert 5"`, `"Insert 6"`, `"Insert 7"`, `"Insert 8"`, `"Insert 9"`, `"Insert 10"`, `"Insert 11"`, `"Insert 12"`, `"Insert 13"`, `"Insert 14"`, `"Insert 15"`, `"Insert 16"` |  |  | `"None"` |  |
 
+### Multiband compressor · `multiband`
+
+| Setting | Name | Values | Unit | Scale | Default | Automation |
+|---|---|---|---|---|---|---|
+| `low` | Low border | 60 to 800 | Hz | log, step 1 | `120` |  |
+| `high` | High border | 800 to 12000 | Hz | log, step 1 | `2500` |  |
+| `lowThreshold` | Low threshold | -60 to 0 | dB |  | `-20` | yes |
+| `lowRatio` | Low ratio | 1 to 20 | to 1 | log, step 0.1 | `2` | yes |
+| `lowAttack` | Low attack | 0.1 to 200 | ms | log, step 0.1 | `30` | yes |
+| `lowRelease` | Low release | 5 to 1000 | ms | log, step 0.1 | `180` | yes |
+| `lowGain` | Low gain | -24 to 24 | dB |  | `0` | yes |
+| `lowSolo` | Low solo | `"Off"`, `"On"` |  |  | `"Off"` |  |
+| `lowMute` | Low mute | `"Off"`, `"On"` |  |  | `"Off"` |  |
+| `midThreshold` | Middle threshold | -60 to 0 | dB |  | `-20` | yes |
+| `midRatio` | Middle ratio | 1 to 20 | to 1 | log, step 0.1 | `2` | yes |
+| `midAttack` | Middle attack | 0.1 to 200 | ms | log, step 0.1 | `15` | yes |
+| `midRelease` | Middle release | 5 to 1000 | ms | log, step 0.1 | `140` | yes |
+| `midGain` | Middle gain | -24 to 24 | dB |  | `0` | yes |
+| `midSolo` | Middle solo | `"Off"`, `"On"` |  |  | `"Off"` |  |
+| `midMute` | Middle mute | `"Off"`, `"On"` |  |  | `"Off"` |  |
+| `highThreshold` | High threshold | -60 to 0 | dB |  | `-26` | yes |
+| `highRatio` | High ratio | 1 to 20 | to 1 | log, step 0.1 | `2` | yes |
+| `highAttack` | High attack | 0.1 to 200 | ms | log, step 0.1 | `5` | yes |
+| `highRelease` | High release | 5 to 1000 | ms | log, step 0.1 | `90` | yes |
+| `highGain` | High gain | -24 to 24 | dB |  | `0` | yes |
+| `highSolo` | High solo | `"Off"`, `"On"` |  |  | `"Off"` |  |
+| `highMute` | High mute | `"Off"`, `"On"` |  |  | `"Off"` |  |
+| `loudness` | Loudness | 0 to 24 | dB |  | `4` | yes |
+| `ceiling` | Ceiling | -12 to 0 | dB |  | `-0.3` | yes |
+
 ### Studio EQ · `eq7`
 
 | Setting | Name | Values | Unit | Scale | Default | Automation |
@@ -595,6 +642,15 @@ The keys count up from 48, so pad A1 has `key` 48 and B16 has 79. A layer:
 | `release` | Release | 5 to 2000 | ms | log, step 0.1 | `120` | yes |
 | `closed` | Closed level | 0 to 1 | 1 = 100% |  | `0` | yes |
 
+### Transient shaper · `transient`
+
+| Setting | Name | Values | Unit | Scale | Default | Automation |
+|---|---|---|---|---|---|---|
+| `attack` | Attack | -1 to 1 | 1 = 100% |  | `0` | yes |
+| `body` | Body | -1 to 1 | 1 = 100% |  | `0` | yes |
+| `length` | Length | 20 to 500 | ms | log, step 0.1 | `120` | yes |
+| `level` | Level | -18 to 12 | dB |  | `0` | yes |
+
 ### Stutter · `stutter`
 
 | Setting | Name | Values | Unit | Scale | Default | Automation |
@@ -603,6 +659,26 @@ The keys count up from 48, so pad A1 has `key` 48 and B16 has 79. A layer:
 | `length` | Length | `"1/4"`, `"1/2"`, `"1 bar"`, `"2 bars"` |  |  | `"1 bar"` |  |
 | `smooth` | Smooth | 0.5 to 40 | ms | log, step 0.1 | `5` | yes |
 | `patterns` | Patterns | 12 stutter patterns |  |  | the first is straight, the others are ready ones |  |
+
+### Vocoder · `vocoder`
+
+| Setting | Name | Values | Unit | Scale | Default | Automation |
+|---|---|---|---|---|---|---|
+| `sidechain` | Synth | `"None"`, `"Insert 1"`, `"Insert 2"`, `"Insert 3"`, `"Insert 4"`, `"Insert 5"`, `"Insert 6"`, `"Insert 7"`, `"Insert 8"`, `"Insert 9"`, `"Insert 10"`, `"Insert 11"`, `"Insert 12"`, `"Insert 13"`, `"Insert 14"`, `"Insert 15"`, `"Insert 16"` |  |  | `"None"` |  |
+| `notes` | Plays | `"Chords"`, `"Roots"`, `"One note"` |  |  | `"Chords"` |  |
+| `sound` | Sound | `"Saw"`, `"Pulse"`, `"Breath"` |  |  | `"Saw"` |  |
+| `note` | Pitch | 24 to 84, whole |  |  | `55` | yes |
+| `thick` | Thick | 0 to 1 | 1 = 100% |  | `0.35` | yes |
+| `glide` | Glide | 0 to 1000 | ms | log, step 1 | `10` | yes |
+| `bands` | Bands | 8 to 40, whole |  |  | `24` |  |
+| `formant` | Formant | -12 to 12 | semitones |  | `0` | yes |
+| `hiss` | Hiss | 0 to 1 | 1 = 100% |  | `0.6` | yes |
+| `clarity` | Clarity | 0 to 1 | 1 = 100% |  | `0.7` | yes |
+| `attack` | Attack | 0.5 to 100 | ms | log, step 0.1 | `1.5` | yes |
+| `release` | Release | 5 to 500 | ms | log, step 0.1 | `20` | yes |
+| `gate` | Gate | -80 to -10 | dB |  | `-50` | yes |
+| `width` | Width | 0 to 1 | 1 = 100% |  | `0.4` | yes |
+| `level` | Level | -24 to 24 | dB |  | `0` | yes |
 
 ### Limiter · `limiter2`
 

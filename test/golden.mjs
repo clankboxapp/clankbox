@@ -79,6 +79,8 @@ const stutterRuns=[['clankerstudio-stutter mangler','Drum Mangler',2,[2,7,12]],[
 const waveRuns=[['clankerstudio-wave start',{},60],
  ['clankerstudio-wave everything',{aVoices:7,bOn:'On',bTable:'Vowels',bVoices:3,bPos:.4,subOct:0,noiseLevel:.2,noiseTone:.6,f1Kind:'Low 24',f1Drive:.4,f2On:'On',f2Cut:300,links:[{from:'l1',to:'aPos',amount:.4},{from:'l2',to:'f1Cut',amount:.3},{from:'e2',to:'bPos',amount:-.5},{from:'rand',to:'aPan',amount:.5}]},45],
  ['clankerstudio-wave beside',{aTable:'Sync',aTo:'Both',bOn:'On',bTable:'Broken',bTo:'No filter',f1Kind:'Band',f2On:'On',f2Kind:'Notch',f2Drive:.5,order:'Side by side',l1Sync:'Off',l1Hz:7,links:[{from:'l1',to:'aFine',amount:.4},{from:'e3',to:'f2Cut',amount:.5}]},72]];
+// Acid Bass: a note, a slide into a loud one, and one that starts anew. Each has a processor of its own and they share one line.
+const acidRuns=[['clankerstudio-acid saw',{}],['clankerstudio-acid square',plugins.get('acid').presets.find(p=>p.name==='Soda Can').values]];
 export function renderWorklets(code){
  const rate=48000,frames=32768,output={},classes=new Map();
  class Host{
@@ -93,10 +95,10 @@ export function renderWorklets(code){
  const hexa=classes.get('clankerstudio-hexa');
  const wave=classes.get('clankerstudio-wave'),wavetable=classes.get('clankerstudio-wavetable');
  // The Stutter needs a song that goes on. It has runs of its own at the end.
- const stutter=classes.get('clankerstudio-stutter'),place=classes.get('clankerstudio-place');
+ const stutter=classes.get('clankerstudio-stutter'),acid=classes.get('clankerstudio-acid'),place=classes.get('clankerstudio-place');
  // The microphone gives back what it hears and when, and plays nothing. It has a run of its own as well.
  // The census of the checks counts processors and makes no sound.
- const runs=[...classes].filter(([id,Ctor])=>Ctor!==raw&&Ctor!==hexa&&Ctor!==wave&&Ctor!==wavetable&&Ctor!==stutter&&Ctor!==place&&id!=='clankerstudio-mic'&&!id.endsWith('-test-census')).map(([id,Ctor])=>[id,id,Ctor,{},0]);
+ const runs=[...classes].filter(([id,Ctor])=>Ctor!==raw&&Ctor!==hexa&&Ctor!==wave&&Ctor!==wavetable&&Ctor!==stutter&&Ctor!==acid&&Ctor!==place&&id!=='clankerstudio-mic'&&!id.endsWith('-test-census')).map(([id,Ctor])=>[id,id,Ctor,{},0]);
  for(const [name,id,edits,rest=0] of [
   ['clankerstudio-eq7 types','clankerstudio-eq7',{b0Type:3,b0Slope:1,b1Type:4,b2Type:2,b3Type:2,b3Slope:1,b4Type:1,b5Type:0,b6Type:1,b6Slope:1}],
   ['clankerstudio-eq7 solo','clankerstudio-eq7',{b1Gain:6,solo:4}],
@@ -104,6 +106,7 @@ export function renderWorklets(code){
   ['clankerstudio-hall dense','clankerstudio-hall',{diffusion:.9,highcut:3000}],
   ['clankerstudio-hall sparse','clankerstudio-hall',{diffusion:.1}],
   ['clankerstudio-finisher loud','clankerstudio-finisher',{amount:1,mode:2}],
+  ['clankerstudio-transient hits','clankerstudio-transient',{attack:.8,body:-.6,length:60},.1],
   ['clankerstudio-gate half','clankerstudio-gate',{threshold:-12,release:20,closed:.5},.1]
  ])runs.push([name,id,classes.get(id),edits,rest]);
  for(const [name,id,Ctor,edits,rest] of runs){
@@ -200,7 +203,17 @@ export function renderWorklets(code){
   }
   assert(peak>.05&&Number.isFinite(peak),name);output[name]={frames,peak,sha256:hash.digest('hex')};
  }
- delete scope.currentFrame;
+ for(const [name,edits] of acidRuns){
+  const def=plugins.get('acid'),v={...Object.fromEntries(Object.entries(def.params).map(([k,p])=>[k,p.default])),...edits},hash=createHash('sha256');let peak=0;
+  const line=[[100,7000,33],[6500,14000,45,true],[18000,24000,36]].map(([from,to,note,loud],i)=>({from,to,on:true,params:{frequency:Float32Array.of(440*2**((note-69)/12)),detune:Float32Array.of(0),...Object.fromEntries(def.automated.map(k=>[k,Float32Array.of(v[k])]))},node:new acid({processorOptions:{start:from/rate,slot:1,loud:!!loud,slid:i===1,square:v.shape==='Square',accent:v.accent,level:1}})}));
+  for(let frame=0;frame<frames;frame+=128){
+   const sum=new Float32Array(128),gate=x=>x?[Float32Array.from({length:128},(_,i)=>frame+i>=x.from&&frame+i<x.to?1:0)]:[];scope.currentFrame=frame;scope.currentTime=frame/rate;
+   line.forEach((x,i)=>{if(!x.on)return;const out=new Float32Array(128);x.on=x.node.process([gate(x),gate(i?null:line[1])],[[out]],x.params);for(let k=0;k<128;k++)sum[k]+=out[k];});
+   hash.update(sum);for(const x of sum)peak=Math.max(peak,Math.abs(x));
+  }
+  assert(peak>.05&&Number.isFinite(peak),name);output[name]={frames,peak,sha256:hash.digest('hex')};
+ }
+ scope.currentTime=0;delete scope.currentFrame;
  assert(classes.size>=13);
  return output;
 }

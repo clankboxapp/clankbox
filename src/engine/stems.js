@@ -26,13 +26,14 @@ export function stemList(scope){
 const bytesOf=(seconds,bits)=>Math.round(seconds*engine.ctx.sampleRate)*bits/4+44;
 // How large the zip becomes at most.
 export const stemsSize=(count,seconds,bits)=>count*(bytesOf(seconds,bits)+2*limits.FILE_NAME);
+// Firefox gives each a thread of its own, so a few at a time are faster there. Chrome and Edge have one for all.
+export const stemHands=()=>typeof OfflineAudioContext.prototype.suspend==='function'?1:Math.max(1,Math.min(limits.STEMS_AT_ONCE,(navigator.hardwareConcurrency||2)>>1));
 // Each file is made with the longest end there may be, and all are cut to one length once the last is known.
 export async function renderStems({scope,tail,auto,bits,nameOf,signal},progress=()=>{}){
  const list=stemList(scope),job={signal},range=renderSeconds(scope),most=auto?limits.TAIL_SECONDS:tail,made=[],loud=[];
  if(!list.length)throw new Error('Nothing sounds in this range, so there is no file to make.');
  if(stemsSize(list.length,range+most,bits)>ZIP_LIMIT)throw new Error('These files need more than the 4 GB that a zip file can hold. Choose a shorter loop region or 16-bit PCM.');
  let length=0,rate=0,next=0,ready=0,failed=null;
- // Firefox gives each a thread of its own, so a few at a time are faster there. Chrome and Edge have one for all.
  const parts=list.map(()=>0),stop=new AbortController(),end=()=>stop.abort();signal.addEventListener('abort',end,{once:true});if(signal.aborted)end();
  const make=async i=>{
   const only=list[i],step=n=>{parts[i]=Math.max(parts[i],n);progress(parts.reduce((a,x)=>a+x,0)/(list.length+.2),ready+' of '+list.length+' files ready');},one={signal:stop.signal,bits,parts:[],only};
@@ -42,8 +43,7 @@ export async function renderStems({scope,tail,auto,bits,nameOf,signal},progress=
   length=Math.max(length,last);rate=audio.sampleRate;made[i]={name:nameOf(only.name,i),wav:await encodeWav(audio,bits,step,one)};one.parts.length=0;ready++;step(1);
  };
  const work=async()=>{while(next<list.length&&!failed)try{await make(next++);}catch(error){failed??=error;end();}};
- const alone=typeof OfflineAudioContext.prototype.suspend==='function',hands=alone?1:Math.max(1,Math.min(limits.STEMS_AT_ONCE,(navigator.hardwareConcurrency||2)>>1));
- await Promise.all(Array.from({length:hands},work));signal.removeEventListener('abort',end);checkExport(job);if(failed)throw failed;
+ await Promise.all(Array.from({length:stemHands()},work));signal.removeEventListener('abort',end);checkExport(job);if(failed)throw failed;
 
  const header=wavHeader(length,rate,bits),size=length*bits/4,files=[],pieces=[];
  for(const [i,{name,wav}] of made.entries()){

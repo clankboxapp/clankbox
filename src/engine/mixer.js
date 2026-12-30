@@ -66,6 +66,8 @@ class MixerStrip{
    this.sends.push(send);
   }
  }
+ // The next sync builds the effects anew, with the same settings. For one that stopped.
+ again(){this.path.signature=null;}
  chain(slots){
   const m=this.mixer,ctx=m.ctx,signature=slots.map(s=>s?s.id+'/'+s.type:'').join('|');
   if(this.path?.signature===signature){

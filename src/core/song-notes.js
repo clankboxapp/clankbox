@@ -8,9 +8,10 @@ import {hitNote} from './arp.js';
 
 // Every channel's notes, sorted by their start. `id` is the note's own in its pattern, as the Piano Roll knows it.
 // `timingOf(channel)` tells how long its steps ring.
-export function songNotes(timingOf){
- const frames=timeline('song'),length=frames.length,lists=new Map(Project.channels.map(c=>[c.id,[]]));
- frames.clips=frames.clips.filter(c=>c.type==='pattern');
+export function songNotes(timingOf){const frames=timeline('song');frames.clips=frames.clips.filter(c=>c.type==='pattern');return scoreNotes(frames,songScore(frames),timingOf);}
+// The same for any score: that of the song or of one pattern.
+export function scoreNotes(frames,score,timingOf){
+ const {length}=frames,lists=new Map(Project.channels.map(c=>[c.id,[]]));
  const lasts=new Map(),timings=new Map();
  // A step rings as long at every place, except for the swing. That repeats every second step.
  function ring(c,key,pos){
@@ -18,10 +19,10 @@ export function songNotes(timingOf){
   if(!lasts.has(place)){if(!timings.has(c.id))timings.set(c.id,timingOf(c));lasts.set(place,stepLength(pos,key,{length},timings.get(c.id)));}
   return lasts.get(place);
  }
- for(const event of songScore(frames)){
+ for(const event of score){
   const {pos,pattern,i,channel,clip,span}=event;
   if(!pattern)continue;
-  if(event.note){const {note,key}=hitNote(event,pos);if(note.velocity>0)lists.get(channel.id).push({start:pos,length:span,key,velocity:note.velocity,id:note.id,at:note.start,pattern,clip});continue;}
+  if(event.note){const {note,key}=hitNote(event,pos);if(note.velocity>0)lists.get(channel.id).push({start:pos,length:span??note.length,key,velocity:note.velocity,id:note.id,at:note.start,pattern,clip});continue;}
   for(const c of Project.channels){
    const step=pattern.tracks[c.id][i];
    // Chance is drawn anew in every round of the song, so a step that can play is there, with its `chance`.

@@ -2,6 +2,19 @@
 
 What changed in each version, newest first. [docs/MANUAL.md](docs/MANUAL.md) says how to use and build Clankbox.
 
+## 1.8
+
+- **Multiband compressor, a new effect.** It evens out the lows, the middle and the highs apart from each other, and makes a finished song louder. Drag the two borders and the thresholds in the picture, and see how much each band is pressed. **Louder master**, **Tame the bass**, **Glue the drums** and **Bring the voice forward** are ready to use. **Neutral** leaves the sound exactly as it was. An older version keeps the effect in the song and lets the sound pass.
+- **Vocoder, a new effect.** A synth speaks with your voice. Put it on a recording and press Play: it finds the chords of your song by itself. **Every Word** is the clearest, also with a recording from a phone. **Talking Robot**, **Choir Machine**, **Whisper Synth** and **Night Drive** are ready too, and any other insert can be the synth. The picture moves like a mouth while somebody talks.
+- **Acid Bass, a new instrument.** One line that slides, squelches and screams. **New pattern** rolls a line in the key of your song, as often as you like, and Undo brings the last one back. In a longer pattern with notes it changes only the steps you see. Its window shows sixteen steps: drag a note up or down, **A** makes it loud and bright, **S** lets it slide into the next one. The same notes stand in the **Piano Roll**, where a loud note is an accent and one that reaches into the next slides. All seven knobs can be automated.
+- **Transient shaper, a new effect.** **Attack** gives each hit more punch or softens it, **Body** makes what follows longer or shorter. It works the same on loud and on quiet drums. Try **Punchy drums** or **Dry and tight**.
+- **A recording survives a closed page.** While you record, Clankbox writes down what you sing every second. If the page closes or the browser crashes, it asks on your next visit, and **Keep** puts the recording back where you sang it.
+- **Nothing changed, nothing happens:** **Apply** in a window where you changed nothing leaves no undo step, and **Redo** still works. Choosing the same effect or the same sound again keeps its settings, and an effect that stopped starts again.
+- **Undo** after **Clone pattern** or **New pattern** goes back to the pattern you came from.
+- **Sampler:** **Done** also applies the zones you changed.
+- **Messages stay in sight.** What a window said as it closed was gone with it, such as “Saved” or “Preset saved”. Now it stays on the page for its few seconds.
+- After a new **Song order**, one button plays the song. **Export** warns when all stems together need a lot of memory.
+
 ## 1.7
 
 This version holds what was planned as 1.6 as well. 1.6 was never published.

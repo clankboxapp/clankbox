@@ -137,15 +137,18 @@ async function runChecks(results,suites){
   for(let i=0;i<data.length;i++)data[i]=.2*Math.sin(i*2*Math.PI*440/48000);
  }
  const tone=await encodeWav(buffer,16);
+ // A message that is still on when a window closes has to go on in the page. This looks at every window that any check closes.
+ // An event that is not trusted comes from modal(), which opens the window again at once.
+ const unseen=[];$('dialog').addEventListener('close',e=>{const t=$('toast');if(e.isTrusted&&!$('dialog').open&&!t.hidden&&t.textContent&&!t.getClientRects().length)unseen.push(t.textContent);});
  async function test(name,fn){
   if(!chosen(name)||!name.includes(only)||part&&!part.includes(partOf(name)))return;
   if(skip.has(groupOf(name))){results.skipped.push(name);return;}
-  results.current=name;
+  results.current=name;unseen.length=0;
   $('storageNotice').hidden=false;$('storageNotice').textContent='Test · '+name;
   const t=performance.now();
   try{
    await loadDocument(base);await nap(30);
-   await fn();
+   await fn();await nap(0);assert(!unseen.length,'a message nobody can see: '+unseen);
    results.tests.push({name,ok:true,ms:Math.round(performance.now()-t)});
   }catch(e){
    results.tests.push({name,ok:false,ms:Math.round(performance.now()-t),error:e.message,stack:e.stack});

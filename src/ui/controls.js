@@ -4,7 +4,7 @@ import {act} from '../core/journal.js';
 import {commitEdit} from './history.js';
 import {controlHelp} from './control-help.js';
 import {parseEntry} from '../core/value-entry.js';
-import {$,btn,el,pct,gainText,toast} from './dom.js';
+import {$,btn,el,pct,gainText,placeToast,toast} from './dom.js';
 import {createAutomation} from './automation.js';
 import {closePanel} from './export.js';
 import {installTyping,saveKey,songDraft} from './typing.js';
@@ -307,6 +307,8 @@ function popup(anchor,items){
 let shown=false,late=0;
 export function installModal(){
  $('dialog').addEventListener('close',e=>{
+  // A button often says what it did and closes the window right after.
+  if(e.isTrusted&&!$('dialog').open)placeToast();
   if(e.isTrusted&&late){late--;e.stopImmediatePropagation();return;}
   shown=false;
  },true);

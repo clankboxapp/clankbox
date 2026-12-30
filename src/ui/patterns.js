@@ -4,11 +4,11 @@ import {nameWith} from '../core/free-name.js';
 import {inOrder,orderChanges,orderOf,patternOf,sameOrder} from '../core/song-order.js';
 import {engine} from '../engine/audio-engine.js';
 import {commitEdit} from './history.js';
-import {paintTransport} from './transport.js';
-import {$,btn,el,options} from './dom.js';
+import {paintTransport,setMode,startAudio} from './transport.js';
+import {$,btn,el,options,toast} from './dom.js';
 import {syncDirty} from './projects.js';
 import {hold,renderRack,showPattern} from './rack.js';
-import {arrangement,layoutPlaylist} from './playlist.js';
+import {arrangement,layoutPlaylist,songSeek} from './playlist.js';
 import {actionButton,askName,confirmAction,field,modal,popup} from './controls.js';
 import {displayed} from './dock.js';
 
@@ -27,12 +27,12 @@ function patternTools(inPlaylist=false){
  }
  const items=[
   ['New pattern',()=>askName('New pattern','Pattern '+(Project.patterns.length+1),name=>{
-   const next=makePattern(name,Project.channels,p.length);Project.patterns.push(next);choose(next.id);commitEdit('Create pattern');
+   const next=makePattern(name,Project.channels,p.length);Project.patterns.push(next);choose(next.id);commitEdit('Create pattern',null,p.id);
   })],
   ['Rename pattern',()=>askName('Rename pattern',p.name,name=>{p.name=name;renderRack();layoutPlaylist();commitEdit('Rename pattern');})],
   ['Clone pattern',()=>{
    const copy=structuredClone(p);copy.id=newId();copy.name=nameWith(copy.name,' copy');Project.patterns.push(copy);choose(copy.id);
-   commitEdit('Clone pattern');
+   commitEdit('Clone pattern',null,p.id);
   }],
   ['Recolor pattern',()=>{
    const box=modal('Pattern color'),input=field(box,p.name,el('input'));
@@ -75,7 +75,10 @@ function songEditor(){
  render();
  actionButton('Apply',()=>{if(sameOrder(clips(),draft))return;engine.change(()=>{
   engine.invalidateScore();Project.playlist.clips=inOrder(clips(),draft);
- },Project.mode==='song');paintTransport();commitEdit('Edit song order');layoutPlaylist();});
+ },Project.mode==='song');paintTransport();commitEdit('Edit song order');layoutPlaylist();
+  // Play may still stand on Pattern, and Export takes the whole song.
+  toast('The song has its new order.',['Play the song',()=>{if(engine.playing)engine.halt();setMode('song');songSeek(0);startAudio(true);}]);
+ });
 }
 
 function installPatterns(){

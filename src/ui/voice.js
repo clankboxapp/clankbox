@@ -16,7 +16,9 @@ import {$,btn,el,options,toast,toggle} from './dom.js';
 import {field,modal} from './controls.js';
 import {download,holdPage,importing,loadForPlacement,micSession,safe,setMicSession} from './browser.js';
 import {arrangement,drawPlaylist,editPlaylist,songSeek} from './playlist.js';
-import {autosave,projectBusy,rendering} from './projects.js';
+import {autosave,projectBusy,rendering,sessionName} from './projects.js';
+import {storageState} from './storage.js';
+import {forget,unfinished,writeDown} from '../storage/unfinished.js';
 import {setMode} from './transport.js';
 import {takesWindow} from './takes.js';
 import {nowSong,onPhone,redraw} from './phone.js';
@@ -165,7 +167,7 @@ export async function recordVoice({alone=false,into=null,from:first=null,short=f
   const [from,to]=Project.playlist.region;if(Project.loop&&Project.playlist.useRegion&&(into.start<from||into.start+clipSpan(into)>to))throw new Error('This clip lies outside the loop. Switch Region off, then sing another take.');
   await loadForPlacement(into.sampleId);
  }
- const clean=settings.headphones==='none',s=session=fresh({alone,into,first:into?.start??first,end:discard=>endVoice(discard)});setMicSession(s);holdPage(s,true);
+ const clean=settings.headphones==='none',s=session=fresh({alone,into,first:into?.start??first,end:(discard,leaving)=>endVoice(discard,leaving)});setMicSession(s);holdPage(s,true);
  $('micPanel').hidden=$('micLevel').hidden=false;$('micStop').disabled=true;$('mic').disabled=true;toggle($('voice'),true);show(s,'Allow mic…');redraw();
  try{
   await listen(s,clean);if(session!==s)return;
@@ -175,6 +177,31 @@ export async function recordVoice({alone=false,into=null,from:first=null,short=f
   release(s);
   throw refused(error);
  }
+}
+// Every second what was recorded since then. `now` does not wait for a whole one.
+function copyMore(s,now=false){
+ const done=s.copied??0,frames=s.parts.slice(done).reduce((n,p)=>n+p.length,0);if(!s.copy||!frames||!now&&frames<engine.ctx.sampleRate)return;
+ const piece=new Float32Array(frames);let at=0;for(const p of s.parts.slice(done)){piece.set(p,at);at+=p.length;}s.copied=s.parts.length;s.copy.add(piece);
+}
+// A recording that was running when the page was closed. It waits until other windows are done.
+export async function offerUnfinished(){
+ if(session||micSession||!$('overlay').hidden)return;
+ if(!library.db||storageState.blocked)return;
+ if($('dialog').open){$('dialog').addEventListener('close',()=>setTimeout(safe(offerUnfinished)),{once:true});return;}
+ const [left]=await unfinished().catch(()=>[]);if(!left||$('dialog').open)return;const {id,about,parts}=left,voice=about.kind==='voice';
+ const frames=voice?parts.reduce((n,p)=>n+p.length,0):0,seconds=Math.round(frames/(about.rate||1)),box=modal('A recording from before');
+ box.append(el('p','','Clankbox was closed on '+new Date(about.at).toLocaleString()+' while a recording was running. '+(voice?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' of it is here.':'It is still here.')),el('p','infoLine','Keep puts it into the Browser'+(voice&&!about.alone&&about.song===sessionName?' and into the Timeline, where it was sung.':'.')));
+ $('dialogFoot').append(btn('Throw away','Delete this recording for good',safe(async()=>{await forget(id);$('dialog').close();setTimeout(safe(offerUnfinished));})),btn('Keep','Save this recording',safe(async()=>{
+  const names=new Set([...library.index.values()].map(i=>plainName(i.name)));let item;
+  if(voice){const s={parts,frames};item=await library.add(new Blob(voiceFile(whole(s),about.rate),{type:'audio/wav'}),{name:freeName('Voice 1',names),folder:limits.VOICE_FOLDER,tags:['mic'],licence:'own'});}
+  else item=await library.add(new Blob(parts,{type:about.type}),{name:freeName('Recording 1',names),folder:about.folder,tags:['mic'],licence:'own'});
+  await forget(id);let where='the Browser, under '+item.folder;const place=voice&&!about.alone&&about.song===sessionName?placeVoice({...about,seconds:frames/about.rate}):null;
+  if(place){
+   await loadForPlacement(item.id);const track=trackFor(about.track,place.start,Project.playlist,clipSpan);
+   editPlaylist('Record voice',()=>{const clip=placeAudio(item,track,place.start);Object.assign(clip,{offset:place.offset,length:Math.min(place.length,item.duration-place.offset)});arrangement.selected=new Set([clip.id]);});autosave(true);where=Project.playlist.tracks[track].name;
+  }
+  $('dialog').close();toast(item.name+' is '+(place?'on ':'in ')+where+'.');act('Unfinished recording kept');setTimeout(safe(offerUnfinished));
+ }),'primary'));$('dialogFoot').lastChild.focus();
 }
 // The song starts, with a bar to count in when it stood still. A song that plays already goes on.
 function begin(s){
@@ -190,8 +217,9 @@ function begin(s){
  s.track=s.into?s.into.track:trackFor(onPhone()?Project.playlist.clips.findLast(c=>c.type==='audio')?.track??arrangement.track:arrangement.track,s.step,Project.playlist,clipSpan);
  const started=performance.now();
  s.heard=[];
+ s.copy=storageState.blocked?null:writeDown({kind:'voice',rate:engine.ctx.sampleRate,song:sessionName,began:s.began,beat:s.beat,step:s.step,late:lateness(s),stepSeconds:s.stepSeconds,track:s.track,alone:!!s.alone});
  const look=()=>{
-  s.heard.push(stated(s));
+  s.heard.push(stated(s));copyMore(s);
   const now=engine.ctx.currentTime,time=Math.max(0,Math.floor(now-s.beat)),counting=now<s.beat;
   show(s,counting?'Get ready…':'● '+String(Math.floor(time/60)).padStart(2,'0')+':'+String(time%60).padStart(2,'0'));
   if(performance.now()-started>limits.VOICE_SECONDS*1000){toast('A recording can be '+limits.VOICE_SECONDS/60+' minutes long. This one is saved.');safe(()=>endVoice())();return;}
@@ -208,15 +236,16 @@ function begin(s){
  };
  look();s.timer=setInterval(look,limits.VOICE_LOOK);
 }
-export async function endVoice(discard=false){
+export async function endVoice(discard=false,leaving=false){
  const s=session;if(!s||s.ending)return s?.ending;
+ if(leaving){copyMore(s,true);s.copy?.leave();s.copy=null;}
  return s.ending=(async()=>{
   if(!s.beat){release(s);return;}
   clearInterval(s.timer);const wait=new Promise(ok=>{s.flushed=ok;setTimeout(ok,500);});s.node.port.postMessage('close');await wait;
   if(!s.alone&&!s.loop&&engine.playing&&Project.mode==='song')engine.halt();else if(s.loop&&engine.playing)engine.halt();
   const place=placeVoice({...s,late:lateness(s),seconds:s.frames/engine.ctx.sampleRate}),late=place?.guessed?0:lateness(s);
   $('micStop').disabled=true;$('micTime').textContent='Saving…';
-  if(discard||!place){release(s);if(!discard)toast('That was too short, so nothing was recorded.');return;}
+  if(discard||!place){s.copy?.done();release(s);if(!discard)toast('That was too short, so nothing was recorded.');return;}
   const sound=whole(s),rate=engine.ctx.sampleRate,{track,into}=s,round=s.length*s.stepSeconds,all=[...library.index.values()].map(i=>i.name);
   // What becomes a sound of its own: the takes of a loop, one more take of a clip, or the recording as it is.
   let takes=null;
@@ -241,7 +270,7 @@ export async function endVoice(discard=false){
     arrangement.selected=new Set([clip.id]);
    });
    // At once, because the page may be closed right after it.
-   autosave(true);act('Voice recorded');const where=Project.playlist.tracks[clip.track].name,said=list.length>1?list.length+' takes are on '+where+'. '+item.name+' plays.':item.name+' is on '+where+'.';
+   autosave(true);s.copy?.done();act('Voice recorded');const where=Project.playlist.tracks[clip.track].name,said=list.length>1?list.length+' takes are on '+where+'. '+item.name+' plays.':item.name+' is on '+where+'.';
    const remark=(place.guessed?' Its place is a guess, so listen and move it if you need to.':'')+(s.peak<limits.VOICE_QUIET?(kept().headphones!=='none'?' It is silent. Check which microphone the browser uses.':' It is silent. The browser may have taken your voice out with the song, so try headphones.'):s.peak>=.99?' It was too loud in places. Move back a little, or turn the microphone down.':'');
    if(onPhone()){nowSong();if(remark)remarks.set(item.id,remark.trim());if(songPage())openSheet('voice:'+clip.id);else toast(item.name+' is in your song.'+remark);}
    else toast(said+remark,clip.takes?['Choose',()=>takesWindow(clip)]:['Listen',safe(()=>{if(engine.playing)engine.halt();songSeek(clip.start);engine.play();})]);

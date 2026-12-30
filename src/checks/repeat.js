@@ -3,7 +3,7 @@
 import {calm} from './calm.js';
 import {$} from '../ui/dom.js';
 import {Project,createProject,makeChannel,makeFx,patternClip,pianoNote,toDocument} from '../core/project.js';
-import {engine} from '../engine/audio-engine.js';
+import {engine,maxSchedulerLate,setMaxSchedulerLate} from '../engine/audio-engine.js';
 import {renderAudio} from '../engine/export.js';
 import {library,noteName} from '../storage/library.js';
 import {factoryPCM,starter} from '../core/starter.js';
@@ -288,7 +288,14 @@ export async function repeatChecks({test,assert,nap,log,key,gesture,until,loadDo
    return {hits,done:()=>{delete inst.trigger;}};
   };
   const pass=async(edit,expected)=>{
-   const {hits,done}=watch();engine.halt();engine.play();const from=engine.anchor;await nap(180);edit();
+   const {hits,done}=watch(),worst=maxSchedulerLate;let from,late;
+   // After a freeze longer than its look-ahead, playback skips what it missed. Then the pattern starts anew, before anything is edited.
+   for(let i=0;i<4;i++){
+    // In Firefox the clock of the sound stands still while the page works. After the work above it would jump over the first notes, so it gets a turn first.
+    engine.halt();await nap(40);hits.length=0;setMaxSchedulerLate(0);engine.play();from=engine.anchor;await nap(180);late=maxSchedulerLate;setMaxSchedulerLate(Math.max(worst,late));
+    if(late<60)break;log('Phase 23 R6 the page froze while playing, ms',late);
+   }
+   edit();
    await until(()=>!engine.playing,'end of the pattern');done();
    const kept=hits.filter(([,time,v])=>v&&!(v.cancelled&&v.gateStopped)).filter(([,,v])=>!v.cancelled)
     .map(([k,time])=>k+'@'+Math.round((time-from)/engine.stepSeconds)).sort().join(' ');

@@ -70,14 +70,14 @@ function say(text,tag='p',css='infoLine'){
 }
 const screens=[
  '{Browser} holds all sounds, also your own.',
- '{Beat Grid} is where you make a pattern, one row for each sound.',
+ '{Beat Grid} makes a pattern, one row for each sound.',
  '{Piano Roll} is for melodies and chords. {Song} shows the whole song. {Arp} plays chords note by note.',
  '{Timeline} joins patterns into a song. {Voice} records you while it plays. {Chop} slices a loop, {Stretch} fits it.',
- '{Mixer} sets levels and adds effects. {Stutter} repeats sound in time.',
- 'In {Wave Synth}, drag a source onto a knob to move it.'
+ '{Mixer} sets levels and adds effects. {Stutter} repeats sound in time, {Multiband compressor} makes songs louder, {Vocoder} makes a synth speak.',
+ 'In {Wave Synth}, drag a source onto a knob. {Acid Bass}: {New pattern} rolls a line.'
 ];
 const saving=[
- 'Every half minute Clankbox keeps a copy in case of a crash. Your song is saved only when you click {Save in browser}.',
+ 'Every half minute Clankbox keeps a copy for a crash. Only {Save in browser} saves your song.',
  'Saved songs stay in this browser. Deleting its site data deletes them too. For songs you care about, click {Save to file}. The chain beside it makes a link and stores the song locked on clankbox.app.',
  'With sounds you recorded or imported, choose {Song with sounds}. Then it plays elsewhere too.'
 ];
@@ -85,7 +85,7 @@ const silent=[
  'Is something playing? Press Space. {Pattern} plays only the pattern you see, {Song} plays the {Timeline}.',
  'Is it turned down? Check {Master} at the top, your computer’s volume and whether the browser tab is muted.',
  'Is a channel muted? A lit {M} silences its row, a lit {S} all others.',
- 'Do the bars in the {Master} panel move? Then the sound goes to other speakers. Check your computer’s sound output.'
+ 'Do the bars in the {Master} panel move? Then check your computer’s sound output.'
 ];
 function list(lines,tag='ul'){
  const box=el(tag,'helpList');for(const line of lines)box.append(say(line,'li',''));return box;

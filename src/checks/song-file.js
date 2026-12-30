@@ -31,7 +31,9 @@ export async function songFileChecks({test,assert,until,nap,loadDocument}){
  async function recording(){
   const ctx=engine.ctx,out=ctx.createMediaStreamDestination(),osc=ctx.createOscillator(),chunks=[],rec=new MediaRecorder(out.stream);
   osc.connect(out);osc.start();rec.ondataavailable=e=>chunks.push(e.data);
-  const done=new Promise(ok=>{rec.onstop=ok;});rec.start();await nap(500);rec.stop();await done;osc.stop();osc.disconnect();
+  const done=new Promise(ok=>{rec.onstop=ok;});
+  // By time alone a busy machine gives an empty file, so it goes on until there is sound in it.
+  rec.start(100);await until(()=>chunks.reduce((n,c)=>n+c.size,0)>3000);rec.stop();await done;osc.stop();osc.disconnect();
   return new Blob(chunks,{type:rec.mimeType});
  }
  // A recording, an import, a multisample and a pad kit, all with own sounds.

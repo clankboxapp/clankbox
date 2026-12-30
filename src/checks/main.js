@@ -65,10 +65,15 @@ import {automationJumpChecks} from './automation-jumps.js';
 import {waveSynthChecks} from './wave-synth.js';
 import {arpeggiatorChecks} from './arpeggiator.js';
 import {stutterChecks} from './stutter.js';
+import {multibandChecks} from './multiband.js';
+import {vocoderChecks} from './vocoder.js';
+import {acidChecks} from './acid.js';
+import {transientChecks} from './transient.js';
+import {smallPointChecks} from './small-points.js';
 
 // New files of checks are added here and nowhere else.
-const suites=[usabilityChecks,oscillatorChecks,waveSynthChecks,arpeggiatorChecks,stutterChecks,dynamicsChecks,effectChecks,readoutChecks,rawChecks,
- referenceChecks,hexaChecks,padChecks,protectChecks,trustChecks,repeatChecks,cleanupChecks,reviewChecks,smallFixChecks,songFileChecks,problemChecks,releaseChecks,firstTimerChecks,firstUpdateChecks,secondUpdateChecks,shareChecks,meetChecks,voiceChecks,outsideChecks,exportSpeedChecks,chopChecks,stretchChecks,midiImportChecks,midiExportChecks,phonePageChecks,rollViewChecks,songRollChecks,newSoundChecks,stemChecks,pluginChecks,stepsOrNotesChecks,smallThingsChecks,soundFixChecks,renameChecks,wrongSoundChecks,lostWorkChecks,silentRackChecks,songFormatChecks,beforeLockChecks,lookChecks,windowChecks,readyToLockChecks,sameStartChecks,readyToTestChecks,panelChecks,themeChecks,lastDetailChecks,smoothChecks,automationJumpChecks,firstSongChecks,songChecks];
+const suites=[usabilityChecks,oscillatorChecks,waveSynthChecks,arpeggiatorChecks,stutterChecks,multibandChecks,vocoderChecks,acidChecks,transientChecks,dynamicsChecks,effectChecks,readoutChecks,rawChecks,
+ referenceChecks,hexaChecks,padChecks,protectChecks,trustChecks,repeatChecks,cleanupChecks,reviewChecks,smallFixChecks,songFileChecks,problemChecks,releaseChecks,firstTimerChecks,firstUpdateChecks,secondUpdateChecks,shareChecks,meetChecks,voiceChecks,outsideChecks,smallPointChecks,exportSpeedChecks,chopChecks,stretchChecks,midiImportChecks,midiExportChecks,phonePageChecks,rollViewChecks,songRollChecks,newSoundChecks,stemChecks,pluginChecks,stepsOrNotesChecks,smallThingsChecks,soundFixChecks,renameChecks,wrongSoundChecks,lostWorkChecks,silentRackChecks,songFormatChecks,beforeLockChecks,lookChecks,windowChecks,readyToLockChecks,sameStartChecks,readyToTestChecks,panelChecks,themeChecks,lastDetailChecks,smoothChecks,automationJumpChecks,firstSongChecks,songChecks];
 testHost.seed=seedTestStorage;
 testHost.worklet=source=>brokenTwins+source+captureSource;
 runTestMode(suites);

@@ -117,7 +117,8 @@ the hit is silent.
   own envelope on another node. `voice.end` is the time the sound is over: set it as soon as it is known.
 - **Settings are fields of the channel:** `c.tone`, `c.fade`. So a setting cannot have the name of a field every channel
   has, such as `pitch`, `pan` or `color`. The build stops and names it. The list is `channelFields` in
-  `src/core/describe.js`.
+  `src/core/describe.js`. `says(param, 'one sentence')` gives a knob its own help text. Do that whenever its name
+  means something else in your plugin than in `src/ui/control-help.js`, which speaks for all others.
 - `e.limit(time)` keeps the number of voices in bounds. Call it before making one.
 
 ## What the descriptor can say
@@ -132,7 +133,10 @@ the hit is silent.
 | `latency(slot,rate)` | Whole frames the slot is delayed | 0 |
 | `alignedDry` | The processor sends its delayed dry signal on a second output. Set it whenever there is latency | false |
 | `meters`, `meterHint(stats,silent)`, `lamp` | Input, reduction and output meters, the line below them, a light. The processor must answer `report` | none |
-| `limits` | Counts as a limiter in the Master badge | false |
+| `limits` | Counts as a limiter in the Master badge. A function of the values if it does not always limit | false |
+| `place` | `true`: the audio code can ask `placeAt(frame)` where the song is. `'chords'`: it gets the chords of the song with it, see `src/plugins/vocoder/` | none |
+| `keyed` | A second input, the insert chosen in the parameter `sidechain`. Needs `internal:['mainDelay','keyDelay']` and `alignedDry` | false |
+| `keeps` | Parameters of an effect that loading a preset leaves as they are | none |
 | `hint` | A line under the controls. Longer texts go into `docs/GUIDE.md` | none |
 | `automated` | Parameters that can be automated | all of an effect's numbers, none of an instrument's |
 | `capabilities`, `defaults`, `oneShot` | Instruments: `pitched`, `sustains`, and the color (one of `channelColors` in `src/theme.js`), volume and route of a new channel | see `core/registry.js` |

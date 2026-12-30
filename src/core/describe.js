@@ -4,6 +4,8 @@ export const choice=(label,options,value)=>({label,options,default:value});
 export const db=(label,min,max,value)=>number(label,min,max,.1,value,'dB');
 export const hz=(label,min,max,value)=>number(label,min,max,1,value,'Hz','log');
 export const ms=(label,min,max,value)=>number(label,min,max,.1,value,'ms','log');
+// What the knob does, in the words of its own effect. Without it, control-help.js says what a knob of that name does elsewhere.
+export const says=(param,help)=>({...param,help});
 // Fields that every channel has. An instrument keeps its settings beside them.
 export const channelFields=['id','name','type','pluginId','pluginVersion','color','volume','pan','mute','solo','route','pitch','targets','macros','preset','app'];
 export function checkSettings(id,def){

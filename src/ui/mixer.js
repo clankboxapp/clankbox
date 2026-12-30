@@ -5,7 +5,7 @@ import {db} from '../engine/shared.js';
 import {clamp,pad,range} from '../core/math.js';
 import {Project,byId,canRoute,feeds,makeFx,stripById} from '../core/project.js';
 import {freeTrack,takesSound} from '../core/echo.js';
-import {stripName} from '../engine/status.js';
+import {hasStopped,stripName} from '../engine/status.js';
 import {effectTypes,unavailableName} from '../plugins.js';
 import {effectFor} from '../core/registry.js';
 import {canSidechain,sidechainName,sidechainSource} from '../core/routing.js';
@@ -40,6 +40,11 @@ function setOutput(id,to){
 function putEffect(id,index,type){
  const data=stripById(id);
  if(!data||index<0||index>=limits.SLOTS||!Object.hasOwn(effectTypes,type))return;
+ // The same effect again keeps its settings and its automation. One that stopped starts again.
+ if(data.slots[index]?.type===type){
+  const strip=engine.mixer?.strips[id];if(hasStopped(strip?.path?.effects[index])){strip.again();engine.mixer.sync();syncMasterDisplay();}
+  mixView.id=id;mixView.slot=index;renderMixer();return;
+ }
  const amount=id>limits.LAST_INSERT?(effectTypes[type].sendMix??effectTypes[type].mix):effectTypes[type].mix;
  const label=(data.slots[index]?'Replace with ':'Add ')+effectTypes[type].label;
  mixView.id=id;mixView.slot=index;
@@ -256,7 +261,7 @@ function effectControls(panel,fx,id,index){
  head.append(el('strong','grow',name),btn(fx.bypass?'Enable':'Bypass','Toggle effect bypass',()=>bypassEffect(id,index)),
   btn('','Remove '+name,()=>removeEffect(id,index),'icon','close'));
  panel.append(head);
- own?.(panel,fx,(label,fn)=>mixerEdit(label,fn,false));
+ own?.(panel,fx,(label,fn)=>mixerEdit(label,fn,false),id);
  if(fx.type==='eq'){
   const canvas=el('canvas');canvas.id='eqCurve';canvas.title='Frequency response • 20 Hz to 20 kHz • ±24 dB';panel.append(canvas);
  }
@@ -271,7 +276,7 @@ function effectControls(panel,fx,id,index){
   advanced.ontoggle=()=>{try{localStorage.setItem('ClankerStudio.hallAdvanced',String(advanced.open));}catch{}};
   advanced.append(el('summary','','Advanced'),extras);panel.append(advanced);
  }
- for(const [key,{label,min,max,step,default:reset,unit,scale,options:choices,names=choices,tips,idle}] of Object.entries(own?{}:defs)){
+ for(const [key,{label,min,max,step,default:reset,unit,scale,options:choices,names=choices,tips,idle,help}] of Object.entries(own?{}:defs)){
   const wrap=el('div','control');
   (hidden.includes(key)?extras:params).append(wrap);
   const action='Adjust '+name+' '+label;
@@ -291,7 +296,7 @@ function effectControls(panel,fx,id,index){
    paint();wrap.append(el('span','caps',label),row,note);
   }else if(choices){
    const input=el('select');options(input,key==='sidechain'?sidechainOptions(id):choices.map(v=>[v,v]),fx.values[key]);
-   input.setAttribute('aria-label',label);input.title=label+' • '+controlHelp(label);
+   input.setAttribute('aria-label',label);input.title=label+' • '+(help||controlHelp(label));
    input.onchange=()=>{
     if(key==='sidechain')mixerEdit('Change '+name+' sidechain',()=>fx.values[key]=input.value);
     else{
@@ -308,7 +313,7 @@ function effectControls(panel,fx,id,index){
    const reason=idle?.(fx.values);
    const available=!reason&&effectKey(effectTypes[fx.type],key)&&
     !(fx.type==='crusher'&&!engine.workletsReady&&key!=='trim');
-   fieldControl(wrap,{label,min,max,step,reset,scale,get:()=>fx.values[key],set,format,action,
+   fieldControl(wrap,{label,help,min,max,step,reset,scale,get:()=>fx.values[key],set,format,action,
     target:available?effectTarget(fx,key):null});
    if(reason){wrap.classList.add('unused');wrap.append(el('small','',reason));}
    if(key==='hold'&&fx.type==='crusher'&&!engine.workletsReady)wrap.hidden=true;
@@ -323,6 +328,7 @@ function effectControls(panel,fx,id,index){
  if(said)panel.append(el('p','',said));
  presetTools(panel,effectFor(fx),()=>fx.values,(values,factory)=>{
   if(fx.type==='compressor2')values=fitSidechain(values,id,factory);
+  for(const key of effectFor(fx).keeps??[])values={...values,[key]:fx.values[key]};
   mixView.keyNote=factory&&fx.type==='compressor2'&&sidechainSource({...fx,values})?fx.id:null;
   mixerEdit('Load '+name+' preset',()=>fx.values=values,fx.type==='compressor2');
   const source=Project.channels.find(c=>engine.buses.get(c.id)?.audible&&(!id||feeds(c,id)||stripById(c.route)?.sends?.[id-limits.LAST_INSERT-1]>0));
@@ -330,7 +336,7 @@ function effectControls(panel,fx,id,index){
   // Hear the sidechain at work: play its source together with this sound.
   const key=sidechainChannel(fx);
   if(source&&key&&key!==source)engine.hit(key);
- },samePreset);
+ },(key,a,b)=>!!effectFor(fx).keeps?.includes(key)||samePreset(key,a,b));
  if(mixView.keyNote===fx.id)sharedKey(panel,fx,id);
 }
 const nameList=names=>names.length>3?names.slice(0,3).join(', ')+' and '+(names.length-3)+' more':names.length>1?names.slice(0,-1).join(', ')+' and '+names.at(-1):names[0];

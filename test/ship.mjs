@@ -54,7 +54,7 @@ export async function drive(job){
    $('rows').lastElementChild.querySelector('[data-i="2"]').click();
   }
   // The first save of a new song asks for its name.
-  $('saveNow').click();if($('content').querySelector('input').value!=='Untitled')throw Error('no question for the name');await press('Save');await until(()=>/^Saved .* in this browser/.test($('toast').textContent),'save');
+  $('saveNow').click();if($('content').querySelector('input').value!=='Untitled')throw Error('no question for the name');await press('Save');await until(()=>/^Saved .* in this browser/.test($('toast').textContent)&&$('toast').getClientRects().length,'save');
   $('saveFile').click();const song=await until(()=>files.find(f=>f.type.includes('json')),'project file');result.song=await song.text();
  }
  if(job.open){
@@ -93,9 +93,11 @@ export async function carry(job){
    v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);[...'data'].forEach((c,i)=>v.setUint8(36+i,c.charCodeAt()));v.setUint32(40,n*2,true);
    for(let i=0;i<n;i++)v.setInt16(44+i*2,12000*Math.sin(2*Math.PI*freq*i/rate)*(1-i/n),true);return v.buffer;};
   const ctx=new AudioContext(),out=ctx.createMediaStreamDestination(),osc=ctx.createOscillator(),chunks=[],rec=new MediaRecorder(out.stream);osc.connect(out);osc.start();
-  rec.ondataavailable=e=>chunks.push(e.data);const done=new Promise(ok=>{rec.onstop=ok;});rec.start();await nap(600);rec.stop();await done;await ctx.close();
+  rec.ondataavailable=e=>chunks.push(e.data);const done=new Promise(ok=>{rec.onstop=ok;});
+  // On a busy machine the sound clock begins late, and a recording by time alone is an empty file. So it goes on until there is something in it.
+  rec.start(100);await until(()=>chunks.reduce((n,c)=>n+c.size,0)>3000,'the recording has no sound');rec.stop();await done;await ctx.close();
   const list=[new File(chunks,'Recording.'+(rec.mimeType.includes('ogg')?'ogg':'webm'),{type:rec.mimeType}),...[220,262,330,392].map(f=>new File([tone(f)],'Tone '+f+'.wav',{type:'audio/wav'}))];
-  put('audioFiles',...list);await until(()=>/^5 imported/.test($('toast').textContent),'import');
+  put('audioFiles',...list);await until(()=>{if($('dialog').open)throw Error('The import says: '+$('content').textContent);return /^5 imported/.test($('toast').textContent);},'import');
   const hash=async f=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join('');
   let doc=job.song;for(const [i,f] of list.entries())doc=doc.replaceAll('@hash'+i+'@',await hash(f)).replaceAll('"@size'+i+'@"',f.size);
   put('loadProjectFile',new File([doc],'x.json'));
@@ -163,7 +165,7 @@ async function beatAndReport({ruler,track}){
  // Ctrl+S asks for a name, and Ctrl+S again saves with it.
  const ctrlS=()=>document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'s',code:'KeyS',ctrlKey:true,bubbles:true,cancelable:true}));
  ctrlS();out.nameAsked=[$('dialog').open,$('dialogTitle').textContent,getSelection().toString()||$('content').querySelector('input').value].join();ctrlS();
- await until(()=>/^Saved Untitled/.test($('toast').textContent)&&!$('dialog').open,'the save');await press('Export');await until(()=>named('Export WAV'),'Export WAV');$('closeDialog').click();$('stop').click();
+ await until(()=>/^Saved Untitled/.test($('toast').textContent)&&!$('dialog').open&&$('toast').getClientRects().length,'the save');await press('Export');await until(()=>named('Export WAV'),'Export WAV');$('closeDialog').click();$('stop').click();
  // “Turn your beat into a song”, the eight steps after that.
  const key=(key,code=key)=>document.body.dispatchEvent(new KeyboardEvent('keydown',{key,code,bubbles:true,cancelable:true})),choose=async name=>{const list=$('clipPattern');list.value=[...list.options].find(o=>o.text===name).value;list.dispatchEvent(new Event('change',{bubbles:true}));await nap(60);};
  const steps=name=>row(name).querySelectorAll('.step.active').length;
@@ -349,7 +351,7 @@ async function chromium(bin,name){
 // Stock Firefox speaks WebDriver BiDi, which also reaches file pages.
 async function firefox(bin){
  const dir=mkdtempSync(join(tmpdir(),'clankerstudio-ship-'));
- writeFileSync(join(dir,'user.js'),'user_pref("media.autoplay.default",0);\nuser_pref("browser.shell.checkDefaultBrowser",false);\nuser_pref("browser.startup.homepage_override.mstone","ignore");\nuser_pref("media.volume_scale","0.0");');
+ writeFileSync(join(dir,'user.js'),'user_pref("media.autoplay.default",0);\nuser_pref("browser.shell.checkDefaultBrowser",false);\nuser_pref("browser.startup.homepage_override.mstone","ignore");\nuser_pref("media.volume_scale","0.0");\nuser_pref("browser.startup.page",0);');
  const child=spawn(bin,['-headless','-no-remote','-profile',dir,'--remote-debugging-port','0'],{windowsHide:true,stdio:['ignore','ignore','pipe']});
  const close=async()=>{
   if(child.exitCode===null){const gone=once(child,'exit');child.kill();await gone;}
@@ -363,7 +365,8 @@ async function firefox(bin){
   const socket=new WebSocket(address+'/session'),waiting=new Map();let id=0;
   await new Promise((ok,no)=>{socket.onopen=ok;socket.onerror=()=>no(Error('Firefox refused the test connection'));});
   socket.onmessage=({data})=>{const m=JSON.parse(data),w=waiting.get(m.id);if(w){waiting.delete(m.id);m.type==='error'?w.no(Error(m.error+' '+m.message)):w.ok(m.result);}};
-  const send=(method,params)=>new Promise((ok,no)=>{waiting.set(++id,{ok,no});socket.send(JSON.stringify({id,method,params}));});
+  // Without a limit one lost answer holds up a whole run.
+  const send=(method,params,limit=300)=>new Promise((ok,no)=>{const n=++id,timer=setTimeout(()=>{waiting.delete(n);no(Error('Firefox gave no answer in '+limit+' s to '+method));},limit*1000),end=f=>x=>{clearTimeout(timer);f(x);};waiting.set(n,{ok:end(ok),no:end(no)});socket.send(JSON.stringify({id:n,method,params}));});
   await send('session.new',{capabilities:{}});
   // On a busy machine the port answers before the first window has its name.
   let context;
@@ -371,12 +374,14 @@ async function firefox(bin){
    context=(await send('browsingContext.getTree',{})).contexts[0]?.context;
    if(!context&&Date.now()>end)throw Error('Firefox opened no window');
   }
+  // The first page can get lost while Firefox still opens its own. Nothing was tested then, and it is started once more.
+  await send('browsingContext.navigate',{context,url:'about:blank',wait:'complete'},20);
   const evaluateIn=async(context,expression)=>{
    const r=await send('script.evaluate',{expression,awaitPromise:true,target:{context}});
    if(r.type!=='success')throw Error(r.exceptionDetails.text);
    return r.result.value;
   };
-  const tab=context=>({open:url=>send('browsingContext.navigate',{context,url,wait:'complete'}),evaluate:text=>evaluateIn(context,text),
+  const tab=context=>({open:url=>send('browsingContext.navigate',{context,url,wait:'complete'},60),evaluate:text=>evaluateIn(context,text),
    close:()=>send('browsingContext.close',{context})});
   const evaluate=text=>evaluateIn(context,text);
   const hand=({x,y,dx,dy,keys,button=0,ctrl})=>{

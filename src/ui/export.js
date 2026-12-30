@@ -2,7 +2,7 @@ import * as limits from '../core/limits.js';
 import {Project,sampleRefs,selectedPattern} from '../core/project.js';
 import {library,projectSamples} from '../storage/library.js';
 import {checkExport,encodeWav,patternMidi,renderAudio,renderSeconds,songMidi,untilSilent} from '../engine/export.js';
-import {renderStems,stemList,stemsSize} from '../engine/stems.js';
+import {renderStems,stemHands,stemList,stemsSize} from '../engine/stems.js';
 import {engine} from '../engine/audio-engine.js';
 import {$,btn,el,options} from './dom.js';
 import {historyButtons,waitingForSamples} from './history.js';
@@ -18,8 +18,9 @@ const count=(n,one)=>n.toLocaleString('en')+' '+one+(n===1?'':'s');
 // Budget the stereo float render, encoded PCM and a second PCM copy for Blob
 // assembly. Sample buffers, browser internals and DSP nodes can add more.
 const exportWarning=limits.EXPORT_WARNING_MIB*limits.MiB,inMB=(bytes,digits=0)=>(bytes/limits.MiB).toFixed(digits)+' MB';
-function exportMemory(frames,bits){
- const bytes=Math.ceil(frames*(8+2*bits/4)/limits.MiB)*limits.MiB;
+// Stems keep every finished file until the zip is written, and some are rendered at a time.
+function exportMemory(frames,bits,files=0){
+ const bytes=Math.ceil((files?Math.min(files,stemHands())*frames*(8+bits/4)+files*frames*bits/4:frames*(8+2*bits/4))/limits.MiB)*limits.MiB;
  return {bytes,warn:bytes>=exportWarning};
 }
 function exportPanel(){
@@ -50,6 +51,8 @@ function exportPanel(){
    (warn?' High memory use (≥ '+inMB(exportWarning)+'). The tab may run out of memory. Export shorter loop regions.':'');
   details.textContent=engine.ctx.sampleRate+' Hz · '+(auto()?'at most ':'')+inMB(duration*engine.ctx.sampleRate*Number(depth.value)/4,1);
   pieces.hidden=!files;pieces.textContent='Stems are '+count(files,'WAV file')+' in a zip, one for each channel that sounds, all with the same start and length and without the effects of the master. At most '+inMB(stemsSize(files,duration,Number(depth.value)))+'.';
+  const all=exportMemory(Math.round(duration*engine.ctx.sampleRate),Number(depth.value),files);pieces.className=files&&all.warn?'warning':'infoLine';
+  if(all.warn)pieces.textContent+=' All together they need about '+inMB(all.bytes)+' of memory. The tab may run out of it. Export shorter loop regions, or choose 16-bit PCM.';
   about.textContent='WAV includes the mixer, sends and master effects. MIDI holds the notes of '+(scope.value==='pattern'?'the pattern, including muted parts':'the Timeline as you hear them, without muted parts')+
    '. It can’t hold sounds, effects, volumes, automation or audio clips.';
  }

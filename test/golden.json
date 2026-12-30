@@ -255,6 +255,36 @@
       "frames": 32768,
       "peak": 0.6998193860054016,
       "sha256": "420eafd5957cd4457136e87026150a5586e388908654de2d796d2e6b22482037"
+    },
+    "clankerstudio-multiband": {
+      "frames": 32768,
+      "peak": 0.9660508036613464,
+      "sha256": "a95547874a52cfca7192917f32ef7a68a2e548d6cedb0200c2ba76a345f1455d"
+    },
+    "clankerstudio-vocoder": {
+      "frames": 32768,
+      "peak": 1.1718266010284424,
+      "sha256": "4d047eacf566cae8eba5563e4774db24185b10d3919f740121fbfd6b26db0c17"
+    },
+    "clankerstudio-acid saw": {
+      "frames": 32768,
+      "peak": 0.7370415329933167,
+      "sha256": "49b2990abe67f284286e61fdea8f2cd11bb0e02f1ce9ff33b16870c43f058d05"
+    },
+    "clankerstudio-acid square": {
+      "frames": 32768,
+      "peak": 0.6902257800102234,
+      "sha256": "62c78072cf419e3a76928fc8d8c6649d96fd40a757df7740dd1807e7d82ca4c4"
+    },
+    "clankerstudio-transient": {
+      "frames": 32768,
+      "peak": 1.600000023841858,
+      "sha256": "d11fe74b024c4bcad6256f94cfb14136acd38799790ce7bd1118726828604788"
+    },
+    "clankerstudio-transient hits": {
+      "frames": 32768,
+      "peak": 4.831923007965088,
+      "sha256": "dc3a725a29dfa8633fc9f95e8e229b1d8cde6de90a5bce34786c4b713bf38699"
     }
   },
   "tolerance": {

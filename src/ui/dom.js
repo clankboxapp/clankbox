@@ -79,10 +79,14 @@ function options(select,items,value){
  select.value=String(value);
 }
 let toastTimeout;
-// `action` is [label, function] or a list of them, offered as buttons for a little longer.
-function toast(msg,action=null,time=action?9000:3100){
+// An open window lies above the page, and nothing inside a closed one can be seen. So the message goes where people look.
+function placeToast(){
  const host=$('dialog').open?$('dialog'):document.body;
  if($('toast').parentNode!==host)host.append($('toast'));
+}
+// `action` is [label, function] or a list of them, offered as buttons for a little longer.
+function toast(msg,action=null,time=action?9000:3100){
+ placeToast();
  $('toast').textContent=msg;$('toast').hidden=false;
  for(const [label,run] of action?Array.isArray(action[0])?action:[action]:[])$('toast').append(' ',btn(label,label,()=>{$('toast').hidden=true;run();}));
  clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>$('toast').hidden=true,time);
@@ -119,4 +123,4 @@ function installDom(){
  document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 }
 
-export {$,btn,canvas2d,el,gainText,icon,installDom,options,paths,pct,pointIn,semis,tabColor,tint,tintAgain,toast,toggle};
+export {$,btn,canvas2d,el,gainText,icon,installDom,options,paths,pct,placeToast,pointIn,semis,tabColor,tint,tintAgain,toast,toggle};

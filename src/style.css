@@ -957,8 +957,8 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
 }
 @media(max-height:940px){#eqCurve.tall{height:134px}}
 @media(max-height:890px){
- #mixDetail:has(.seven,.stutter)>.mixHeader{padding-bottom:3px}#mixDetail:has(.seven,.stutter) .sendBank{padding-bottom:4px}#mixDetail:has(.seven,.stutter) .fxSlots{gap:3px;margin:3px 0 6px}
- .fxPanel:has(.seven,.stutter){padding:6px 12px 7px}.fxPanel:has(.seven,.stutter) .presetTools{margin:5px 0}.fxPanel:has(.seven,.stutter) button:not(.eqSolo),.fxPanel:has(.seven,.stutter) select,.fxPanel:has(.seven,.stutter) .presetTools input{min-height:var(--control-small)}
+ #mixDetail:has(.seven,.stutter,.bandRows,.vocoder)>.mixHeader{padding-bottom:3px}#mixDetail:has(.seven,.stutter,.bandRows,.vocoder) .sendBank{padding-bottom:4px}#mixDetail:has(.seven,.stutter,.bandRows,.vocoder) .fxSlots{gap:3px;margin:3px 0 6px}
+ .fxPanel:has(.seven,.stutter,.bandRows,.vocoder){padding:6px 12px 7px}.fxPanel:has(.seven,.stutter,.bandRows,.vocoder) .presetTools{margin:5px 0}.fxPanel:has(.seven,.stutter,.bandRows,.vocoder) button:not(.eqSolo),.fxPanel:has(.seven,.stutter,.bandRows,.vocoder) select,.fxPanel:has(.seven,.stutter,.bandRows,.vocoder) .presetTools input{min-height:var(--control-small)}
  #eqCurve.tall{height:100px;margin-bottom:3px}
  .fxParams.seven{gap:1px;padding:0}.eqBand output{line-height:11px}.eqBand .control{gap:0}.eqBand .control:has(select){align-content:center}
 }
@@ -1160,6 +1160,16 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
 :root[data-turned] :is(#ideaWhat,#ideaBars,#ideaLine,#phone .ideaBlock,#ideaActs,#ideaMix,.ideaRise,.ideaPick.many){touch-action:pan-y}
 :root[data-turned] :is(#ideaSheet){touch-action:pan-x}
 @media (prefers-reduced-motion:reduce){.padLane i.on.now,.padLane i.fresh,#ideaTapBoxes i,#ideaPad.hit,#ideaHole.blink{animation:none!important}}
+/* Acid Bass */
+.acidPanel{display:grid;gap:10px}.acidDials{justify-content:space-between;align-items:start}.acidDials .segments{display:flex}
+.acidLine{display:grid;gap:8px}.acidHead{display:flex;align-items:center;gap:8px}
+.acidSteps{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:4px}
+.acidStep{display:grid;gap:4px;min-width:0}.acidStep[hidden]{display:none}
+.acidKey{position:relative;height:120px;min-width:0;padding:0;overflow:hidden;background:var(--night);touch-action:none;cursor:ns-resize}.acidStep.beat .acidKey{border-color:var(--quiet)}
+.acidKey i{position:absolute;left:3px;right:3px;height:16px;margin-bottom:22px;border-radius:var(--corner-segment);background:var(--accent);opacity:0;max-height:16px}.acidStep.on .acidKey i{opacity:1}
+.acidKey i{bottom:0;translate:0 0}.acidKey span{position:absolute;left:0;right:0;bottom:4px;font-size:var(--text-small);font-weight:700;text-align:center}
+.acidStep.now .acidKey{outline:2px solid var(--text);outline-offset:-2px}
+.acidMark{min-width:0;min-height:26px;padding:0;font-weight:800}
 /* Wave Synth */
 .wavePanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 232px;grid-template-rows:auto auto minmax(0,1fr);gap:9px}
 .waveSide{grid-area:1/3/3/4;display:flex;flex-direction:column;gap:9px}.waveSide>.box{flex:1;justify-content:space-between}
@@ -1183,6 +1193,22 @@ progress::-webkit-progress-bar{background:var(--night)}progress::-webkit-progres
 .waveLinks{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0}.waveAdd{display:flex;align-items:center;gap:7px}.waveAdd select{flex:1 1 0;min-width:0}.waveAdd select:last-of-type{flex-grow:1.7}
 .waveRows{flex:1;min-height:0;overflow-y:auto}.waveLink{display:grid;grid-template-columns:104px minmax(0,1fr) 130px 52px 28px;align-items:center;gap:8px;min-height:28px}
 .waveLink>.caps{display:none}.waveLink .waveInto{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.waveLink button{min-height:var(--control-small)}.waveLink output{text-align:right}
+/* Multiband compressor: the picture, a row of knobs for each band, and what all three share */
+.bandPicture{display:block;width:100%;height:clamp(120px,20vh,210px);border-radius:var(--corner-segment);background:var(--night);touch-action:none}
+.fxParams.bandRows{display:grid;gap:4px;padding:6px 0 0}
+.bandRow{display:grid;grid-template-columns:44px 51px repeat(5,minmax(0,1fr));align-items:center;gap:3px;min-width:0;padding-left:6px}
+.bandRow.dim>.control,.bandRow.dim>strong{opacity:.5}
+.bandNames{padding-bottom:0}.bandNames .caps{text-align:center;white-space:nowrap;font-size:var(--text-small)}.bandNames .caps:first-child{text-align:left}
+.bandRow .control{display:grid;justify-items:center;gap:1px;min-width:0;padding:0}.bandRow .control>.caps{display:none}.bandRow output{white-space:nowrap}
+.bandPair{display:flex;gap:3px}.bandPair .bandSwitch{width:24px;min-height:24px;padding:0}
+.fxParams.vocoderPick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px 0 0}.vocoderPick label{display:grid;gap:2px;min-width:0}.vocoderPick select{width:100%;min-width:0}.vocoder .unused{opacity:.45}.vocoder>.infoLine{margin:6px 0 0;min-height:2.7em}
+.fxParams.bandLast{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px 0 0}.bandLast .control{display:grid;justify-items:center;gap:1px;min-width:0;padding:0}.bandLast .control>*{white-space:nowrap}
+@media(max-height:890px){
+ .bandPicture{height:92px}.fxPanel .bandRows{gap:2px;padding-top:3px}.fxPanel :is(.bandRow,.bandLast) .knob{--size:28px}.fxPanel .bandLast{padding-top:4px}:is(.bandRow,.bandLast) output,.bandLast .caps{line-height:12px}:is(.bandRow,.bandLast) .control{gap:0}
+}
+@media(max-height:700px){.bandPicture{height:48px}}
+@media(max-height:800px){.vocoder .bandLast{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px 0}.vocoder>.infoLine{margin-top:4px}}
+@media(max-height:700px){.vocoder>.infoLine{min-height:0}.vocoderPick .caps{line-height:12px}}
 /* Stutter: twelve patterns, two drawn lines */
 .stutter{display:grid;gap:6px;min-width:0}
 .stutterPatterns{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}

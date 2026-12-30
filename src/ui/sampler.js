@@ -67,12 +67,12 @@ function zoneTable(box,c,stopAll){
     for(const voice of engine.voices)if(voice.channel===c)voice.stop(engine.ctx.currentTime);
     c.zones=zones;
    });
-   commitEdit('Edit sampler zones');library.evict();refresh();toast('Sampler mapping saved');
+   commitEdit('Edit sampler zones');library.evict();refresh();toast('Sampler mapping saved');return true;
   }finally{apply.disabled=false;}
  });
  const apply=btn('Apply zones','Save the whole mapping as one edit',save,'primary');
  controls.append(btn('Add zone','Map another sound',()=>add({sampleId:c.sampleId,low:0,high:limits.MIDI_MAX,root:c.root})),apply);
- more.append(controls);box.append(panel);refresh();return refresh;
+ more.append(controls);box.append(panel);refresh();return {refresh,save,changed:()=>JSON.stringify(read())!==JSON.stringify(c.zones.map(({sampleId,low,high,root})=>({sampleId,low,high,root})))};
 }
 function sampleEditor(c,colorFocus){
  const item=library.item(c.sampleId),buffer=library.cache.get(c.sampleId)?.normal;
@@ -316,16 +316,18 @@ function sampleEditor(c,colorFocus){
   if(hit){voices.add(hit);hit.src.addEventListener('ended',()=>voices.delete(hit),{once:true});}
   else status.textContent='Channel muted or excluded by solo';
  },'','play'),btn('','Stop sampler auditions',stopAll,'icon','stop'));
- actionButton('Done',()=>{});
+ // Zones that nobody applied yet belong to it. One that cannot be keeps the window open and says why.
+ $('dialogFoot').append(btn('Done','Done',async()=>{if(zones.changed()&&await zones.save()!==true)return;dialog.close();},'primary'));
  dialog.addEventListener('close',()=>{
   stopAll();observer.disconnect();cancelAnimationFrame(animation);
   window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',releaseAll);
   dialog.classList.remove('sampling');renderRack();
+  if(byId(c.id)===c&&c.sampleId===item.id&&zones.changed())toast('The zones you changed were not applied. Done applies them.');
  },{once:true});
- const refreshZones=zoneTable(box,c,stopAll);
+ const zones=zoneTable(box,c,stopAll);
  dialog.editor={channel:c,refresh(){
   if(c.sampleId!==item.id){dialog.close();return;}
-  refreshZones();
+  zones.refresh();
   nameWindow($('dialogTitle'),'Sampler',c.name);tabColor(body,c.color);route.value=c.route;
   for(const select of modes.querySelectorAll('select'))select.value=c[select.dataset.key];
   length.value=c.gateSteps;filterType.value=c.filter;

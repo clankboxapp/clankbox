@@ -19,7 +19,8 @@ import {stretchWindow} from './stretch.js';
 import {current,updateViews,views} from './dock.js';
 import {addChannel,insertChannel,insertChannels,renderRack,selectChannel} from './rack.js';
 import {actionButton,askName,confirmAction,field,modal,popup} from './controls.js';
-import {libraryReady,reviewBefore,shareBank} from './storage.js';
+import {libraryReady,reviewBefore,shareBank,storageState} from './storage.js';
+import {writeDown} from '../storage/unfinished.js';
 import {drawPeaks} from './waveform.js';
 import {licences} from '../core/sounds.js';
 import {settings} from './instrument.js';
@@ -349,6 +350,11 @@ async function loadMapping(zones,base){
 }
 const installSample=safe(async(item,target=null,open=false)=>{
  stopPreview();
+ // The same sound again keeps its zones, its trim and all that was set. One that was missing plays again.
+ if(target&&byId(target.id)===target&&target.sampleId===item.id){
+  if(!library.cache.has(item.id)){await loadMapping(target.zones.filter(z=>library.item(z.sampleId)),item.id);library.evict(item.id);}
+  if(open&&!$('dialog').open)settings(target);return;
+ }
  const zones=starterZones(item.id);
  await loadMapping(zones,item.id);
  let c=target;
@@ -444,11 +450,12 @@ function releaseMic(session){
   micSession=null;$('micPanel').hidden=true;toggle($('mic'),false);$('mic').disabled=false;
  }
 }
-function endRecording(discard){
+// `leaving`: the page goes away. What was written down stays, and the next visit offers it.
+function endRecording(discard,leaving=false){
  const session=micSession;
  if(!session)return;
- if(session.end){session.end(discard);return;}
- session.discard=discard;
+ if(session.end){session.end(discard,leaving);return;}
+ session.discard=discard;if(leaving)session.copy?.leave();else if(discard)session.copy?.done();
  if(session.recorder?.state==='recording'){
   session.recorder.stop();
   for(const track of session.stream.getTracks())track.stop();
@@ -544,7 +551,8 @@ function installBrowser(){
    if(session!==micSession){releaseMic(session);return;}
    const mime=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(type=>MediaRecorder.isTypeSupported(type));
    const rec=session.recorder=new MediaRecorder(session.stream,mime?{mimeType:mime}:{});
-   rec.ondataavailable=e=>{if(e.data.size)session.chunks.push(e.data);};
+   session.copy=storageState.blocked?null:writeDown({kind:'file',type:rec.mimeType||mime||'audio/webm',folder:session.folder});
+   rec.ondataavailable=e=>{if(e.data.size){session.chunks.push(e.data);if(!session.discard)session.copy?.add(e.data);}};
    rec.onerror=e=>{session.discard=true;releaseMic(session);toast('Recording failed. '+(e.error?.message||'Check the microphone.'));};
    rec.onstop=safe(async()=>{
     releaseMic(session);
@@ -557,16 +565,16 @@ function installBrowser(){
     holdPage(session,true);
     try{
      const saved=await importEntries([{blob,info:{name,folder:session.folder,tags:['mic']}}]);
-     if(!saved.length)download(blob,name);
+     if(!saved.length)download(blob,name);session.copy?.done();
     }catch(error){download(blob,name);throw error;}finally{holdPage(session,false);}
    });
-   rec.start();$('micStop').disabled=false;$('mic').disabled=false;toggle($('mic'),true);
+   rec.start(1000);$('micStop').disabled=false;$('mic').disabled=false;toggle($('mic'),true);
    const start=performance.now();
    const update=()=>{const s=Math.floor((performance.now()-start)/1000);$('micTime').textContent='● '+pad(Math.floor(s/60))+':'+pad(s%60);};
    update();session.timer=setInterval(update,250);
   }catch(error){releaseMic(session);throw error;}
  });
- window.addEventListener('pagehide',()=>endRecording(true));
+ window.addEventListener('pagehide',()=>endRecording(true,true));
 }
 function setImporting(value){importing=value;}
 function setDownload(value){download=value;}

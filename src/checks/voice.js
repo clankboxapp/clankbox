@@ -15,9 +15,10 @@ import {voiceFile} from '../core/voice-take.js';
 import {sungOne,tuneWindow} from '../ui/tune.js';
 import {stretchWindow} from '../ui/stretch.js';
 import {chooseTake} from '../ui/takes.js';
-import {forgetVoice,recordVoice,voiceRecording,voiceSettings} from '../ui/voice.js';
+import {forget,unfinished,writeDown} from '../storage/unfinished.js';
+import {endVoice,forgetVoice,offerUnfinished,recordVoice,voiceRecording,voiceSettings} from '../ui/voice.js';
 
-export async function voiceChecks({test,assert,until,loadDocument}){
+export async function voiceChecks({test,assert,until,nap,loadDocument}){
  const press=text=>{const b=[...$('dialogFoot').querySelectorAll('button')].find(b=>b.textContent===text);if(!b)throw Error('no button '+text+' in '+$('dialog').textContent);b.click();};
  const same=(headphones,shift)=>({headphones,shift:{cable:shift,bluetooth:shift,none:shift}});
  const own=Object.getOwnPropertyDescriptor(navigator,'mediaDevices'),settings=value=>localStorage.setItem('clankbox.voice.test',JSON.stringify(value)),made=()=>[...library.index.values()].filter(i=>i.folder===limits.VOICE_FOLDER);
@@ -177,6 +178,19 @@ export async function voiceChecks({test,assert,until,loadDocument}){
    press('With the beat');assert(!engine.playing&&!on('With the beat'),'it goes on');engine.refreshFrames();assert(!engine.frames.clips,'the round is still there');
    press('Voice alone');await until(()=>engine.playing,'once more',8000);$('dialog').close();await until(()=>!engine.playing,'the end with the window',500);
    assert(JSON.stringify(Project)===was&&Project.history.past.length===past,'listening changed the song');engine.play();await until(()=>others().length,'the pattern');assert(!mine().length&&engine.frames.length===Project.patterns[0].length,'the song plays as before');engine.halt();
+  });
+  await test('Clankbox 1.8 · live · a recording whose page was closed is offered on return, with every second of it, and lies where it was sung',async()=>{
+   for(const r of await unfinished())await forget(r.id);forgetVoice();settings(same('cable',0));await song();await start();const beat=engine.countEnd;click(beat+.25,beat+1.5);await until(()=>engine.ctx.currentTime>beat+2.4,'singing');
+   assert(!(await unfinished()).length,'a recording that is still running is offered');const before=made().length;await endVoice(true,true);engine.halt();assert(!voices().length&&made().length===before&&!voiceRecording(),'closing keeps it twice');
+   const copies=async(n,what)=>{for(let i=0;i<60;i++){if((await unfinished()).length===n)return;await nap(50);}throw Error(what);};await copies(1,'no copy');const [left]=await unfinished();assert(left.parts.length>=2&&left.about.song==='Voice','parts '+left.parts.length+' of '+left.about.song);
+   await offerUnfinished();assert($('dialog').open&&/A recording from before/.test($('dialogTitle').textContent)&&/0:0[345]/.test($('content').textContent)&&/into the Timeline/.test($('content').textContent),$('dialog').textContent);
+   $('dialog').close();assert((await unfinished()).length===1,'closing the window threw it away');await offerUnfinished();press('Keep');await until(()=>voices().length&&!$('dialog').open,'the clip');
+   const at=await places(voices()[0]);assert(at.length===2&&Math.abs(at[0]-.25)<.12&&Math.abs(at[1]-at[0]-1.25)<.0002,'it lies at '+at);await copies(0,'the copy stays');
+   // In another song it only goes into the Browser. Throw away throws away.
+   const again=writeDown({kind:'voice',rate:48000,song:'Another',began:0,beat:0,step:0,late:0,stepSeconds:.1,track:0});again.add(new Float32Array(48000).fill(.1));await again.leave();const n=voices().length;await offerUnfinished();assert(!/Timeline/.test($('content').textContent),'another song');press('Keep');await until(()=>!$('dialog').open,'the sound');assert(voices().length===n&&made().length===before+2,'it lies in the wrong song');
+   const third=writeDown({kind:'voice',rate:48000,song:'Voice',began:0,beat:0,step:0,late:0,stepSeconds:.1,track:0});third.add(new Float32Array(48000));await third.leave();await offerUnfinished();press('Throw away');await until(()=>!$('dialog').open,'the end');assert(!(await unfinished()).length&&made().length===before+2,'thrown away and still there');
+   // One that ends as it should leaves nothing behind, and neither does Discard.
+   for(const end of [()=>$('stop').click(),()=>$('micDiscard').click()]){await start();await until(()=>engine.ctx.currentTime>engine.countEnd+1.2,'a moment');end();await ended();await copies(0,'a copy stays behind');if(engine.playing)engine.halt();}
   });
   await test('Clankbox 1.6 · live · the voice asks once about headphones, offers a beat for an empty Timeline, says why it cannot, and Discard keeps nothing',async()=>{
    forgetVoice();await song(()=>{},false);asked=[];$('voice').click();await until(()=>$('dialog').open,'the question');assert(/Headphones/.test($('dialogTitle').textContent)&&!asked.length,'the microphone was asked before the question');press('With a cable');

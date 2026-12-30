@@ -99,13 +99,13 @@ export function chopWindow(item,clip=null){
    await loadSounds(items.map(i=>i.id));if(!open)return;
    const c=makeChannel('drumPads'),steps=chopLength(beats);Object.assign(c,{name,volume:1,preset:'',kit:{pads:count(limits.PADS).map(makePad)}});
    items.forEach((s,i)=>Object.assign(c.kit.pads[i],{name:'Slice '+(i+1),volume:1,cut:1,by:1,layers:[makeLayer(s)]}));
-   let pattern;
+   let pattern;const from=Project.pattern;
    engine.change(()=>{
     engine.invalidateScore();Project.channels.push(c);for(const p of Project.patterns){p.tracks[c.id]=count(p.length).map(newStep);p.notes[c.id]=[];}
     pattern=makePattern(freeName(name,new Set(Project.patterns.map(p=>p.name))),Project.channels,steps);pattern.notes[c.id]=notes.map(n=>pianoNote(FIRST_PAD_KEY+n.pad,n.start,n.length,1));
     Project.patterns.push(pattern);Project.pattern=pattern.id;engine.sync();
    });
-   $('dialog').close();setSelected(c.id);showPane('rack');commitEdit('Chop a loop');paintTransport();if(displayed!==pattern.id)showPattern(pattern.id);renderRack();layoutPlaylist();padEditor(c);
+   $('dialog').close();setSelected(c.id);showPane('rack');commitEdit('Chop a loop',null,from);paintTransport();if(displayed!==pattern.id)showPattern(pattern.id);renderRack();layoutPlaylist();padEditor(c);
    // At once, because the page may be closed right after it.
    autosave(true);
    toast(items.length+' slices are on drum pads, and the pattern “'+pattern.name+'” plays the loop in the tempo of your song.',Project.mode==='song'?['Switch to Pattern',()=>setMode('pat')]:undefined);

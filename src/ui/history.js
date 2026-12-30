@@ -45,14 +45,21 @@ export const markPlaces=fn=>{placeNow=fn;},lastPlace=()=>Project.history.past.at
 let restored=null;
 export const onRestore=fn=>{restored=fn;};
 // `take` gathers the edits of one recording into one undo step.
-function commitEdit(label,take=null){
+// `from` is the pattern that was open before the edit opened a new one. Undo goes back there.
+// A colour input writes small letters. The same colour written differently is no change.
+const plainColors=data=>data.replace(/"color":"#[0-9a-f]{6}"/gi,color=>color.toLowerCase());
+function commitEdit(label,take=null,from=null){
  if(restoring||!label||wheelWriting)return;
  Project.samples=projectSamples(Project);
  const data=musicalSnapshot();
  if(lastMusic===data)return;
+ if(lastMusic.length===data.length&&plainColors(lastMusic)===plainColors(data)){
+  for(const [key,value] of Object.entries(JSON.parse(lastMusic)))Project[key]=reconcile(Project[key],value);
+  syncDirty();return;
+ }
  const {past,future}=Project.history;
  if(!take?.entry||past.at(-1)!==take.entry||future.length){
-  recordEdit(Project.history,label,lastMusic);const place=placeNow?.();if(place)past.at(-1).place=place;if(take)take.entry=past.at(-1);
+  recordEdit(Project.history,label,lastMusic);const place=placeNow?.();if(place)past.at(-1).place=place;if(from!==null)past.at(-1).from=from;if(take)take.entry=past.at(-1);
   // The phone sees by the last entry whether there is something to save. So a change that joins it makes it a new one.
  }else past[past.length-1]=take.entry={...take.entry};
  act('Changed',label);
@@ -60,7 +67,7 @@ function commitEdit(label,take=null){
  // Step edits, tempo, swing and gate length all change what the roll shows. The clips of an open Timeline show notes too.
  songEdited();drawRoll();reflectNotes();drawPlaylist();
 }
-function restoreMusic(next){
+function restoreMusic(next,from){
  const beforeChannels=Project.channels;
  // A rapid series of edits normally changes only a few cells. Avoid replacing
  // every control (and destroying scroll/focus) when the rack layout is intact.
@@ -103,7 +110,7 @@ function restoreMusic(next){
  engine.change(()=>{
   engine.invalidateScore();
   for(const [key,value] of Object.entries(next))Project[key]=reconcile(Project[key],value);
-  if(!selectedPattern())Project.pattern=Project.patterns[0].id;
+  if(!selectedPattern())Project.pattern=(Project.patterns.find(p=>p.id===from)??Project.patterns[0]).id;
   if(!current())setSelected(Project.channels[0].id);
   engine.sync();
  },false,true);
@@ -138,7 +145,7 @@ function completeHistory(redo,entry,next){
  restoring=true;
  try{
   for(const c of next.channels)if(instrumentFor(c)?.id==='sampler'&&c.reverse&&library.cache.has(c.sampleId))library.reversed(c.sampleId);
-  act(redo?'Redo':'Undo',entry.label);restoreMusic(next);
+  act(redo?'Redo':'Undo',entry.label);restoreMusic(next,entry.from);
   lastMusic=advanceHistory(Project.history,redo,lastMusic);historyButtons();syncDirty();
  }finally{restoring=false;}
 }
