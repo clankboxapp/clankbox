@@ -502,13 +502,17 @@ Help in the app lists all of them.
 - Glide is set per instrument, not per note.
 
 <a id="report"></a>
+## What we count
+
+On clankbox.app we count how often the studio is opened, how many beats and WAVs are made and how many links are shared. Only the number, nothing about you. The downloaded file counts nothing.
+
 ## Report a problem
 
 When something goes wrong, open **Help** and choose **Report a problem**. The button is also on the first screen when Clankbox cannot start, and under the name of your song.
 
 1. Write what you did and what you expected. A sentence is enough.
 2. Look at what the file will hold. All of it is shown before you save.
-3. Choose **Save report**. Nothing is sent by itself.
+3. Choose **Save report**. This file is not sent by itself.
 4. Send it as shown on the website. **Where to send it**, in the same window, opens that place. A screenshot helps.
 
 - In the file: the version of Clankbox, your browser and system, the sound and storage state, the shape of the song in numbers, levels, effects that stopped, the last errors and the last things you pressed.

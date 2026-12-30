@@ -72,7 +72,7 @@ export async function problemChecks({test,assert,until,nap,loadDocument}){
   const [what]=$('dialog').querySelectorAll('.field textarea'),tick=$('reportSong'),view=$('problemReport');
   assert(document.activeElement===what&&!tick.checked,'the tick is on');what.value=happened;what.dispatchEvent(new Event('input',{bubbles:true}));
   await until(()=>view.value.startsWith('Clankbox report'),'the text');assert(!data(view.value).Song,'the song is in it without the tick');
-  assert($('dialog').textContent.includes('Imported sounds are not included: 1.')&&$('dialog').textContent.includes('Nothing is sent by itself.'),'what the window says');
+  assert($('dialog').textContent.includes('Imported sounds are not included: 1.')&&$('dialog').textContent.includes('This file is not sent by itself.'),'what the window says');
   tick.click();const {name,text}=await files(()=>button('Save report').click());
   assert(/^Clankbox report \d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d\.txt$/.test(name),'file name '+name);assert(text===view.value,'the file is not what the window shows');
   const all=data(text);assert(all.happened===happened,'the answer changed');$('dialog').close();
@@ -112,7 +112,7 @@ export async function problemChecks({test,assert,until,nap,loadDocument}){
    assert(!opened.length,'opened by itself');assert(box.textContent.includes('needs the internet'),'no note');
    button('Full guide').click();assert(JSON.stringify(opened)===JSON.stringify([[GUIDE_ADDRESS,'_blank','noopener,noreferrer']])&&GUIDE_ADDRESS==='https://clankbox.app/guide/','opened '+JSON.stringify(opened));
    on=false;button('Full guide').click();assert(opened.length===1&&$('toast').textContent==='The full guide needs the internet. The basics are here in Help.','offline '+$('toast').textContent);
-   on=true;$('dialog').close();showReport();assert($('content').textContent.includes('Nothing is sent by itself. The Full guide says where to send this file, and a screenshot helps.'),'the line about sending');
+   on=true;$('dialog').close();showReport();assert($('content').textContent.includes('This file is not sent by itself. The Full guide says where to send this file, and a screenshot helps.'),'the line about sending');
    button('Where to send it').click();assert(opened.length===2&&JSON.stringify(opened[1])===JSON.stringify(['https://clankbox.app/guide/#report','_blank','noopener,noreferrer']),'sent to '+JSON.stringify(opened));
    on=false;button('Where to send it').click();assert(opened.length===2&&/^The full guide needs the internet/.test($('toast').textContent),'offline from the report');
   }finally{window.open=open;delete navigator.onLine;if(line)Object.defineProperty(navigator,'onLine',line);$('dialog').close();}

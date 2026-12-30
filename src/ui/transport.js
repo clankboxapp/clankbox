@@ -1,4 +1,5 @@
 import * as limits from '../core/limits.js';
+import {countOpen} from './counter.js';
 import {debugScore,testMode} from '../environment.js';
 import {syncMasterDisplay} from './status.js';
 import {mark,startupReport} from '../startup.js';
@@ -51,6 +52,7 @@ async function startAudio(play=false,recovering=false,example=false){
   // Only once: the overlay also returns when the device was lost, with a song that is being worked on.
   const first=!started&&!recovering&&!testMode,again=first&&await openFirstSong(example);
   const plays=play||!started&&playsAtOnce()&&!recovering;
+  if(!started)countOpen();
   started=true;$('overlay').hidden=true;$('studio').inert=$('phone').inert=false;
   onlyStart();mark('Audio started');if(first&&!again)tellSaved();
   syncMasterDisplay();

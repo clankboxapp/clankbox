@@ -41,7 +41,7 @@ export function showReport(){
  line.append(tick,el('span','','Include this song. It helps us repeat the problem.'),about);box.append(line);
  const fold=el('details'),view=el('textarea');view.readOnly=true;view.rows=12;view.id='problemReport';view.title='The full text of the report';view.value='Collecting…';
  fold.append(el('summary','','See what is in the report'),view);
- box.append(fold,el('p','infoLine','Nothing is sent by itself. The Full guide says where to send this file, and a screenshot helps.'));
+ box.append(fold,el('p','infoLine','This file is not sent by itself. The Full guide says where to send this file, and a screenshot helps.'));
  const where=el('div','helpMore');where.append(btn('Where to send it','Open the guide at the address for reports',()=>openGuide('#report')),el('span','grow','The full guide needs the internet.'));box.append(where);
  let facts=null,song=null;
  // A song that cannot be read must not stop the report.

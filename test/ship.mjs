@@ -338,7 +338,7 @@ async function twoTabs(b,url,name){
  assert.equal(last.rows,first.rows+1,'the newer save of the first tab must stay: '+JSON.stringify(last));
  await other.close();console.log(name+': second tab passed. It says so, saves to a file, warns before a reload and takes over saving.');
 }
-async function chromium(bin,name){
+export async function chromium(bin,name){
  const {chromium}=createRequire(import.meta.url)('playwright');
  const browser=await chromium.launch({executablePath:bin,headless:true,args:['--autoplay-policy=no-user-gesture-required']});
  const context=await browser.newContext(),page=await context.newPage();
@@ -349,7 +349,7 @@ async function chromium(bin,name){
   hook:()=>page.waitForFunction(()=>window.goldenHost),close:()=>browser.close()};
 }
 // Stock Firefox speaks WebDriver BiDi, which also reaches file pages.
-async function firefox(bin){
+export async function firefox(bin){
  const dir=mkdtempSync(join(tmpdir(),'clankerstudio-ship-'));
  writeFileSync(join(dir,'user.js'),'user_pref("media.autoplay.default",0);\nuser_pref("browser.shell.checkDefaultBrowser",false);\nuser_pref("browser.startup.homepage_override.mstone","ignore");\nuser_pref("media.volume_scale","0.0");\nuser_pref("browser.startup.page",0);');
  const child=spawn(bin,['-headless','-no-remote','-profile',dir,'--remote-debugging-port','0'],{windowsHide:true,stdio:['ignore','ignore','pipe']});

@@ -1,4 +1,5 @@
 import * as limits from '../core/limits.js';
+import {countEdit} from './counter.js';
 import {Project,byId,sampleRefs,soundSlots,selectedPattern} from '../core/project.js';
 import {library,projectSamples} from '../storage/library.js';
 import {engine} from '../engine/audio-engine.js';
@@ -62,7 +63,7 @@ function commitEdit(label,take=null,from=null){
   recordEdit(Project.history,label,lastMusic);const place=placeNow?.();if(place)past.at(-1).place=place;if(from!==null)past.at(-1).from=from;if(take)take.entry=past.at(-1);
   // The phone sees by the last entry whether there is something to save. So a change that joins it makes it a new one.
  }else past[past.length-1]=take.entry={...take.entry};
- act('Changed',label);
+ act('Changed',label);countEdit(label,lastMusic,engine.playing);
  lastMusic=data;historyButtons();syncDirty();syncMasterDisplay();
  // Step edits, tempo, swing and gate length all change what the roll shows. The clips of an open Timeline show notes too.
  songEdited();drawRoll();reflectNotes();drawPlaylist();

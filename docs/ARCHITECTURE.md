@@ -21,7 +21,7 @@ no page and never touch `index.html`. `bundlePage` in `build.mjs` is the one pla
 | `engine/` | Audio clock, voices, instruments, mixer, effects, automation playback, rendering and file encoders. `worklet-source.js` assembles the same code for browser audio and Node comparisons. |
 | `storage/library.js` | IndexedDB transactions, hash identity, sample resolution, decoded cache and banks. |
 | `storage/unfinished.js` | A recording that is still running, second by second, in a database of its own. |
-| `core/short-link.js`, `ui/short-link.js` | The lock of a short link, and asking the website to keep or give one. Together with `ui/meet.js` the only code that sends anything |
+| `core/short-link.js`, `ui/short-link.js` | The lock of a short link, and asking the website to keep or give one. Together with `ui/meet.js` and `ui/counter.js`, which sends one word, the only code that sends anything |
 | `core/pitch.js`, `core/robot.js`, `core/chords.js` | Tune, on a whole recording: finding the pitch, choosing the notes and moving the voice, the robot voice, and the chords of the song. `ui/tune.js` is its window, `ui/round.js` its two buttons, and the result is a new recording among the takes of the clip |
 | `core/meet.js`, `core/qr.js`, `ui/meet.js` | From the phone to the computer: the lock, the QR code, and the two windows |
 | `core/late.js` | How late sound is, as the browser states it, up to a limit. One phone stated ten seconds. Everything that needs the output latency asks here |

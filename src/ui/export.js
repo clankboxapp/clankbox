@@ -1,4 +1,5 @@
 import * as limits from '../core/limits.js';
+import {countWav} from './counter.js';
 import {Project,sampleRefs,selectedPattern} from '../core/project.js';
 import {library,projectSamples} from '../storage/library.js';
 import {checkExport,encodeWav,patternMidi,renderAudio,renderSeconds,songMidi,untilSilent} from '../engine/export.js';
@@ -102,7 +103,7 @@ function exportPanel(){
    if(stems){
     const made=await renderStems({scope:scope.value,tail:Number(tail.value)||0,auto:auto(),bits:job.bits,signal:job.signal,nameOf:(name,i)=>String(i+1).padStart(2,'0')+' '+fileName(name)+'.wav'},progress);
     if(!$('dialog').open)controller.abort();checkExport(job);
-    download(made.blob,fileName(sessionName+' - '+label()+' stems')+'.zip');progress(1,'Stems ready');
+    download(made.blob,fileName(sessionName+' - '+label()+' stems')+'.zip');countWav();progress(1,'Stems ready');
     if(auto())span.textContent=length(made.seconds);
     told.textContent=[count(made.files.length,'file')+' in a zip · '+inMB(made.blob.size,1)+' · each '+length(made.seconds)+'.',
      ...(made.loud.length?[made.loud.join(', ')+(made.loud.length===1?' is':' are')+' louder than a WAV can hold and clipped. Turn the master down and export again.']:[])].join(' ');
@@ -114,7 +115,7 @@ function exportPanel(){
    const blob=await encodeWav(audio,job.bits,progress,job);
    checkExport(job);
    if(!$('dialog').open)controller.abort();checkExport(job);
-   download(blob,fileName(sessionName+' - '+label())+'.wav');
+   download(blob,fileName(sessionName+' - '+label())+'.wav');countWav();
    progress(1,'WAV ready');
    if(auto()){
     span.textContent=length(audio.duration);details.textContent=audio.sampleRate+' Hz · '+inMB(blob.size,1);

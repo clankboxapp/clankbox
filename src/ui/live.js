@@ -1,4 +1,5 @@
 import * as limits from '../core/limits.js';
+import {countPlay} from './counter.js';
 import {clamp} from '../core/math.js';
 import {Project,beatSize,performanceSettings,pianoNote} from '../core/project.js';
 import {engine} from '../engine/audio-engine.js';
@@ -47,8 +48,8 @@ function patternAhead(){
 // Play, and with recording armed first make the channel ready for notes.
 function startPlaying(){
  const c=current(),p=!engine.playing&&Project.record?patternAhead():null;
- if(!p){engine.play();tellEmptySong();return;}
- gateTake(c,p,undo=>{take={...newTake(),undo,place:place(c,p)};engine.play();});
+ if(!p){engine.play();countPlay();tellEmptySong();return;}
+ gateTake(c,p,undo=>{take={...newTake(),undo,place:place(c,p)};engine.play();countPlay();});
 }
 // Recording switched on while a song plays asks the same question first.
 function armRecording(){

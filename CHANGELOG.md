@@ -2,6 +2,10 @@
 
 What changed in each version, newest first. [docs/MANUAL.md](docs/MANUAL.md) says how to use and build Clankbox.
 
+## 1.8.1
+
+- **A small counter.** On clankbox.app we count how often the studio is opened, how many beats and WAVs are made and how many links are shared. Only the number, nothing about you. The downloaded file counts nothing.
+
 ## 1.8
 
 - **Multiband compressor, a new effect.** It evens out the lows, the middle and the highs apart from each other, and makes a finished song louder. Drag the two borders and the thresholds in the picture, and see how much each band is pressed. **Louder master**, **Tame the bass**, **Glue the drums** and **Bring the voice forward** are ready to use. **Neutral** leaves the sound exactly as it was. An older version keeps the effect in the song and lets the sound pass.

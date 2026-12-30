@@ -1,4 +1,5 @@
 import * as limits from '../core/limits.js';
+import {countSaved,nameSongs} from './counter.js';
 import {debugScore,testMode} from '../environment.js';
 import {Project,createProject,opensIn,performanceSettings,relinkSounds,reserveId,sampleRefs,soundSlots,startupChannel,
  stateMark as markOf,toDocument} from '../core/project.js';
@@ -183,7 +184,7 @@ async function saveProject(name=sessionName,asCopy=false,quiet=false){
   const size=new Blob([JSON.stringify(doc)]).size;
   await library.write(['projects','sessions'],s=>{s('projects').put({key,updated:Date.now(),size,doc},key);settleRecovery(s,doc,key);});
   while(crossed){const {state}=crossed;crossed=null;await library.write(['sessions'],s=>settleCrossed(s,doc,key,state===mark));}
-  work.from=[];matchedAt=Date.now();projectKey=key;sessionName=name;showProjectName();markClean(mark);syncDirty();savedHere(name,quiet);saved('browser');
+  projectKey=key;countSaved();work.from=[];matchedAt=Date.now();sessionName=name;showProjectName();markClean(mark);syncDirty();savedHere(name,quiet);saved('browser');
   return key;
  }catch(error){saveFailed('browser',error);throw error;}finally{savingProject=false;if(quiet){quietSave=null;over();}}
 }
@@ -255,6 +256,7 @@ function syncDirty(){
 // or an explicit discard. `work` names the session being edited and the recovery
 // records it was opened from. A record's state is unsaved, saved or discarded.
 let work={id:itemId(),from:[]},ownsLast=null,firstCopy=0,crossed=null;
+nameSongs(()=>[work.id,...work.from,...(projectKey?[projectKey]:[])]);
 const recoveryId=record=>record.id??'earlier-'+record.updated;
 const sorted=v=>Array.isArray(v)?v.map(sorted):v&&typeof v==='object'?
  Object.fromEntries(Object.keys(v).sort().map(key=>[key,sorted(v[key])])):v;

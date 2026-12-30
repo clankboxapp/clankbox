@@ -6,11 +6,11 @@ No account. Works offline. Nothing locked.
 
 ![A pink vending machine playing a house beat, with one can for each instrument](images/machine.gif)
 
-**[Open the studio](https://clankbox.app/studio/)** · **[Download Clankbox 1.8](https://github.com/clankboxapp/clankbox/releases/latest/download/Clankbox.html)** · [What's new](https://github.com/clankboxapp/clankbox/releases/latest)
+**[Open the studio](https://clankbox.app/studio/)** · **[Download Clankbox 1.8.1](https://github.com/clankboxapp/clankbox/releases/latest/download/Clankbox.html)** · [What's new](https://github.com/clankboxapp/clankbox/releases/latest)
 
 The whole studio is that one file. Double-click it, and it works without the internet.
 
-<sub>SHA-256 of `Clankbox.html` 1.8: `2cac798e7a1b51cfa22fa3c2ad54ad5ae4158a8e48128966786c91a88ac57d0b`</sub>
+<sub>SHA-256 of `Clankbox.html` 1.8.1: `26d419c0b93281b8858f98ad30239c603713b70e699da8b08a8e6c630b49bf2b`</sub>
 
 ![The studio, with the Beat Grid above the Piano Roll](images/studio.png)
 
