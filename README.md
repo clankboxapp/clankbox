@@ -10,6 +10,8 @@ No account. Works offline. Nothing locked.
 
 The whole studio is that one file. Double-click it, and it works without the internet.
 
+**Free sounds:** [First Drop](https://clankbox.app/sounds/first-drop/), 36 sounds for any song. No sign-up.
+
 <sub>SHA-256 of `Clankbox.html` 2.0: `6f496e4b8b37a90f73aad5621bb53cca8019668fbae9daa21f6062195754535a`</sub>
 
 ![The studio, with the Beat Grid above the Piano Roll](images/studio.png)
@@ -69,8 +71,11 @@ The whole studio is that one file. Double-click it, and it works without the int
 | WebKit, the engine inside Safari | Automatic tests of the phone pages only, without sound. **Voice** and **Tune** were not tested there |
 | A real Mac, in Safari | One person made beats with it for 20 to 30 minutes, before 2.0 |
 | A real MIDI keyboard | Not tried yet, only a simulated one |
+| Linux | Not tried yet |
 
 Something doesn't work on yours? [Tell me](../../issues/new/choose).
+
+Tried it on something that's missing here? Tell me too, also when everything worked. I'll add it, with your name if you like.
 
 ## How it was made
 
