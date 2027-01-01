@@ -20,5 +20,5 @@ test('Clankbox 1.8.1 · every edit that counts exists, and those that place note
  for(const label of ['Paste notes','Repeat notes','Surprise','New Acid Bass pattern','Clone pattern','Edit steps','Turn arpeggio into notes','Chop a loop'])assert(code.includes("'"+label+"'"),'renamed: '+label);
 });
 test('Clankbox 1.8.1 · all that is sent stands in one file, and only one word goes along',()=>{
- const code=readFileSync('src/ui/counter.js','utf8');assert.equal(code.match(/fetch\(/g).length,1);assert(!/body:|headers:/.test(code));assert.match(code,/COUNTING=true,HOME='https:\/\/clankbox\.app'/);assert.deepEqual([...code.matchAll(/tell\('(\w+)'\)/g)].map(m=>m[1]).sort(),['beat','open','wav']);
+ const code=readFileSync('src/ui/counter.js','utf8');assert.equal(code.match(/fetch\(/g).length,1);assert(!/body:|headers:/.test(code));assert.match(code,/COUNTING=true,HOME='https:\/\/clankbox\.app'/);assert.deepEqual([...code.matchAll(/tell\('(\w+)'\)/g)].map(m=>m[1]).sort(),['beat','open','phone','wav']);
 });

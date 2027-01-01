@@ -10,6 +10,7 @@ function destinations(engine,t,info){
  if(kind==='channel'){
   const bus=engine.buses.get(id);
   if(!bus)return [];
+  const own=engine.instruments.get(id)?.bindings?.get(key);if(own)return own;
   const buses=busPaths(bus);
   return key==='pan'?buses.map(b=>[b.pan.pan]):buses.map(b=>[b.gain.gain,x=>bus.audible?x:0]);
  }
@@ -108,6 +109,7 @@ export class AutomationPlayback{
   const e=this.engine,base=this.bases.get(targetId(target))?.value??info.axis.unit(info.value);
   const segment={info,from:from??base,to:to??base,start:cycle===null?time:e.clock(cycle+step),end:cycle===null?time:e.clock(cycle+end)-limits.FADE_GAP};
   // A setting that jumps, like the pattern of Stutter, has to do it on the sample of its step, not one later through rounding.
+  // The same goes for the knobs of a plugin from a file, which are read only every 128 samples.
   // So it comes a hair before, like a hit. After a late tick the order is all that counts, and everything stays at `time`.
   segment.hair=!!info.spec.jumps&&cycle!==null&&Math.abs(time-segment.start)<limits.FADE_GAP;
   if(info.voice){

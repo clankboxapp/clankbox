@@ -5,7 +5,7 @@ import {Project,barSize,beatSize,byId,newId,patternById,performanceSettings,pian
 import {engine} from '../engine/audio-engine.js';
 import {commitEdit} from './history.js';
 import {paintTransport} from './transport.js';
-import {$,el,canvas2d,options,pct,toast,toggle,tint} from './dom.js';
+import {$,el,canvas2d,options,pct,toast,toggle,tint,keyNames,copies,erases} from './dom.js';
 import {current,displayed,dock,hidePane,resizer,selected,showPane} from './dock.js';
 import {actionButton,applyDialog,field,modal,drag,moveView,popup,wheelDelta} from './controls.js';
 import {pickPattern} from './patterns.js';
@@ -95,8 +95,8 @@ function rollTool(tool){
  if(tool==='move'&&roll.tool!=='move')roll.before=roll.tool;
  roll.tool=tool;
  for(const type of ['draw','paint','select','erase','move'])toggle($(type+'Notes'),tool===type);
- $('rollTip').textContent=tool==='move'?'Drag anywhere to move the view · No note changes · V goes back to the last tool':(tool==='draw'?'Drag sideways to draw or resize, up or down to move the view · Ctrl-drag copies · Right-click erases':
-  tool==='paint'?'Drag to repeat notes along the grid':tool==='select'?'Drag a selection box · Shift-click toggles a note · Ctrl-drag copies':'Drag across notes to erase')+
+ $('rollTip').textContent=tool==='move'?'Drag anywhere to move the view · No note changes · V goes back to the last tool':(tool==='draw'?keyNames('Drag sideways to draw or resize, up or down to move the view · Shift-drag selects · Ctrl-drag copies · Right-click erases'):
+  tool==='paint'?'Drag to repeat notes along the grid · Drag selected notes to move them · Shift-drag selects · Right-click erases':tool==='select'?keyNames('Drag a selection box · Shift-click toggles a note · Ctrl-drag copies'):'Drag across notes to erase')+
   (tool==='erase'?'':' · Alt bypasses snap');
 }
 function syncEditors(){
@@ -418,13 +418,13 @@ function repeatNotes(){
 }
 function modifyNotes(fn){
  const list=selectedNotes();
- if(!list.length){needNotes('Select notes first, or press Ctrl+A.');return;}
+ if(!list.length){needNotes(keyNames('Select notes first, or press Ctrl+A.'));return;}
  for(const n of list)fn(n);
  notesChanged();
 }
 function transposeNotes(amount){
  const list=selectedNotes(),steps=selectedSteps();
- if(!list.length&&!steps.length){toast(stepsOnly()?'Click a step to select it first.':'Select notes first, or press Ctrl+A.');return;}
+ if(!list.length&&!steps.length){toast(stepsOnly()?'Click a step to select it first.':keyNames('Select notes first, or press Ctrl+A.'));return;}
  for(const n of list)n.key=clamp(n.key+amount,0,limits.MIDI_MAX);
  if(steps.length){engine.change(()=>{for(const n of steps)shiftStep(n.step,amount);});reflectSteps();}
  notesChanged();commitEdit('Transpose notes');
@@ -560,7 +560,7 @@ function pianoGesture(e){
  const hit=noteAt(origin);
  if(!hit&&roll.tool==='draw'&&!e.button&&!e.shiftKey){drawOrMove(e,origin);return;}
  stayOn();
- if(e.button===2||roll.tool==='erase'){
+ if(erases(e)||roll.tool==='erase'){
   function erase(point){
    if(!valid())return;
    const target=noteAt(point);
@@ -585,18 +585,20 @@ function pianoGesture(e){
   },()=>{roll.box=null;drawRoll();});
   return;
  }
- if(!hit||roll.tool==='paint'){const note=drawNew(e,origin,p);if(note)drag(e,note.move,note.end,note.action);return;}
+ // Paint goes over notes that are there, except those that are selected: it takes hold of them, and never of their edge.
+ const over=roll.tool==='paint'&&!roll.selection.has(hit?.id);
+ if(!hit||over){const note=drawNew(e,origin,p);if(note)drag(e,note.move,note.end,note.action);return;}
  engine.hit(current(),hit.velocity,hit.key-60);
  if(e.shiftKey){
   if(roll.selection.has(hit.id))roll.selection.delete(hit.id);else roll.selection.add(hit.id);
   drawRoll();return;
  }
  if(!roll.selection.has(hit.id))roll.selection=new Set([hit.id]);
- if(hit.step&&e.ctrlKey){drawRoll();needNotes('Steps are not copied. Use Edit → Convert steps to notes.');return;}
- const resizing=!e.ctrlKey&&!hit.step&&origin.x>=timeX(hit.start+hit.length)-Math.min(8,hit.length*roll.step*.35);
+ if(hit.step&&copies(e)){drawRoll();needNotes('Steps are not copied. Use Edit → Convert steps to notes.');return;}
+ const resizing=roll.tool!=='paint'&&!copies(e)&&!hit.step&&origin.x>=timeX(hit.start+hit.length)-Math.min(8,hit.length*roll.step*.35);
  let targets=selectedNotes();
  const before=structuredClone(targets);
- let duplicate=e.ctrlKey;
+ let duplicate=copies(e);
  // Steps move with the selection, from step to step and never onto another.
  const track=p.tracks[id],base=structuredClone(track),picked=resizing||duplicate?[]:selectedSteps().map(n=>n.index);
  const [down,up]=picked.length?pitchRoom(picked.map(i=>base[i])):[-Infinity,Infinity];
@@ -633,8 +635,8 @@ function pianoGesture(e){
  },()=>{
   if(resizing)roll.lastLength=hit.length;
   // Copies are new notes, wherever their originals ended.
-  finishNotes(p,targets,e.ctrlKey&&!duplicate?0:right);
- },resizing?'Resize note':e.ctrlKey?'Duplicate notes':'Move note');
+  finishNotes(p,targets,copies(e)&&!duplicate?0:right);
+ },resizing?'Resize note':copies(e)?'Duplicate notes':'Move note');
 }
 // New notes from here on. What the drag does with them comes back, or null where none began.
 function drawNew(e,origin,p){
@@ -752,12 +754,12 @@ function installPianoRoll(){
   const point=rollPoint(e);if(roll.whole){songHover(point);return;}
   const hit=noteAt(point);
   $('pianoCanvas').style.cursor=point.x<roll.gutter||point.y<roll.ruler?'pointer':
-   roll.tool==='move'?'grab':roll.tool==='erase'?'not-allowed':!hit?'crosshair':
-   !hit.step&&point.x>=timeX(hit.start+hit.length)-Math.min(8,hit.length*roll.step*.35)?'ew-resize':'move';
+   roll.tool==='move'?'grab':roll.tool==='erase'?'not-allowed':!hit||roll.tool==='paint'&&!roll.selection.has(hit.id)?'crosshair':
+   roll.tool!=='paint'&&!hit.step&&point.x>=timeX(hit.start+hit.length)-Math.min(8,hit.length*roll.step*.35)?'ew-resize':'move';
  };
  for(const canvas of [$('pianoCanvas'),$('noteLane')])canvas.addEventListener('wheel',e=>{
   e.preventDefault();
-  if(e.ctrlKey)zoomRoll(1.25**wheelDelta(e));
+  if(copies(e))zoomRoll(1.25**wheelDelta(e));
   else if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))timeScroll.scrollLeft+=(e.deltaX||e.deltaY)*(e.deltaMode===1?roll.h:1);
   else pitchScroll.scrollTop+=e.deltaY*(e.deltaMode===1?roll.h:1);
  },{passive:false});
@@ -769,8 +771,8 @@ function installPianoRoll(){
  for(const tool of ['draw','paint','select','erase','move'])$(tool+'Notes').onclick=()=>rollTool(tool);
  $('repeatNotes').onclick=repeatNotes;
  $('rollActions').onclick=()=>popup($('rollActions'),[
-  ['Select all   Ctrl+A',selectAllNotes],['Copy   Ctrl+C',copyNotes],['Paste   Ctrl+V',pasteNotes],
-  ['Repeat   Ctrl+B',repeatNotes],
+  [keyNames('Select all   Ctrl+A'),selectAllNotes],[keyNames('Copy   Ctrl+C'),copyNotes],[keyNames('Paste   Ctrl+V'),pasteNotes],
+  [keyNames('Repeat   Ctrl+B'),repeatNotes],
   [channelState(patternHere(),selected)==='both'&&selectedSteps().length?'Convert selected steps to notes':'Convert steps to notes',()=>convertSteps()],
   ['Convert notes to steps',()=>convertNotes()],
   ['Delete selected   Del',deleteNotes,'danger']
@@ -794,6 +796,6 @@ function installPianoRoll(){
  rollTool('draw');installSongRoll();installArp();
 }
 
-export {blackKey,copyNotes,deleteNotes,drawKeys,drawRoll,keyY,layoutRoll,rollPoint,timeX,keyLabel,drawRollCursor,installPianoRoll,moveNotesTool,notesChanged,openRoll,
+export {rollTool,blackKey,copyNotes,deleteNotes,drawKeys,drawRoll,keyY,layoutRoll,rollPoint,timeX,keyLabel,drawRollCursor,installPianoRoll,moveNotesTool,notesChanged,openRoll,
  pasteNotes,patternHere,pitchScroll,quantizeNotes,roll,seekRoll,selectAllNotes,
  recordUnit,repeatNotes,snapAt,snapUnit,stepNotes,syncEditors,timeScroll,transposeNotes,zoomRoll};

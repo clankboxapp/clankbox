@@ -19,6 +19,7 @@ no page and never touch `index.html`. `bundlePage` in `build.mjs` is the one pla
 | `plugins/` | One folder per plugin: descriptor, engine, audio code and panel. `find.js` lists the folders for the build and for Node. The build fills in `list.js` (descriptors) and `parts.js` (the rest) as plain imports. Gate and Sine chime live here. |
 | `core/plugin-info.js`, `core/describe.js` | Facts about the plugins without a folder: group, description, search words, hint, latency. The registry merges them, so shared code reads descriptors only. `describe.js` has the short forms for parameters. |
 | `engine/` | Audio clock, voices, instruments, mixer, effects, automation playback, rendering and file encoders. `worklet-source.js` assembles the same code for browser audio and Node comparisons. |
+| `core/open-plugin.js`, `engine/open-node.js`, `storage/open-plugins.js`, `ui/open-plugin.js`, `plugins/openInstrument`, `plugins/openEffect` | Plugins that a person opens from a file. [OPEN-PLUGINS.md](OPEN-PLUGINS.md) explains them. |
 | `storage/library.js` | IndexedDB transactions, hash identity, sample resolution, decoded cache and banks. |
 | `storage/unfinished.js` | A recording that is still running, second by second, in a database of its own. |
 | `core/short-link.js`, `ui/short-link.js` | The lock of a short link, and asking the website to keep or give one. Together with `ui/meet.js` and `ui/counter.js`, which sends one word, the only code that sends anything |

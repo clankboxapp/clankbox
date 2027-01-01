@@ -3,7 +3,7 @@ import {countEdit} from './counter.js';
 import {Project,byId,sampleRefs,soundSlots,selectedPattern} from '../core/project.js';
 import {library,projectSamples} from '../storage/library.js';
 import {engine} from '../engine/audio-engine.js';
-import {instrumentFor} from '../core/registry.js';
+import {capabilities,instrumentFor} from '../core/registry.js';
 import {masterFader,masterKnob,paintTransport} from './transport.js';
 import {heldInputs,refreshPerformance,releaseInputs} from './live.js';
 import {$,toast,tint} from './dom.js';
@@ -93,7 +93,7 @@ function restoreMusic(next,from){
  const replaced=beforeChannels.filter(c=>{
   const other=next.channels.find(q=>q.id===c.id),id=instrumentFor(c)?.id;
   if(id==='drumPads')return JSON.stringify(soundSlots(other??{})?.map(s=>s.sampleId))!==JSON.stringify(soundSlots(c).map(s=>s.sampleId));
-  if(id!=='sampler')return false;
+  if(id!=='sampler')return capabilities(c).refs.some(key=>other?.[key]!==c[key]);
   return other?.sampleId!==c.sampleId||JSON.stringify(other?.zones)!==JSON.stringify(c.zones);
  });
  const now=engine.ctx?.currentTime||0;

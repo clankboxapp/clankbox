@@ -25,6 +25,8 @@ The tests are `test/meet.test.js` and `test/meet.mjs` for the way from the phone
 The script must run for these paths only, see `run_worker_first`. It sends its own safety headers, since `_headers` does not count for its answers. If the studio page has a Content-Security-Policy, `connect-src` must allow `'self'`.
 Any page may use the two paths under `/api/s`, because the app also runs from a downloaded file. There are no cookies, and the script writes no logs and no addresses.
 
+Once the counter is on (`COUNTING` and the part `COUNTS`), a new link counts by the same rules as the app: only from clankbox.app, and not with a privacy signal.
+
 ## From the phone to the computer
 
 | Path | What it does |

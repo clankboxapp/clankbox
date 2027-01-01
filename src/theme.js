@@ -71,7 +71,7 @@ export const sizes={
 // Width and height of each plugin window. 0 is as tall as its contents.
 export const windows={
  hexa:[1180,624],tripleOsc:[1000,564],settings:[1000,0],fmDuo:[880,400],pads:[800,500],padsOpen:[1170,500],
- sampler:[860,576],samplerOpen:[1290,576],wave:[1180,680],acid:[860,0],synth:[960,620],basic:[700,0]
+ sampler:[860,576],samplerOpen:[1290,576],wave:[1180,680],acid:[860,0],open:[820,0],synth:[960,620],basic:[700,0]
 };
 export const corners={hair:2,small:3,step:5,strip:6,control:8,segment:9,menu:10,panel:12,dialog:14,window:16,card:18,round:999};
 const roomy={...corners};

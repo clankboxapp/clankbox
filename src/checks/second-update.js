@@ -64,7 +64,7 @@ export async function secondUpdateChecks({test,assert,until,nap,loadDocument}){
   await size(1366,768);
   for(const [view,row,move] of [['viewRoll','.rollTools','moveNotes'],['viewPlaylist','.heading','clipMove']]){
    at(view).click();await size(1366,768);const line=at(move).closest(row),b=box(line),m=box(at(move));
-   assert(b.height<45&&line.scrollWidth<=line.clientWidth+1,row+' is '+b.height+' high and '+line.scrollWidth+' of '+line.clientWidth+' wide');assert(m.width>=24&&m.right<=b.right&&/Drag to move the view/.test(at(move).title)&&at(move).textContent==='Move',move+' '+m.width);
+   assert(b.height<45&&line.scrollWidth<=line.clientWidth+1,row+' is '+b.height+' high and '+line.scrollWidth+' of '+line.clientWidth+' wide');assert(m.width>=24&&m.right<=b.right&&at(move).title==='Move the view (V)'&&at(move).textContent==='Hand',move+' '+m.width);
   }
  }));
  const press=(name,box=$('dialog'))=>{const b=[...box.querySelectorAll('button')].find(b=>b.textContent.trim()===name);assert(b,'no button '+name+' in '+box.textContent.slice(0,80));b.click();};
@@ -205,7 +205,7 @@ export async function secondUpdateChecks({test,assert,until,nap,loadDocument}){
   const render=async(target,from,to,changes)=>{
    const ctx=new OfflineAudioContext(1,rate,rate),source=new ConstantSourceNode(ctx),gain=new GainNode(ctx,{gain:0});source.connect(gain).connect(ctx.destination);source.start();
    const event={automation:{target,step:0,end:10,from,to}},spare=new GainNode(ctx);
-   const engine={ctx,voices:new Set(),clock:step=>step*.1,warp:x=>x,frames:{length:10},events:[event],buses:new Map([[c.id,{gain,pan:{pan:spare.gain},audible:true,outs:new Map(),wide:{gain:spare,pan:{pan:spare.gain}}}]]),
+   const engine={ctx,voices:new Set(),clock:step=>step*.1,warp:x=>x,frames:{length:10},events:[event],instruments:new Map(),buses:new Map([[c.id,{gain,pan:{pan:spare.gain},audible:true,outs:new Map(),wide:{gain:spare,pan:{pan:spare.gain}}}]]),
     mixer:{strips:Object.assign([],{[strip.id]:{fader:gain,pan:{pan:spare.gain},sends:[]}})}},play=new AutomationPlayback(engine,new WeakMap());
    play.dispatch(event.automation,0,0);for(const at of changes)play.chase(at*10,at,false,0);
    return (await ctx.startRendering()).getChannelData(0);

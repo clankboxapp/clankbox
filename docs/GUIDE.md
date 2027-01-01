@@ -60,18 +60,19 @@ From **Blank Project** choose **Add Channel**, then **Triple Osc**, pick a prese
 
 - A new note is as long as the last one you drew.
 - **Snap** on **Line** follows the finest grid line at the current zoom, so zoom in for shorter notes. Hold Alt to place notes freely.
-- **Paint** repeats notes and **Chord** puts several at once.
+- **Paint** repeats notes and **Chord** puts several at once. What you painted last is selected: drag one of those notes, and all of them move.
 - Double-click a note to change its start, length, MIDI key, velocity or pan.
 - A channel uses steps or notes in a pattern. When you draw a note for a sound that has steps, its steps become notes, and its row shows them instead of the boxes. **Get the boxes back**, in the message and in the row, turns the notes back into steps. So does a right-click on the channel, then **Convert notes to steps**.
-- Drag with the middle mouse button to move the view, with every tool and also from a note. Without a middle button, press V for **Move**, the tool with the hand, and V again to go back.
+- Drag with the middle mouse button to move the view, with every tool and also from a note. Without a middle button, press V for **Hand**, and V again to go back.
 - You can zoom out to 16 bars. Drawing in the dim area on the right makes the pattern longer, up to 256 steps.
 
 ### Placing patterns in the Timeline
 
 - With **Paint**, click an empty place to put the chosen pattern there. Hold Ctrl and drag to paint a whole row.
-- Drag an empty place to move the view. The middle mouse button does that with every tool, also on a clip. So does **Move**, the tool with the hand. Press V for it and V again to go back.
+- Drag an empty place to move the view. The middle mouse button does that with every tool, also on a clip. So does **Hand**. Press V for it and V again to go back.
 - The view stays where you put it while you work. **Fit** shows the whole song.
 - Drag a clip to move it, or its right edge to change its length. Hold Shift and drag to select several.
+- A clip jumps in the steps of **Snap**, a whole bar at first. Hold Alt to move it freely.
 
 ### Record your voice
 
@@ -227,6 +228,26 @@ You find it in **Essentials**. Three oscillators sound together.
 - In the **Piano Roll**, a note that reaches into the next one slides, and a loud one is an accent.
 - For a whole song out of one line: automate **Cutoff**, let it rise over 16 bars, and add **Drive** near the top.
 
+## Plucked Strings: a guitar in one minute
+
+**Add Channel**, **Synths**, **Plucked Strings**. Take the string in the picture, pull it and let go. Then press **Chord**.
+
+- Where you take the string is **Place**: near the end it sounds thin, in the middle round. How far you pull is **Force**.
+- For a guitar that strums, draw a chord in the **Piano Roll**, turn **Strum** up and set **Hand** to **In turns**. The hand then goes down on the beat and up between the beats.
+- For a harp or a thumb piano, set **Then** to **Ring on**, so that the strings sound into each other.
+- For a muted bass, turn **Ring** and **Bright** down.
+- **Metal** turns the string into a small bar of metal, like the tongues of a music box.
+
+## Grain Cloud: a pad out of your voice
+
+**Add Channel**, **Synths**, **Grain Cloud**. Press **Hear it** and drag in the picture.
+
+- Record a long "aah" with **Record** in the **Browser**, then choose **Open in Grain Cloud** in its menu. Now the keys play your voice.
+- Press **Freeze** where it sounds best. The cloud stays there for as long as you hold a key.
+- Long grains flow: turn **Size** up and **Attack** too. Short ones crackle: turn **Size** down.
+- If the notes are wrong, turn **Root** until they fit the song.
+- Automate **Place** slowly over 16 bars, and one chord is enough for a whole part.
+
 ## FM Duo
 
 Choose **FM Duo** in **Essentials** for bells, keys and bass.
@@ -237,7 +258,7 @@ Choose **FM Duo** in **Essentials** for bells, keys and bass.
 
 ## Which instrument settings can move during a song
 
-**Triple Osc** and **FM Duo** both support automation of channel volume and pan. **Triple Osc** can also move **Cutoff** and **Resonance**, and **FM Duo** its **Wave**. **Wave Synth** can move **Volume**, **Position**, **Level**, **Cutoff** and **Resonance**, and **Acid Bass** all of its knobs. A change of another setting is heard from the next note on.
+**Triple Osc** and **FM Duo** both support automation of channel volume and pan. **Triple Osc** can also move **Cutoff** and **Resonance**, and **FM Duo** its **Wave**. **Wave Synth** can move **Volume**, **Position**, **Level**, **Cutoff** and **Resonance**, **Acid Bass** all of its knobs, and **Plucked Strings** its **Ring** and **Bright**. A change of another setting is heard from the next note on.
 
 ## Layout and themes
 
@@ -253,7 +274,7 @@ An insert is a strip of the **Mixer** with its own effects.
 - Press **FX** on a playing channel, then route it to a free insert if needed. If other sounds share its insert, a line names them. **Give this one its own track** moves this channel to a free insert, **Use for all of them** leaves everything as it is. Click an empty slot and search for **Delay**. While its **Sync** is on, **Time** is dimmed and has no effect.
 - If all inserts are busy, share an output from the **Beat Grid**. When you add an effect this way, the Mixer names the other channels on that insert.
 - F9 and an empty effect slot open the studio effects: **Finisher**, **Compressor**, **Multiband compressor**, **Gate**, **Transient shaper**, **Stutter**, **Vocoder**, **Studio EQ**, **Limiter**, **Reverb** and **Soft clipper / shaper**. Select an effect to edit it or to load a preset.
-- These effects need a part of the browser called AudioWorklet. If it is missing, or an effect stops, the badge at the bottom of the **Master** panel counts the faults. Click it for the list, which the Mixer and the **Export** panel show too. To start a stopped effect again, choose **Replace effect** and pick the same one: its settings stay. If AudioWorklet is missing, try clankbox.app, or a newer browser.
+- These effects need a part of the browser called AudioWorklet. If it is missing, or an effect stops, the badge at the bottom of the **Master** panel counts the faults. Click it for the list, which the Mixer and the **Export** panel show too. A new effect on the **Master** goes in front of the **Limiter** if that is the last one, so the peaks stay under control. Drag it to change the order. To start a stopped effect again, choose **Replace effect** and pick the same one: its settings stay. If AudioWorklet is missing, try clankbox.app, or a newer browser.
 
 ### Compressor: make a bass pump with the kick
 
@@ -398,7 +419,7 @@ Click the chain beside **Save to file**, then **Copy link**. On a phone the butt
 
 - Whoever opens the link sees the name of the song first. Nothing opens or plays until they click **Open this song**. On a phone the button says Play and the name, and one tap opens the song and plays it. It opens as a new song and never replaces a saved one. Save it to keep it.
 - Sounds you recorded or imported are not in a link. The window says how many would be missing and offers **Song with sounds**, which makes a file instead.
-- The song is stored locked on clankbox.app. Your browser locks it before it is sent, and the key is only in the link, behind the `#`. So we cannot open it. Nothing is sent before you press **Copy link**.
+- The song is stored locked on clankbox.app. Your browser locks it before it is sent, and the key is only in the link, behind the `#`. So we cannot open it. Nothing of the song is sent before you press **Copy link**.
 - To have a stored song deleted, send us only the part of the link before the `#`.
 - Without a connection you get a long link that holds the song itself, and Clankbox says so. Some chats cut messages above 2,000 characters, and a cut link does not open. Send it by mail then, or send the file.
 - A link always shows the song as it was when you copied it.
@@ -448,11 +469,28 @@ A sound that cannot be found by its content is muted, never swapped for another 
 
 **Save preset** stores the settings of an instrument or effect in this browser. Choose a starred preset to recall it. **Plugins**, in the menu of the **Browser**, lists IDs, versions and availability of everything that is built in.
 
+### Plugins from a file
+
+Clankbox plays free plugins that other people made, as far as they come as a `.wclap.tar.gz` file. That is a CLAP plugin built for browsers. Only open files from people you trust.
+
+1. Click **+ Add channel** and choose **Open instrument**. For an effect, click an empty slot in the **Mixer** and choose **Open effect**.
+2. Click **Open plugin file** and choose the file. The window then says who made the plugin and which licence it has, and **Licence** shows the full text.
+3. If the file brings sounds along, they stand in a list. Click one to hear it, or go through them with the arrows.
+4. The knobs that matter most stand below. A big plugin shows the rest behind a button with their number, with a search. Right-click a knob to automate it, up to eight for each plugin.
+
+Good to know:
+
+- The file stays in this browser. The song holds the settings but never the plugin, and a library backup leaves it out too. So keep the file, and tell whoever gets your song which one it needs. Without it the song opens, that part is silent, and nothing is lost.
+- A plugin that never answers is stopped after ten seconds. If one freezes the sound, the song opens without it next time, and **Try it again** gives it another chance.
+- Plugins that play or change notes don’t work yet. Settings that are lists can’t be automated. On a phone these parts are silent, and Safari on a computer is not tested.
+- **Pitch** also works between two keys. While you turn it, notes that already sound end with the next one. Under a **Layer**, the Layer’s own Pitch counts in whole keys only.
+- A big synth can need as much of the computer as several of ours. If the sound breaks up, use fewer of them.
+
 ## Sounds and licences
 
 - **Browser**, **Built-in drums** has the drums and below them two **Drum kits**. Click one to hear it. **+** gives all drums of your song the sounds of that kit, and your steps stay.
 - **Browser**, **Synth sounds** lists basses, chords and leads. Click one to hear it, and drag it to the **Beat Grid** or click **+** to use it.
-- **Browser**, **Sounds** searches names and tags and filters by licence. Click a sound to hear it, or drag it to a **Sampler**, the **Beat Grid** or the **Timeline**.
+- **Browser**, **Sounds** searches names and tags and filters by licence. Click a sound to hear it, or drag it to a **Sampler**, the **Beat Grid** or the **Timeline**. Without dragging: right-click it and choose **Put in the Timeline**. It lands at the playhead, on a track with room.
 - The 19 own / CC0 starter sounds are generated at 24 kHz.
 - The menu beside a sound renames imports and sets author, source, licence, tags and root note. Choose CC0, CC-BY, own or unknown. If you did not make a sound yourself, note where it is from.
 - Before a WAV, a library backup or a song with sounds is written, Clankbox asks **Did you make this sound yourself?** about sounds without a licence. It asks once for each sound. Sounds that need a credit are listed every time. Continue or cancel.
@@ -493,7 +531,7 @@ Lasting changes to sound settings can be undone. A burst of the wheel is one edi
 
 ## Keyboard shortcuts
 
-Help in the app lists all of them.
+Help in the app lists all of them. On a Mac, press Cmd where this guide says Ctrl.
 
 ## Coming from another program
 
@@ -501,11 +539,11 @@ Help in the app lists all of them.
 - Ctrl-drag copies notes and clips. Ctrl+B repeats them to the right.
 - Glide is set per instrument, not per note.
 
-<a id="report"></a>
 ## What we count
 
 On clankbox.app we count how often the studio is opened, how many beats and WAVs are made and how many links are shared. Only the number, nothing about you. The downloaded file counts nothing.
 
+<a id="report"></a>
 ## Report a problem
 
 When something goes wrong, open **Help** and choose **Report a problem**. The button is also on the first screen when Clankbox cannot start, and under the name of your song.

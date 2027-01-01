@@ -115,9 +115,9 @@ async function others(browser,name){
  const {context,p,said}=await begin({viewport:{width:844,height:390},screen:{width:844,height:390},hasTouch:true,isMobile:true,deviceScaleFactor:2});
  await p.waitForFunction(()=>getComputedStyle(document.getElementById('phone')).visibility==='visible');await p.waitForTimeout(400);await p.tap('#start');await p.waitForFunction(()=>document.getElementById('overlay').hidden&&document.querySelector('.padLane'));await p.waitForTimeout(400);
  for(let i=0;i<10;i++){await p.tap('#ideaMenu');await p.waitForTimeout(100);await p.locator('#phoneDesk button:text-is("Surprise me")').last().tap();await p.waitForTimeout(150);}
- await said('open','ten times Surprise me on a phone');
+ await said('open phone','ten times Surprise me on a phone');
  const fill=async()=>{const at=await p.evaluate(()=>{for(const lane of document.querySelectorAll('.padLane')){const r=lane.getBoundingClientRect(),n=lane.children.length,i=[...lane.children].findIndex(b=>!b.classList.contains('on'));if(i>=0&&r.top>=0&&r.bottom<=innerHeight)return {x:r.left+r.width*(i+.5)/n,y:r.top+r.height/2};}});await p.touchscreen.tap(at.x,at.y);await p.waitForTimeout(400);};
- for(let i=0;i<7;i++)await fill();await said('open','seven boxes on a phone');await fill();await said('open beat','the eighth box on a phone');await context.close();
+ for(let i=0;i<7;i++)await fill();await said('open phone','seven boxes on a phone');await fill();await said('open phone beat','the eighth box on a phone');await context.close();
 }
 const names=process.argv.find(a=>a.startsWith('--browser='))?.split('=')[1].split(',')??['chrome','edge','firefox'];
 for(const name of names){await check(name);if(name!=='firefox')await shipped(name);}

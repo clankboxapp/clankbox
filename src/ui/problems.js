@@ -1,7 +1,7 @@
 import {act,journal,keep} from '../core/journal.js';
 import {songSounds} from '../storage/song-file.js';
 import {download,writeFile} from './browser.js';
-import {$,btn,el,toast} from './dom.js';
+import {$,btn,el,toast,keyNames} from './dom.js';
 import {field,modal} from './controls.js';
 import {openGuide} from './guide.js';
 import {callsOf,clock,collect,messageOf,readPage,reportText,songForReport} from './report.js';
@@ -56,7 +56,7 @@ export function showReport(){
  $('dialogFoot').append(btn('Copy','Copy the report without the song',async()=>{
   await ready;
   try{await navigator.clipboard.writeText(text(false));toast('Report copied, without the song.');}
-  catch{tick.checked=false;show();fold.open=true;view.focus();view.select();toast('Press Ctrl + C to copy the marked text.');}
+  catch{tick.checked=false;show();fold.open=true;view.focus();view.select();toast(keyNames('Press Ctrl + C to copy the marked text.'));}
  }),btn('Save report','Save the report as a text file',async()=>{
   await ready;
   const name='Clankbox report '+clock(at,true).replace(/:/g,'.')+'.txt';

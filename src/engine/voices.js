@@ -56,7 +56,8 @@ class Voice{
   src.connect(env).connect(target);
   this.track(src);
   src.start(t);
-  src.stop(t+length+.004);
+  // With `early` the sound goes through a delay. Until that is empty the source must run, or Chrome now and then leaves out the last samples.
+  src.stop(t+length+.004+early);
   this.end=Math.max(this.end,t+early+length+.004);
  }
  track(src){

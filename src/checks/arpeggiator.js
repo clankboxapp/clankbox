@@ -10,6 +10,7 @@ import {songNotes} from '../core/song-notes.js';
 import {engine} from '../engine/audio-engine.js';
 import {patternMidi,renderAudio,songMidi} from '../engine/export.js';
 import {instrumentRegistry} from '../plugins.js';
+import {plugins} from '../core/registry.js';
 import {projectDocument} from '../ui/projects.js';
 import {arpKeys,turnIntoNotes} from '../ui/arp.js';
 import {travelHistory} from '../ui/history.js';
@@ -34,7 +35,7 @@ export async function arpeggiatorChecks({test,assert,log,nap,key,until,loadDocum
   // Chrome works out a falling pitch, as in Kick and Perc, a little differently now and then, with plain notes too: −78 dB at most.
   const apart=[],silent=[],diffs=[];
   for(const type of Object.keys(instrumentRegistry)){
-   if(['layer','sampler','drumPads'].includes(type))continue;
+   if(['layer','sampler','drumPads'].includes(type)||plugins.get(type).opensFile)continue;
    await loadDocument(toDocument(song(type,arp({octaves:2,gate:.5,swing:.2})),'Arp '+type));const c=Project.channels[0],one=await renderAudio('pattern'),again=await renderAudio('pattern');
    if(peakOf(one.getChannelData(0))<.003)silent.push(type);const off=difference(one.getChannelData(0),again.getChannelData(0));diffs.push(off);assert(off<5e-4,type+' differs between two exports: '+off);
    if(type!=='heldSine')continue;

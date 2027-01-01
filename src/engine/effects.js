@@ -354,7 +354,7 @@ class InsertEffect extends Effect{
  }
  dispose(){
   if(this.dead)return;
-  this.dead=true;this.room?.dispose();this.matrix?.dispose();this.limiter?.dispose();
+  this.dead=true;this.open?.close();this.room?.dispose();this.matrix?.dispose();this.limiter?.dispose();
   for(const {port} of this.worklets){port.onmessage=null;port.postMessage('close');port.close();}
   for(const worklet of this.worklets)worklet.onprocessorerror=null;
   for(const osc of this.osc)osc.stop();

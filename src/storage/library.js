@@ -111,6 +111,7 @@ class LibraryStorage{
   this.index=new Map();this.folders=new Set(sampleFolders);this.cache=new Map();
   this.hashing=new Map();this.removing=new Set();this.hashStatus='';
   this.pending=new Map();this.temporary=new Map();this.db=null;
+  this.opened=new Promise(done=>{this.isOpen=done;});
  }
  async open(){
   try{
@@ -134,7 +135,9 @@ class LibraryStorage{
    this.warning=error.message?.startsWith('Close other Clankbox')?error.message:
     'Storage unavailable. Samples are temporary. Try localhost or enable site storage.';
   }
+  this.isOpen();
  }
+
  async readIndex(){
   const [items,folders]=await Promise.all(['samples','folders'].map(store=>this.read(store)));
   this.index.clear();

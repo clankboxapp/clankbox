@@ -16,6 +16,7 @@ import {builtins} from '../plugins.js';
 import {$,btn,el,icon,options,toast,toggle,tint} from './dom.js';
 import {chopWindow} from './chop.js';
 import {stretchWindow} from './stretch.js';
+import {putInTimeline} from './playlist.js';
 import {current,updateViews,views} from './dock.js';
 import {addChannel,insertChannel,insertChannels,renderRack,selectChannel} from './rack.js';
 import {actionButton,askName,confirmAction,field,modal,popup} from './controls.js';
@@ -199,21 +200,23 @@ function sampleMenu(anchor,item){
  if(starter.has(item.id)){
   popup(anchor,[
    ['Open in new sampler',()=>installSample(item,null,true)],
-   ['Chop into slices',()=>chopWindow(item)],['Stretch or change pitch',()=>stretchWindow(item)],
+   ['Put in the Timeline',safe(()=>putInTimeline(item))],
+   ...playedBy(item),['Chop into slices',()=>chopWindow(item)],['Stretch or change pitch',()=>stretchWindow(item)],
    ['Sound details',()=>sampleDetails(item)],
    ['Download generated WAV',safe(async()=>download(await library.original(item.id),item.name+'.wav'))]
   ]);return;
  }
  const actions=[
   ['Open in new sampler',()=>installSample(item,null,true)],
-  ['Chop into slices',()=>chopWindow(item)],['Stretch or change pitch',()=>stretchWindow(item)],
+  ['Put in the Timeline',safe(()=>putInTimeline(item))],
+  ...playedBy(item),['Chop into slices',()=>chopWindow(item)],['Stretch or change pitch',()=>stretchWindow(item)],
   ['Rename',()=>askName('Rename sample',item.name,safe(async name=>{await library.edit(item.id,{name});renderLibrary();}),false)],
   ['Details, licence and tags',()=>sampleDetails(item)],
   ['Download original',()=>reviewBefore([item],safe(async()=>download(await library.original(item.id),item.name)))],
   ['Delete sample',safe(()=>deleteSample(item)),'danger']
  ];
  if(instrumentFor(current())?.id==='sampler'){
-  const c=current();actions.splice(1,0,['Replace selected sampler',()=>installSample(item,c)]);
+  const c=current();actions.splice(2,0,['Replace selected sampler',()=>installSample(item,c)]);
  }
  popup(anchor,actions);
 }
@@ -374,6 +377,11 @@ const installSample=safe(async(item,target=null,open=false)=>{
  library.evict(item.id);
  if(open&&!$('dialog').open)settings(c);
 });
+// Instruments besides the Sampler that can play a sound: what their description makes of it becomes a new channel.
+const playedBy=item=>[...builtins.values()].filter(def=>def.withSound).map(def=>[def.soundMenu,safe(async()=>{
+ await loadForPlacement(item.id);const c=Object.assign(makeChannel(def.id),def.withSound(item),{name:item.name.slice(0,limits.TEXT)});
+ insertChannel(c);library.evict(item.id);settings(c);
+})]);
 async function importEntries(entries,target=null,folders=[]){
  if(importing)throw new Error('Another import is running. Wait until it finishes.');
  importing=true;

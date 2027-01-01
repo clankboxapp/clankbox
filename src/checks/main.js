@@ -68,11 +68,16 @@ import {stutterChecks} from './stutter.js';
 import {multibandChecks} from './multiband.js';
 import {vocoderChecks} from './vocoder.js';
 import {acidChecks} from './acid.js';
+import {pluckChecks} from './pluck.js';
+import {grainChecks} from './grain.js';
 import {transientChecks} from './transient.js';
 import {smallPointChecks} from './small-points.js';
+import {firstMacChecks} from './first-mac.js';
+import {openPluginChecks} from './open-plugins.js';
+import {secondReleaseChecks} from './second-release.js';
 
 // New files of checks are added here and nowhere else.
-const suites=[usabilityChecks,oscillatorChecks,waveSynthChecks,arpeggiatorChecks,stutterChecks,multibandChecks,vocoderChecks,acidChecks,transientChecks,dynamicsChecks,effectChecks,readoutChecks,rawChecks,
+const suites=[usabilityChecks,oscillatorChecks,waveSynthChecks,arpeggiatorChecks,stutterChecks,multibandChecks,vocoderChecks,acidChecks,pluckChecks,grainChecks,transientChecks,firstMacChecks,openPluginChecks,secondReleaseChecks,dynamicsChecks,effectChecks,readoutChecks,rawChecks,
  referenceChecks,hexaChecks,padChecks,protectChecks,trustChecks,repeatChecks,cleanupChecks,reviewChecks,smallFixChecks,songFileChecks,problemChecks,releaseChecks,firstTimerChecks,firstUpdateChecks,secondUpdateChecks,shareChecks,meetChecks,voiceChecks,outsideChecks,smallPointChecks,exportSpeedChecks,chopChecks,stretchChecks,midiImportChecks,midiExportChecks,phonePageChecks,rollViewChecks,songRollChecks,newSoundChecks,stemChecks,pluginChecks,stepsOrNotesChecks,smallThingsChecks,soundFixChecks,renameChecks,wrongSoundChecks,lostWorkChecks,silentRackChecks,songFormatChecks,beforeLockChecks,lookChecks,windowChecks,readyToLockChecks,sameStartChecks,readyToTestChecks,panelChecks,themeChecks,lastDetailChecks,smoothChecks,automationJumpChecks,firstSongChecks,songChecks];
 testHost.seed=seedTestStorage;
 testHost.worklet=source=>brokenTwins+source+captureSource;

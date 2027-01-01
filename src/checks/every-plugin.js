@@ -32,10 +32,12 @@ export async function delayOf(fx,rate){
 export async function pluginChecks({test,assert,nap,log,loadDocument}){
  await test('Phase 26.1 · T11 every plugin that holds a note sounds until its key is released',async()=>{
   const rate=engine.ctx.sampleRate,wrong=[];
-  await Promise.all([...plugins.values()].filter(d=>d.kind==='instrument'&&d.capabilities.sustains===true).map(async def=>{
+  await Promise.all([...plugins.values()].filter(d=>d.kind==='instrument'&&d.capabilities.sustains===true&&!d.opensFile).map(async def=>{
    const c=makeChannel(def.id),host=new AudioEngine(),ctx=host.ctx=new OfflineAudioContext(2,3*rate,rate),gain=ctx.createGain();
    host.noise=engine.noise;host.mixer={kick(){}};await loadCrusher(host);gain.connect(ctx.destination);
    host.buses.set(c.id,{gain,audible:true});
+   // One that plays a sound has it loaded, as Add Channel does it. Otherwise this hangs on what ran before.
+   for(const key of def.capabilities.refs)await library.load(c[key]);
    // As a key does it: no length, and the release comes later.
    const voice=new instrumentRegistry[c.type].class(host,c).trigger(60,.8,.01,undefined,true);voice.noteOff(.6);
    const x=(await ctx.startRendering()).getChannelData(0),part=(a,b)=>peakOf(x,Math.round(a*rate),Math.round(b*rate));
@@ -59,6 +61,8 @@ export async function pluginChecks({test,assert,nap,log,loadDocument}){
    if(def.capabilities.targets)c.targets=[tone.id];
    return c;
   };
+  // A plugin from a file is silent until the file is there. test/open-plugins-checks.mjs plays real ones.
+  const speaks=def=>!def.opensFile;
   const slot=(def,preset)=>{const fx=makeFx(def.id);fx.values=copy(preset.values);return fx;};
   // Presets, picker and search.
   for(const [defs,open] of [[instruments,()=>$('add').click()],[effects,()=>effectMenu(null,FIRST_INSERT,0)]]){
@@ -90,7 +94,7 @@ export async function pluginChecks({test,assert,nap,log,loadDocument}){
    host.noise=engine.noise;host.mixer={kick(){}};await loadCrusher(host);
    for(const c of Project.channels){
     const gain=ctx.createGain();gain.connect(ctx.destination);
-    host.buses.set(c.id,{gain,audible:true});host.instruments.set(c.id,new instrumentRegistry[c.type].class(host,c));
+    host.buses.set(c.id,{gain:Object.assign(gain,{wide:gain}),audible:true});host.instruments.set(c.id,new instrumentRegistry[c.type].class(host,c));
    }
    host.scheduling=true;
    host.dispatch({channel,note:{id:78,key:60,velocity:.8,length:4,pan:0,start:0},pattern:{id:24,length:16}},0,onset/rate);
@@ -110,7 +114,7 @@ export async function pluginChecks({test,assert,nap,log,loadDocument}){
    // Firefox's resampler rings up to 4 frames ahead of a sound played at
    // another rate, so the last 8 frames do not count.
    const c=Project.channels.find(c=>c.pluginId===def.id),data=await alone(c),before=peakOf(data,0,onset-8),after=peakOf(data,onset);
-   want(before===0,def,'sounds before its note, '+before);want(after>.003&&after<4,def,'peak '+after);
+   want(before===0,def,'sounds before its note, '+before);want(speaks(def)?after>.003&&after<4:after===0,def,'peak '+after);
   })));
   // Effects: silence stays silence, sound comes through, and the delay is the
   // one the mixer is told about. An aligned dry path carries it exactly.

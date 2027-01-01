@@ -8,7 +8,7 @@ import {commitEdit} from './history.js';
 import {paintTransport} from './transport.js';
 import {alignSplits,clipRate,clipSpan,copyRun,detachMoved,placeAudio,requestedRate,songLength,
  sourceStep,splitAt} from '../core/clips.js';
-import {$,btn,canvas2d,el,options,toast,toggle,tint} from './dom.js';
+import {$,btn,canvas2d,el,options,toast,toggle,tint,keyNames,copies,erases} from './dom.js';
 import {syncDirty} from './projects.js';
 import {renderRack,routes} from './rack.js';
 import {actionButton,applyDialog,drag,field,modal,moveView,popup,wheelDelta} from './controls.js';
@@ -54,7 +54,7 @@ function plTool(tool){
  if(tool==='Move'&&arrangement.tool!=='Move')arrangement.before=arrangement.tool;
  arrangement.tool=tool;
  for(const name of ['Draw','Select','Split','Erase','Move'])toggle($('clip'+name),name===tool);
- $('plHint').textContent={Draw:'Click to place a clip · Drag to move the view · Ctrl-drag to paint a row or copy · Right edge resizes',Select:'Drag a box to select · Shift-click to add · Ctrl+C / V to copy',Split:'Click inside a clip to split it at the snap line',Erase:'Drag across clips to erase them',Move:'Drag anywhere to move the view · No clip changes · V goes back to the last tool'}[tool];
+ $('plHint').textContent={Draw:keyNames('Click to place a clip · Drag to move the view · Ctrl-drag to paint a row or copy · Right edge resizes'),Select:keyNames('Drag a box to select · Shift-click to add · Ctrl+C / V to copy'),Split:'Click inside a clip to split it at the snap line',Erase:'Drag across clips to erase them',Move:'Drag anywhere to move the view · No clip changes · V goes back to the last tool'}[tool];
 }
 function playlistVisible(on){
  if(on){
@@ -272,6 +272,18 @@ async function addAudioClip(id,track,start){
   const clip=placeAudio(item,track,start);arrangement.selected=new Set([clip.id]);
  });
 }
+// From the menu of a sound, for whoever does not think of dragging it: at the playhead, on the first track with room for all of it.
+async function putInTimeline(item){
+ await loadForPlacement(item.id);
+ // A playhead at the end of the song stands a hair before it.
+ const pl=Project.playlist,at=clamp(Math.round(songPosition()*1000)/1000,0,limits.SONG_LIMIT),start=engine.playing?plSnap(at):at,length=item.duration*Project.tempo/limits.STEP_TIME;
+ const track=pl.tracks.findIndex((t,i)=>!t.mute&&pl.clips.every(c=>c.track!==i||c.start>=start+length-1e-6||c.start+clipSpan(c)<=start+1e-6));
+ if(track<0){toast('Every track has something here. Click another place on the ruler of the Timeline first.');return;}
+ playlistVisible(true);await addAudioClip(item.id,track,start);arrangement.track=track;
+ if(songX(start)<0||songX(start)>songCanvas.clientWidth-40)plX.scrollLeft=start*arrangement.px;
+ if(songY(track)<arrangement.top||songY(track)+arrangement.h>songCanvas.clientHeight)plY.scrollTop=track*arrangement.h;
+ drawPlaylist();toast(item.name+' is in the Timeline, at bar '+(Math.floor(start/barSize()+1e-6)+1)+' on '+pl.tracks[track].name+'. Drag it to another place if you like.');
+}
 function splitClip(clip,step){
  const span=clipSpan(clip);
  if(step<=clip.start||step>=clip.start+span){toast('Choose a snap line inside the clip.');return;}
@@ -342,7 +354,7 @@ function playlistGesture(e){
   return;
  }
  if(a.tool==='Move'){if(e.button===0)moveView(e,plX,plY);return;}
- const hit=clipAt(pt),many=e.ctrlKey||e.metaKey,mark=()=>{a.track=pt.track;a.caret=snapped;markTrack();};
+ const hit=clipAt(pt),many=copies(e),mark=()=>{a.track=pt.track;a.caret=snapped;markTrack();};
  const p=patternById(a.pattern),start=Math.floor(pt.t/grid)*grid;
  const place=x=>{
   if(x<0||pl.clips.some(c=>c.start===x&&c.track===pt.track))return;
@@ -353,7 +365,7 @@ function playlistGesture(e){
   moveView(e,plX,plY,()=>{mark();a.selected.clear();place(start);editPlaylist('Paint pattern clips',()=>{});});return;
  }
  mark();
- if(e.button===2||a.tool==='Erase'){
+ if(erases(e)||a.tool==='Erase'){
   const erase=point=>{
    const c=clipAt(point);
    if(!c)return;
@@ -385,18 +397,20 @@ function playlistGesture(e){
   drawPlaylist();return;
  }
  if(!a.selected.has(hit.id))a.selected=new Set([hit.id]);
- const resize=!e.ctrlKey&&!e.metaKey&&pt.x>=songX(hit.start+clipSpan(hit))-Math.min(9,clipSpan(hit)*a.px*.33);
- let targets=placed(),copy=e.ctrlKey||e.metaKey;
+ const resize=!copies(e)&&pt.x>=songX(hit.start+clipSpan(hit))-Math.min(9,clipSpan(hit)*a.px*.33);
+ let targets=placed(),copy=copies(e);
  const original=structuredClone(targets);
  const lo=Math.min(...targets.map(c=>c.track)),hi=Math.max(...targets.map(c=>c.track)),early=Math.min(...targets.map(c=>c.start));
- let changed=false;
+ let changed=false,moved=false,far=0;
+ // Alt moves freely. A pattern clip begins on a step, so a selection with one goes in sixteenths.
+ const free=targets.some(c=>c.type==='pattern')?1:0;
  drawPlaylist();
  drag(e,ev=>{
   const end=clipPoint(ev);
   if(!changed&&Math.abs(end.x-pt.x)+Math.abs(end.y-pt.y)<3)return;
   changed=true;
   if(resize){
-   const span=Math.max(1,plSnap(end.t)-hit.start);
+   const at=!ev.altKey?plSnap(end.t):hit.type==='pattern'?Math.round(end.t):end.t,span=Math.max(1,at-hit.start);
    if(hit.type==='audio'){
     const duration=library.item(hit.sampleId)?.duration||hit.offset+hit.length;
     hit.length=Math.min(duration-hit.offset,span*sourceStep(hit));
@@ -412,12 +426,17 @@ function playlistGesture(e){
     targets=copyRun(original);pl.clips.push(...targets);
     a.selected=new Set(targets.map(c=>c.id));copy=false;
    }
-   const dx=Math.max(-Math.floor(early),Math.round((end.t-pt.t)/grid)*grid),dy=clamp(end.track-pt.track,-lo,limits.TRACKS-1-hi);
+   const unit=ev.altKey?free:grid,by=end.t-pt.t,dx=unit?Math.max(-Math.floor(early),Math.round(by/unit)*unit):Math.max(-early,by),dy=clamp(end.track-pt.track,-lo,limits.TRACKS-1-hi);
+   if(dx||dy)moved=true;far=Math.max(far,Math.abs(end.x-pt.x));
    detachMoved(pl.clips,a.selected);
    targets.forEach((c,i)=>{c.start=original[i].start+dx;c.track=original[i].track+dy;});
   }
   drawPlaylist();
- },()=>{if(changed)editPlaylist(resize?'Resize clip':e.ctrlKey||e.metaKey?'Copy clips':'Move clips',()=>{});});
+ },()=>{
+  if(changed)editPlaylist(resize?'Resize clip':copies(e)?'Copy clips':'Move clips',()=>{});
+  // A clip that did not follow the mouse looks stuck. Say why.
+  if(far>=6&&!moved&&!copies(e)&&grid>free)toast('Snap is on '+$('clipSnap').selectedOptions[0].text+'. Hold Alt to move freely, or choose a smaller Snap.');
+ });
 }
 function clipTempoEditor(c){
  const clips=(c&&!arrangement.selected.has(c.id)?[c]:placed()).filter(x=>x.type==='audio');
@@ -472,7 +491,7 @@ function installPlaylist(){
  };
  $('songStage').addEventListener('wheel',e=>{
   e.preventDefault();
-  if(e.ctrlKey){zoomSong(1.25**wheelDelta(e),Math.max(0,e.clientX-songCanvas.getBoundingClientRect().left));return;}
+  if(copies(e)){zoomSong(1.25**wheelDelta(e),Math.max(0,e.clientX-songCanvas.getBoundingClientRect().left));return;}
   const unit=e.deltaMode===1?18:e.deltaMode===2?songCanvas.clientHeight:1;
   if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))plX.scrollLeft+=(e.deltaX||e.deltaY)*unit;
   else plY.scrollTop+=e.deltaY*unit;
@@ -520,13 +539,13 @@ function installPlaylist(){
  };
  for(const name of ['Draw','Select','Split','Erase','Move'])$('clip'+name).onclick=()=>plTool(name);
  $('clipActions').onclick=()=>popup($('clipActions'),[
-  ['Select all   Ctrl+A',selectClips],['Copy   Ctrl+C',copyClips],['Paste   Ctrl+V',pasteClips],
-  ['Duplicate   Ctrl+D',duplicateClips],['Repeat   Ctrl+B',duplicateClips],['Delete   Del',deleteClips,'danger'],['Voice settings',voiceSettings]
+  [keyNames('Select all   Ctrl+A'),selectClips],[keyNames('Copy   Ctrl+C'),copyClips],[keyNames('Paste   Ctrl+V'),pasteClips],
+  [keyNames('Duplicate   Ctrl+D'),duplicateClips],[keyNames('Repeat   Ctrl+B'),duplicateClips],['Delete   Del',deleteClips,'danger'],['Voice settings',voiceSettings]
  ]);
  plTool('Draw');
 }
 
 export {addAudioClip,arrangement,copyClips,deleteClips,drawPlaylist,drawSongHead,duplicateClips,
- editPlaylist,installPlaylist,layoutPlaylist,moveTool,pasteClips,placed,plGrid,plTool,plX,plY,playlistVisible,
+ editPlaylist,installPlaylist,layoutPlaylist,putInTimeline,moveTool,pasteClips,placed,plGrid,plTool,plX,plY,playlistVisible,
  selectClips,setRegion,songCanvas,songPosition,songSeek,songX,songY,splitClip,trackDialog,
  zoomSong};

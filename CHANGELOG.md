@@ -2,6 +2,24 @@
 
 What changed in each version, newest first. [docs/MANUAL.md](docs/MANUAL.md) says how to use and build Clankbox.
 
+## 2.0
+
+- **Play plugins that other people made.** **Open instrument** and **Open effect** open free plugins from a file (`.wclap.tar.gz`), up to large synths with hundreds of sounds. Their sounds stand in a list with search and arrows, the most important knobs come first, and all others are one click away. They follow the tempo of your song, eight knobs of each can be automated, and an export sounds like what you hear.
+- **You decide what runs.** Only you can open a plugin, from a file on your computer. A song names the plugin it needs and never brings it along. The window says who made it and shows its licence, and the plugin sees nothing of your computer. If one freezes, your song opens without it and says so.
+- **A song without its plugin** opens, says which file is missing, and loses nothing. An older version of Clankbox keeps everything as it is, too. On a phone these parts are silent.
+- **Plucked Strings, a new instrument.** Guitar, harp, thumb piano, muted bass and strings that nobody has built yet, without a single recording. Pull the string in the picture and let go. **Strum** lets a hand go across your chords, down on the beat and up between the beats. **Campfire**, **Steel Porch**, **Cloud Harp**, **Thumb Piano**, **Palm Bass** and four more are ready to play.
+- **Grain Cloud, a new instrument.** It turns any sound, also your own voice, into a cloud you can play. Drag in the picture to choose the place, and watch each grain as it sounds. **Freeze** holds the moment. **Slow Glass**, **Frozen Bow**, **Fireflies**, **Deep Fog** and five more are ready to play. The menu of a sound has **Open in Grain Cloud**.
+- **A sound gets into the Timeline without dragging.** The menu of a sound in the **Browser** has **Put in the Timeline**: at the playhead, on a track with room.
+- **Clone channel** says so when the first channel has automation, which the copy does not get.
+- **A new effect on the Master goes in front of the Limiter** if that is the last one. Before, it landed behind it and could push an export up to the very top again.
+- **On a Mac, Cmd works everywhere.** Cmd-drag copies notes in the Piano Roll as it does clips in the Timeline, a Ctrl-click never erases anything, and the texts say Cmd.
+- **Paint moves notes too.** Paint a few, then drag one of them: all move together. Notes that are not selected are painted over as before, so quick rows stay quick.
+- **A clip that seems stuck** says why: **Snap** is on Bar. Hold Alt to move it freely.
+- The tool that moves the view is called **Hand** now. The key is still V.
+- **Two exports of a beat with kicks are the same,** down to the last sample. Before, Chrome and Edge now and then left out the very end of a kick, far below what anyone hears.
+- The counter has one more word: whether the page for phones was opened.
+- A library backup says that it leaves plugin files out.
+
 ## 1.8.1
 
 - **A small counter.** On clankbox.app we count how often the studio is opened, how many beats and WAVs are made and how many links are shared. Only the number, nothing about you. The downloaded file counts nothing.

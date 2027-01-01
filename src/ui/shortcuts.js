@@ -1,7 +1,7 @@
 import {clamp} from '../core/math.js';
 import {Project} from '../core/project.js';
 import {engine} from '../engine/audio-engine.js';
-import {$,toast} from './dom.js';
+import {$,toast,keyNames} from './dom.js';
 import {startAudio,tellPatternOnly} from './transport.js';
 import {linkWaiting} from './song-link.js';
 import {onPhone} from './phone.js';
@@ -70,7 +70,7 @@ function installShortcuts(){
    if(key==='v'){e.preventDefault();if(!e.repeat)moveTool();return;}
   }
   if(paneActive('mixer')&&['delete','backspace'].includes(key)){
-   e.preventDefault();if(!e.repeat){const name=removeEffect(mixView.id,mixView.slot);if(name)toast(name+' removed. Ctrl + Z brings it back.');}return;
+   e.preventDefault();if(!e.repeat){const name=removeEffect(mixView.id,mixView.slot);if(name)toast(name+keyNames(' removed. Ctrl + Z brings it back.'));}return;
   }
   if(paneActive('roll')&&!e.target.closest('[role=slider]')){
    const fn=roll.whole&&songKey(key)||{delete:deleteNotes,backspace:deleteNotes,q:quantizeNotes,

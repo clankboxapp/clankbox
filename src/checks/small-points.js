@@ -3,19 +3,21 @@
 import {Project,createProject,makeChannel,makeFx,makePattern,newId,newStep,samplerDefaults,toDocument} from '../core/project.js';
 import {channelColors} from '../theme.js';
 import {plugins} from '../core/registry.js';
-import {effectTarget} from '../core/automation.js';
+import {channelTarget,effectTarget,targetInfo} from '../core/automation.js';
 import {engine} from '../engine/audio-engine.js';
 import {library} from '../storage/library.js';
 import {calm,inSight} from './calm.js';
 import {$} from '../ui/dom.js';
-import {installSample} from '../ui/browser.js';
+import {browse,installSample} from '../ui/browser.js';
 import {displayed,showPane} from '../ui/dock.js';
 import {mixView,renderMixer} from '../ui/mixer.js';
 import {exportPanel} from '../ui/export.js';
 import {travelHistory} from '../ui/history.js';
 import {settings} from '../ui/instrument.js';
 import {pickPattern} from '../ui/patterns.js';
-import {trackDialog} from '../ui/playlist.js';
+import {arrangement,playlistVisible,songSeek,trackDialog} from '../ui/playlist.js';
+import {createAutomation} from '../ui/automation.js';
+import {addChannel} from '../ui/rack.js';
 
 export async function smallPointChecks({test,assert,until,nap,loadDocument}){
  const close=()=>{if($('dialog').open)$('dialog').close();},button=(text,box=$('dialog'))=>[...box.querySelectorAll('button')].find(b=>b.textContent.startsWith(text)||b.title===text);
@@ -75,6 +77,21 @@ export async function smallPointChecks({test,assert,until,nap,loadDocument}){
     for(const p of Object.values(params).filter(p=>!p.options)){const k=knobs.find(k=>k.getAttribute('aria-label')===p.label);if(!k||!p.help||!k.title.includes(' • '+p.help+' • '))bad.push(type+' '+p.label+': '+k?.title);}
    }
    assert(!bad.length,bad.join(' | '));
+  });
+  await test('Clankbox 2.0 · a copied channel says that it has no automation, and only when the first one has some',async()=>{
+   const clone=async()=>{$('toast').hidden=true;addChannel('kick',Project.channels[0]);await calm(5);return inSight($('toast'))?$('toast').textContent:'';};
+   await song();assert(!await clone(),'without automation: '+$('toast').textContent);
+   await song();createAutomation(channelTarget(Project.channels[0],'volume'));await calm(5);assert(/^The copy has no automation\. Right-click/.test(await clone()),'it says '+$('toast').textContent);
+   const copy=Project.channels.at(-1);assert(Project.playlist.clips.filter(c=>c.type==='automation').length===1&&targetInfo(channelTarget(copy,'volume'),Project),'the knob it speaks of cannot be automated');
+  });
+  await test('Clankbox 2.0 · the menu of a sound puts it into the Timeline, at the playhead, on a track with room, in sight, as one step',async()=>{
+   const put=async()=>{const before=steps();showPane('rack');$('library').querySelector('[title="Sample actions"]').click();button('Put in the Timeline',$('menu')).click();await until(()=>steps()===before+1,'the clip');await calm(10);return Project.playlist.clips.at(-1);};
+   await song();browse('sounds');await calm(20);songSeek(48);const one=await put();assert(one.type==='audio'&&one.start===48&&one.track===1,'the first: '+JSON.stringify(one));assert(playlistVisible&&arrangement.visible&&inSight($('toast'))&&/at bar 4 on Track 2/.test($('toast').textContent),$('toast').textContent);
+   // The place is taken now, and so is every place before the end of what lies there.
+   songSeek(48);const two=await put();assert(two.start===48&&two.track===2,'the second: '+JSON.stringify(two));songSeek(16);const three=await put();assert(three.track===1,'over a pattern: '+JSON.stringify(three));
+   Project.playlist.tracks[1].mute=Project.playlist.tracks[2].mute=true;songSeek(48);const four=await put();assert(four.track===3,'a silent track: '+four.track);Project.playlist.tracks[1].mute=Project.playlist.tracks[2].mute=false;
+   travelHistory(false);await calm(10);assert(!Project.playlist.clips.some(c=>c.id===four.id),'Undo');
+   songSeek(900);const far=await put(),x=(far.start*arrangement.px-$('plHorz').scrollLeft);assert(far.start===96&&x>-1&&x<$('plHorz').clientWidth,'out of sight at '+x+', begins at '+far.start);
   });
   await test('Clankbox 1.8 · Export warns when all stems together need a lot of memory, and not for a short song',async()=>{
    const said=()=>[...$('content').querySelectorAll('p')].find(p=>p.textContent.startsWith('Stems are')),many=p=>{while(p.channels.length<16){const c=makeChannel('kick');c.color=channelColors.lime;p.channels.push(c);for(const q of p.patterns){q.tracks[c.id]=Array.from({length:q.length},()=>newStep());q.tracks[c.id][0].on=true;q.notes[c.id]=[];}}};

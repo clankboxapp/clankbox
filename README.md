@@ -6,11 +6,11 @@ No account. Works offline. Nothing locked.
 
 ![A pink vending machine playing a house beat, with one can for each instrument](images/machine.gif)
 
-**[Open the studio](https://clankbox.app/studio/)** · **[Download Clankbox 1.8.1](https://github.com/clankboxapp/clankbox/releases/latest/download/Clankbox.html)** · [What's new](https://github.com/clankboxapp/clankbox/releases/latest)
+**[Open the studio](https://clankbox.app/studio/)** · **[Download Clankbox 2.0](https://github.com/clankboxapp/clankbox/releases/latest/download/Clankbox.html)** · [What's new](https://github.com/clankboxapp/clankbox/releases/latest)
 
 The whole studio is that one file. Double-click it, and it works without the internet.
 
-<sub>SHA-256 of `Clankbox.html` 1.8.1: `26d419c0b93281b8858f98ad30239c603713b70e699da8b08a8e6c630b49bf2b`</sub>
+<sub>SHA-256 of `Clankbox.html` 2.0: `6f496e4b8b37a90f73aad5621bb53cca8019668fbae9daa21f6062195754535a`</sub>
 
 ![The studio, with the Beat Grid above the Piano Roll](images/studio.png)
 
@@ -25,6 +25,9 @@ The whole studio is that one file. Double-click it, and it works without the int
 - **Mixer** with 16 inserts, 4 sends and 6 effect slots on each.
 - **Wave Synth** moves through wave tables. Drag an LFO onto a knob, and the knob moves by itself.
 - **Acid Bass** plays one line that slides and squelches, and rolls a new one in the key of your song.
+- **Plucked Strings** plays guitar, harp, thumb piano and muted bass without a single recording. Pull the string in the picture and let go.
+- **Grain Cloud** turns any sound, also your own voice, into a cloud you can play.
+- **Plugins by other people.** Open free ones in the WebCLAP format from a file (`.wclap.tar.gz`). A song names its plugins and never brings one along.
 - **More instruments:** FM Duo, Advanced Synth, a sampler, 32 drum pads, 13 built-in drum sounds and two drum kits.
 - **Effects:** EQ, compressor, multiband compressor, limiter, reverb, delay, chorus, distortion and more.
 - **Vocoder.** Record a sentence, and a synth says it on the chords of your song.
@@ -52,7 +55,7 @@ The whole studio is that one file. Double-click it, and it works without the int
 - It's new, and it has bugs. [Tell me about them](../../issues/new/choose).
 - The app works without the internet. Short song links need it, both to make and to open one, and so does sending a song from your phone to your computer.
 - Use Chrome, Edge or Firefox. It works on a phone too, with three simple pages.
-- It can't load VST plugins.
+- It opens free plugins in the WebCLAP format. It can't load VST plugins.
 - Songs are kept in your browser, and clearing your browser data deletes them. Safari can delete songs that are saved in the browser if you don't open Clankbox for a week. Use **Save to file** to keep them.
 - If a song uses sounds you imported or recorded, choose **Song with sounds** when you save it to a file. That file includes them.
 
@@ -64,7 +67,7 @@ The whole studio is that one file. Double-click it, and it works without the int
 | One Android phone, a Samsung | Tried by hand, but not the new **Tune** |
 | A real iPhone | Tried by hand, for a few minutes, without **Voice** |
 | WebKit, the engine inside Safari | Automatic tests of the phone pages only, without sound. **Voice** and **Tune** were not tested there |
-| A Mac | Not tried yet |
+| A real Mac, in Safari | One person made beats with it for 20 to 30 minutes, before 2.0 |
 | A real MIDI keyboard | Not tried yet, only a simulated one |
 
 Something doesn't work on yours? [Tell me](../../issues/new/choose).

@@ -1,7 +1,7 @@
 import bowlbyLicence from '../brand/Bowlby-One-OFL.txt';
 import figtreeLicence from '../brand/Figtree-OFL.txt';
 import {build} from '../core/format.js';
-import {$,btn,el} from './dom.js';
+import {$,btn,el,keyNames} from './dom.js';
 import {openGuide} from './guide.js';
 import {modal} from './controls.js';
 import {showReport} from './problems.js';
@@ -69,23 +69,24 @@ function say(text,tag='p',css='infoLine'){
  const line=el(tag,css);line.append(...text.split(/\{([^}]+)\}/).map((part,i)=>i%2?el('b','',part):part));return line;
 }
 const screens=[
- '{Browser} holds all sounds, also your own.',
- '{Beat Grid} makes a pattern, one row for each sound.',
- '{Piano Roll} is for melodies and chords. {Song} shows the whole song. {Arp} plays chords note by note.',
+ '{Browser} holds all sounds, also yours.',
+ '{Beat Grid} makes a pattern, one row per sound.',
+ '{Piano Roll} is for melodies, {Song} shows the whole song, {Arp} plays chords note by note.',
  '{Timeline} joins patterns into a song. {Voice} records you while it plays. {Chop} slices a loop, {Stretch} fits it.',
- '{Mixer} sets levels and adds effects. {Stutter} repeats sound in time, {Multiband compressor} makes songs louder, {Vocoder} makes a synth speak.',
- 'In {Wave Synth}, drag a source onto a knob. {Acid Bass}: {New pattern} rolls a line.'
+ '{Mixer} sets levels and adds effects: {Stutter} repeats sound, {Multiband compressor} makes songs louder, {Vocoder} makes a synth speak.',
+ '{Open instrument} and {Open effect} play plugins from a file. Lists can’t be automated, Safari is untested.',
+ 'In {Wave Synth}, drag a source onto a knob. {Acid Bass} rolls lines, {Plucked Strings} strum, {Grain Cloud} plays any sound.'
 ];
 const saving=[
  'Every half minute Clankbox keeps a copy for a crash. Only {Save in browser} saves your song.',
- 'Saved songs stay in this browser. Deleting its site data deletes them too. For songs you care about, click {Save to file}. The chain beside it makes a link and stores the song locked on clankbox.app.',
- 'With sounds you recorded or imported, choose {Song with sounds}. Then it plays elsewhere too.'
+ 'Saved songs stay in this browser. Deleting its site data deletes them. For songs you care about, click {Save to file}. The chain beside it makes a link and stores the song locked on clankbox.app.',
+ 'With sounds of your own, choose {Song with sounds}, so it plays elsewhere.'
 ];
 const silent=[
  'Is something playing? Press Space. {Pattern} plays only the pattern you see, {Song} plays the {Timeline}.',
- 'Is it turned down? Check {Master} at the top, your computer’s volume and whether the browser tab is muted.',
- 'Is a channel muted? A lit {M} silences its row, a lit {S} all others.',
- 'Do the bars in the {Master} panel move? Then check your computer’s sound output.'
+ 'Turned down? Check {Master} at the top, your computer’s volume and the browser tab.',
+ 'Channel muted? {M} silences its row, {S} all others.',
+ 'Do the bars in the {Master} panel move? Then check your computer’s output.'
 ];
 function list(lines,tag='ul'){
  const box=el(tag,'helpList');for(const line of lines)box.append(say(line,'li',''));return box;
@@ -104,7 +105,7 @@ function installHelp(){
    el('h3','','What each screen is for'),list(screens),
    el('h3','','Save and export'),list(saving),
    el('h3','','No sound?'),list(silent),
-   fold('Keyboard shortcuts',...shortcuts.map(([name,key])=>{const row=el('div','line');row.append(el('span','grow',name),el('kbd','',key));return row;})),
+   fold('Keyboard shortcuts',...shortcuts.map(([name,key])=>{const row=el('div','line');row.append(el('span','grow',name),el('kbd','',keyNames(key)));return row;})),
    fold('Sounds and licences',
     say('The built-in sounds are our own and free to use (CC0). Music you make with them is yours. If you add a sound you did not make, keep its author and licence with it. Royalty-free does not mean that you may pass the sound itself on.'),
     say('The text is set in Figtree and the titles in Bowlby One, both under the SIL Open Font License 1.1. The letters x and s in the titles and the logo are our own, under the MIT licence of Clankbox.'),

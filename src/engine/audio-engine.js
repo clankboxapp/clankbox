@@ -107,7 +107,7 @@ class AudioEngine{
    // Let stop ramps finish before disconnecting a deleted channel.
    const retiring=this.retiring.get(id);
    if(retiring)closeBus(retiring);
-   this.retiring.set(id,b);this.buses.delete(id);this.instruments.delete(id);
+   this.retiring.set(id,b);this.buses.delete(id);this.instruments.get(id)?.leave?.();this.instruments.delete(id);
   }
   this.releaseUnusedBuses();
   const solo=Project.channels.some(c=>c.solo&&instrumentFor(c));
@@ -564,6 +564,7 @@ let engine;
 function disposeGraph(old){
  old.analyser.disconnect();old.preview.disconnect();old.click.disconnect();
  for(const b of [...old.buses.values(),...old.retiring.values()])closeBus(b);
+ for(const instrument of old.instruments.values())instrument.leave?.();
  old.buses.clear();old.retiring.clear();
  old.mixer.dispose();
 }

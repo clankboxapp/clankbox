@@ -7,7 +7,7 @@ import {existsSync,mkdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {strict as assert} from 'node:assert';
 import {validateDocument} from '../src/core/validation.js';
-import {toDocument,createProject} from '../src/core/project.js';
+import {toDocument,createProject,makeChannel,makePattern,pianoNote} from '../src/core/project.js';
 import {makeLink} from '../src/core/song-link.js';
 import {smallSong} from '../src/checks/midi-files.js';
 
@@ -57,6 +57,13 @@ const room=()=>{
 const foot=(h,word)=>h.p.tap('#dialogFoot button:text-is("'+word+'")'),title=(h,want)=>h.p.waitForFunction(t=>document.getElementById('dialog').open&&document.getElementById('dialogTitle').textContent===t,want,{timeout:8000}),sings=(h,least=2)=>h.p.waitForFunction(least=>{const [,m,s]=/● (\d+):(\d+)/.exec(document.getElementById('ideaActs').textContent)??[];return s!==undefined&&m*60+ +s>=least;},least,{timeout:15000}),sung=h=>h.p.waitForFunction(()=>document.querySelector('#ideaSheet h2')&&/Voice/.test(document.querySelector('#ideaSheet h2').textContent),null,{timeout:15000});
 
 const tests={
+ async 'Clankbox plugins · a song with a plugin from a file says on a phone that it needs the computer, and the rest plays'(open){
+  const p=createProject(true),c=makeChannel('openInstrument'),kick=makeChannel('kick'),plugin={sha:'a'.repeat(64),file:'some.wclap.tar.gz',size:9,id:'some.synth',name:'Some Synth',author:'Somebody',licence:'MIT',late:0,whole:true,sound:''};
+  Object.assign(c,{id:1,plugin,knobs:[[3,.5]],state:'AAAA'});kick.id=2;const q=makePattern('One',[c,kick],16);p.channels=[c,kick];p.patterns=[q];p.pattern=q.id;p.playlist.clips=[];q.notes[1]=[pianoNote(60,0,4,.8)];const doc=toDocument(p,'From the computer',[]);
+  const h=await open();await h.start();await h.p.setInputFiles('#loadProjectFile',{name:'s.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(doc))});
+  await title(h,'Needs your computer');const said=await h.p.textContent('#content');assert(said.includes('Some Synth')&&said.includes('Nothing in the song is lost'),said);await h.shot('needs the computer');await foot(h,'Continue');await h.wait(300);await h.tap(...lane(0,3));
+  const now=(await h.newest()).project.channels.find(x=>x.id===1);assert.deepEqual([now.plugin,now.knobs,now.state],[plugin,[[3,.5]],'AAAA'],'the phone lost something of the plugin');assert.deepEqual(h.errors,[]);
+ },
  async 'Clankbox 1.6 · a voice on a phone: headphones, ten clicks, a longer song, then sing, move it, keep it, and one more take'(open){
   const h=await open(site,room),{p}=h,inside=async why=>assert(await p.evaluate(()=>[...document.querySelectorAll('#dialog[open],#ideaSheet:not([hidden]),#ideaActs button,#ideaTop button')].every(n=>{const r=n.getBoundingClientRect();return r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1;})),why+' leaves the screen');
   await h.start();await h.tap('#ideaTab-song');await h.wait(300);await inside('Song');await h.shot('voice 1 song');await h.tap('#ideaVoice');await title(h,'Headphones?');await inside('the question');await h.shot('voice 2 headphones');await foot(h,'With a cable');

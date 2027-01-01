@@ -4,6 +4,7 @@ import {clamp,range,stepDraw,warp,warpEnd} from '../core/math.js';
 import {drumKey} from '../core/midi-song.js';
 import {midiBytes,midiNote,songTime,trackName} from '../core/midi-write.js';
 import {loadCrusher,writePCM} from './worklets.js';
+import {lookAll} from '../storage/open-plugins.js';
 import {setPlace} from './place.js';
 import {Project,byId,selectedPattern,stripById} from '../core/project.js';
 import {AudioEngine,disposeGraph,engine} from './audio-engine.js';
@@ -101,7 +102,7 @@ async function renderAudio(scope,tail=0,progress=()=>{},job=null){
   const ctx=offline.ctx=new frame.contentWindow.OfflineAudioContext(2,lead+length,rate);
   offline.noise=engine.noise;
   if(engine.workletsReady){
-   await loadCrusher(offline);checkExport(job);
+   await lookAll(Project);await loadCrusher(offline);checkExport(job);
    if(!offline.workletsReady)throw new Error('Offline audio processing is unavailable. Try reopening Clankbox on localhost.');
   }
   offline.frames=timeline(scope);offline.only=job?.only??null;if(offline.only)offline.needed=tracksOf(offline.only);offline.connectGraph();

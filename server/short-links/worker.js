@@ -23,7 +23,7 @@ async function bodyOf(request){
   all.set(value,size);size+=value.length;
  }
 }
-async function keep(request,env){
+async function keep(request,env,ctx){
  if(env.STORING==='off')return say(503,'off');
  // Cloudflare counts for a minute at most and tells us only yes or no.
  if(env.LIMIT&&!(await env.LIMIT.limit({key:request.headers.get('CF-Connecting-IP')??'?'})).success)return say(429,'too many');
@@ -34,9 +34,53 @@ async function keep(request,env){
   const id=newId();
   // Not get(): Cloudflare remembers for a minute that an ID was unknown, and the new link would not open for that long.
   if((await env.SONGS.list({prefix:id,limit:1})).keys.length)continue;
-  await env.SONGS.put(id,packet);return new Response(JSON.stringify({id}),{status:201,headers:{...open,'Content-Type':'application/json'}});
+  await env.SONGS.put(id,packet);if(mayCount(request)){const counted=count(env,'link');ctx?.waitUntil(counted);}return new Response(JSON.stringify({id}),{status:201,headers:{...open,'Content-Type':'application/json'}});
  }
  return say(503,'no free ID');
+}
+// The counter: /api/n. One number an hour for each word, and nothing about who. No address, cookie, browser or song is stored.
+// Only for COUNTING "on" and with the part COUNTS. The app sends "open", "beat" and "wav", links are counted right here.
+// Our pages send see-<page>-<from> when somebody looks at one, go-<page>-<from> for the way into the studio, and
+// play-<page> and wav-<page> for the small instruments on them. public/count.js sends them. Nothing else is taken.
+const FROM_APP=['open','beat','wav'],HOME='https://clankbox.app';
+export const PAGES=['home','drum','beat','midi','stems','guide','steal','privacy'],PLACES=['search','youtube','tiktok','instagram','reddit','kvr','hackernews','github','ai','x','inside','direct','other','us'];
+const FROM_PAGES=new RegExp('^(?:(?:see|go)-(?:'+PAGES.join('|')+')-(?:'+PLACES.join('|')+')|(?:play|wav)-(?:drum|beat))$');
+// Only from our own website: not the downloaded file, not the test address, not other pages. And nobody who asks not to be tracked.
+const mayCount=request=>request.headers.get('Origin')===HOME&&request.headers.get('Sec-GPC')!=='1'&&request.headers.get('DNT')!=='1';
+async function count(env,word){
+ // A counter must never stop anything else from working.
+ if(env.COUNTING!=='on'||!env.COUNTS)return;
+ try{await env.COUNTS.get(env.COUNTS.idFromName('all')).fetch('https://counts/add?word='+word,{method:'POST'});}catch{}
+}
+const sha256=async text=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function counts(request,env,url){
+ const word=/^\/api\/n\/([a-z-]+)$/.exec(url.pathname)?.[1];
+ if(env.COUNTING!=='on'||!env.COUNTS)return say(503,'off');
+ if(request.method==='POST'){
+  if(!(FROM_APP.includes(word)||FROM_PAGES.test(word??''))||!mayCount(request))return say(404,'unknown');
+  if(env.LIMIT&&!(await env.LIMIT.limit({key:'n '+(request.headers.get('CF-Connecting-IP')??'?')})).success)return say(429,'too many');
+  await count(env,word);return new Response(null,{status:204,headers:safe});
+ }
+ // The numbers, for us: only at an address that nobody can guess. COUNTS_LOCK is its SHA-256, which does not give it away.
+ if(request.method==='GET'&&word?.length>=24&&env.COUNTS_LOCK&&await sha256(word)===env.COUNTS_LOCK)return await env.COUNTS.get(env.COUNTS.idFromName('all')).fetch('https://counts/all');
+ return say(404,'unknown');
+}
+export class Counter{
+ constructor(ctx){this.sql=ctx.storage.sql;this.sql.exec('CREATE TABLE IF NOT EXISTS n(day TEXT,word TEXT,many INTEGER,PRIMARY KEY(day,word))');this.sql.exec('CREATE TABLE IF NOT EXISTS h(hour TEXT,word TEXT,many INTEGER,PRIMARY KEY(hour,word))');}
+ async fetch(request){
+  const url=new URL(request.url);
+  if(url.pathname==='/add'){
+   const now=new Date(),zone={timeZone:'America/New_York'},day=now.toLocaleDateString('en-CA',zone),hour=day+' '+now.toLocaleTimeString('en-GB',{...zone,hour:'2-digit'}).slice(0,2);
+   this.sql.exec('INSERT INTO n VALUES(?,?,1) ON CONFLICT(day,word) DO UPDATE SET many=many+1',day,url.searchParams.get('word'));
+   this.sql.exec('INSERT INTO h VALUES(?,?,1) ON CONFLICT(hour,word) DO UPDATE SET many=many+1',hour,url.searchParams.get('word'));
+   return new Response(null,{status:204});
+  }
+  const total={},days={},hours={};
+  for(const {day,word,many} of this.sql.exec('SELECT day,word,many FROM n ORDER BY day').toArray()){total[word]=(total[word]??0)+many;(days[day]??={})[word]=many;}
+  // The hours start with the first upload that knows them. The days before that stay as they are.
+  for(const {hour,word,many} of this.sql.exec('SELECT hour,word,many FROM h ORDER BY hour').toArray())(hours[hour]??={})[word]=many;
+  return new Response(JSON.stringify({total,days,hours},null,1),{headers:{...safe,'Content-Type':'application/json'}});
+ }
 }
 // From the phone to the computer: /api/m. The computer keeps a line open and gets a code, the phone sends one locked song to
 // that code, and it goes straight on. Nothing of the song is stored. Only for MEETING "on" and with the part MEETINGS.
@@ -108,17 +152,18 @@ export class Meeting{
   await this.ctx.storage.deleteAlarm();await this.ctx.storage.deleteAll();
  }
 }
-async function answer(request,env){
+async function answer(request,env,ctx){
  const url=new URL(request.url),{pathname}=url,method=request.method,id=ID.exec(pathname)?.[1];
  if(pathname==='/api/s'||pathname.startsWith('/api/s/')){
   const allowed=pathname==='/api/s'?'POST':'GET, HEAD';
   if(method==='OPTIONS')return new Response(null,{status:204,headers:{...open,'Access-Control-Allow-Methods':allowed,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'86400'}});
   if(!allowed.split(', ').includes(method))return say(405,'not here',{Allow:allowed});
-  if(pathname==='/api/s')return await keep(request,env);
+  if(pathname==='/api/s')return await keep(request,env,ctx);
   const packet=id&&await env.SONGS.get(id,'arrayBuffer');
   if(!packet)return say(404,'unknown');
   return new Response(method==='HEAD'?null:packet,{headers:{...open,'Content-Type':'application/octet-stream'}});
  }
+ if(pathname.startsWith('/api/n/'))return await counts(request,env,url);
  if(pathname==='/api/m'||pathname.startsWith('/api/m/'))return await meet(request,env,url);
  // The studio itself, at the address of the link. Sending the browser elsewhere could lose the part behind the #.
  if(/^\/s\/[^/]+\/?$/.test(pathname)&&(method==='GET'||method==='HEAD')){
@@ -129,8 +174,8 @@ async function answer(request,env){
  return env.ASSETS.fetch(request);
 }
 export default {
- async fetch(request,env){
+ async fetch(request,env,ctx){
   // Also when the free amount of a day is used up. The app then makes a long link.
-  try{return await answer(request,env);}catch{return say(503,'not now');}
+  try{return await answer(request,env,ctx);}catch{return say(503,'not now');}
  }
 };

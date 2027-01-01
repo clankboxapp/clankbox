@@ -6,7 +6,7 @@ import {clamp} from '../core/math.js';
 import {FILTER_TYPES,HARMONICS,LOCKS,OPS,PASTES,attenuateGibbs,filterMagnitude,lockedBy,operatorTable,
  pasteHarmonics,randomPhases,smoothHarmonics,toSines} from '../core/hexa.js';
 import {engine} from '../engine/audio-engine.js';
-import {$,el,btn,options,canvas2d,pointIn,tabColor,tint,toggle} from './dom.js';
+import {$,el,btn,options,canvas2d,pointIn,tabColor,tint,toggle,keyNames} from './dom.js';
 import {actionButton,drag,fieldControl,formatTimeParam,modal,popup,tip} from './controls.js';
 import {instrumentPresetTools} from './presets.js';
 import {openWindow,windowFoot} from './oscillators.js';
@@ -135,7 +135,7 @@ function hexaEditor(c,colorFocus=false){
  }
  function harmonicsEditor(n){
   const key='op'+n+'Harm',color=opColors[n-1],section=row(page,'Harmonics','hexaHarm').box,canvas=el('canvas','harmView'),bar=el('div','harmTools');
-  canvas.title='Drag to draw harmonic levels (top) and phases (bottom). Right-drag draws a line. Alt+click clears, Ctrl+click locks.';
+  canvas.title=keyNames('Drag to draw harmonic levels (top) and phases (bottom). Right-drag draws a line. Alt+click clears, Ctrl+click locks.');
   section.lastChild.remove();section.append(bar,canvas);
   const locks=view.locks[n]??=new Array(HARMONICS).fill(false);
   const rangeSel=el('select'),lockSel=el('select');

@@ -7,6 +7,7 @@ import {effectFor,instrumentFor} from '../core/registry.js';
 
 let report=()=>{},changed=()=>{};
 export function connectStatus(host){({report,changed}=host);}
+export const statusChanged=()=>changed();
 const stopped='stopped working';
 // Where an effect sits, or the number of a channel. Never its name.
 function placeOf(part){

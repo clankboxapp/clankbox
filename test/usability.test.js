@@ -30,5 +30,5 @@ test('typed units, signed pan, kHz shorthand, dB conversion, clamping and invali
 });
 test('preset counts and unchanged Advanced Synth identity',()=>{
  assert.equal(plugins.get('synth').label,'Advanced Synth');
- for(const d of plugins.values())if(d.id!=='layer')assert.ok(d.presets.length>=(d.kind==='instrument'?8:3),d.id);
+ for(const d of plugins.values())if(d.id!=='layer'&&!d.opensFile)assert.ok(d.presets.length>=(d.kind==='instrument'?8:3),d.id);
 });

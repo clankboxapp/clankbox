@@ -6,6 +6,7 @@ import {STORAGE_GONE,buildBank,credited,library,sizeLabel} from '../storage/libr
 import {$,btn,el,toast} from './dom.js';
 import {download,friendly,importing,renderLibrary,safe,setDatabaseReady,writeFile} from './browser.js';
 import {saveFailed} from '../core/journal.js';
+import {pluginFiles,readList} from '../storage/open-plugins.js';
 import {showReport} from './problems.js';
 import {reviewItems} from '../core/sounds.js';
 import {readPresets} from './presets.js';
@@ -176,9 +177,11 @@ function creditNotice(dialog,flagged,cancel,proceed){
  dialog.replaceChildren(el('h3','','Review sample licences'),el('p','infoLine',
   'Credit CC-BY authors and check permissions for unknown licences before sharing. Continue with this download?'),list,buttons);cancel.focus();
 }
+const LEFT_OUT='Plugins that you opened from a file are not in it, so keep their files.';
 const shareBank=safe(async()=>{
  await libraryReady;
  if(importing)throw new Error('Wait for the import to complete before backing up.');
+ await readList();
  return reviewBefore([...library.index.values()],safe(()=>backupLibrary()));
 });
 async function backupLibrary(picker=window.showSaveFilePicker?.bind(window)){
@@ -188,9 +191,9 @@ async function backupLibrary(picker=window.showSaveFilePicker?.bind(window)){
  if(written===false)return;
  if(!written){
   storageState.backupRequested=started;updateStorageNotice();
-  toast('Download requested. Check that the .clankerbank file arrived.');return;
+  toast('Download requested. Check that the .clankerbank file arrived.'+(pluginFiles().length?' '+LEFT_OUT:''));return;
  }
- await recordBackup(started);toast('Saved '+written);
+ await recordBackup(started);toast('Saved '+written+(pluginFiles().length?'. '+LEFT_OUT:''));
 }
 async function recordBackup(date){
  if(library.db&&!storageState.blocked)await library.write(['settings'],s=>s('settings').put(date,'lastBackup'));
@@ -199,11 +202,11 @@ async function recordBackup(date){
 function storagePanel(box){
  const info=el('p','infoLine'),actions=el('div','menuActions');
  const refresh=async()=>{
-  await storageInfo();
+  await Promise.all([storageInfo(),readList()]);
   const {usage,quota,persistent,blocked}=storageState,safe=persistent==='granted';
   info.textContent=(blocked?'This song is open in another tab, and only that tab can save in the browser. ':'')+'Your songs and sounds are kept in this browser, on this computer. '+
    (savingRisk(navigator.userAgent)?'':safe?'The browser keeps them until you delete them or its site data.':'If the disk gets full, the browser may delete them. Save the songs you care about to a file.')+
-   (usage===null||!quota?'':' They use '+sizeLabel(usage)+' of the '+sizeLabel(quota)+' the browser allows.');
+   (usage===null||!quota?'':' They use '+sizeLabel(usage)+' of the '+sizeLabel(quota)+' the browser allows.')+(pluginFiles().length?' A library backup holds your sounds. '+LEFT_OUT:'');
   protect.hidden=safe;
  };
  const protect=btn('Protect my songs','Ask the browser not to delete your songs and sounds when the disk gets full',async()=>{

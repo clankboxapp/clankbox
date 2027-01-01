@@ -1,5 +1,5 @@
 // How often the studio is opened, and how many beats and WAVs are made. On https://clankbox.app the app tells the website
-// one of the words `open`, `beat` and `wav`, and the website adds one to the number of that day. This file is all of it.
+// one of the words `open`, `phone`, `beat` and `wav`, and the website adds one to the number of that day. This file is all of it.
 // Nothing goes along: no song, no name, no version, no number of a person. A downloaded file and any other address say
 // nothing, and neither does a browser that asks not to be tracked. Set COUNTING to false and nothing is sent or remembered.
 import {Project} from '../core/project.js';
@@ -15,7 +15,8 @@ function tell(word){
  if(!counts())return;
  try{fetch(HOME+'/api/n/'+word,{method:'POST',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'}).catch(()=>{});}catch{}
 }
-export const countOpen=()=>tell('open'),countWav=()=>tell('wav');
+// The page for phones says `phone` as well.
+export const countOpen=phone=>{tell('open');if(phone)tell('phone');},countWav=()=>tell('wav');
 
 // The names of the edits in which somebody places notes: clicked, drawn, played or recorded. A demo, an opened song, a MIDI
 // file, Surprise me, New pattern, a copy and Paste have other names. test/counter.test.js looks each of these up in the code.

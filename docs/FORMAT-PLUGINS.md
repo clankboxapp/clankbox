@@ -15,6 +15,8 @@ or a macro may move. `log` settings move evenly in ratio, as [FORMAT.md](FORMAT.
 | `hexa` | 1 | Hexa Synth | on the channel | for its length |
 | `wave` | 1 | Wave Synth | on the channel | for its length |
 | `acid` | 1 | Acid Bass | on the channel | for its length |
+| `pluck` | 1 | Plucked Strings | on the channel | for its length |
+| `grain` | 1 | Grain Cloud | on the channel | for its length |
 | `drumPads` | 1 | Drum pads | in `kit` | to its own end, or its length on pads with `envelope` |
 | `kick` | 1 | Kick | on the channel | to its own end |
 | `snare` | 1 | Snare | on the channel | to its own end |
@@ -34,6 +36,7 @@ or a macro may move. `log` settings move evenly in ratio, as [FORMAT.md](FORMAT.
 | `layer` | 1 | Layer / Empty | none | every channel in `targets` |
 | `heldSine` | 1 | Held sine | on the channel | for its length |
 | `chime` | 1 | Sine chime | on the channel | to its own end |
+| `openInstrument` | 1 | Open instrument | on the channel | for its length |
 
 ### Triple Osc · `tripleOsc`
 
@@ -259,6 +262,41 @@ or a macro may move. `log` settings move evenly in ratio, as [FORMAT.md](FORMAT.
 | `slide` | Length of a slide | 0 to 0.5 | s |  | `0.07` | yes |
 | `drive` | Drive | 0 to 1 | 1 = 100% |  | `0.3` | yes |
 
+### Plucked Strings · `pluck`
+
+| Setting | Name | Values | Unit | Scale | Default | Automation |
+|---|---|---|---|---|---|---|
+| `place` | Place of the finger | 0.02 to 0.5 | 1 = 100% |  | `0.16` |  |
+| `hard` | Force of the finger | 0 to 1 | 1 = 100% |  | `0.5` |  |
+| `ring` | Ring of the string | 0.08 to 14 | s | log, step 0.001 | `3.5` | yes |
+| `bright` | Brightness of the string | 0 to 1 | 1 = 100% |  | `0.5` | yes |
+| `metal` | Stiffness of the string | 0 to 1 | 1 = 100% |  | `0` |  |
+| `body` | Body of the instrument | 0 to 1 | 1 = 100% |  | `0.6` |  |
+| `size` | Size of the body | 0 to 1 | 1 = 100% |  | `0.5` |  |
+| `strum` | Time between two strings | 0 to 0.12 | s |  | `0.018` |  |
+| `way` | Way of the hand | `"Down"`, `"Up"`, `"In turns"` |  |  | `"Down"` |  |
+| `after` | After the key | `"Stop"`, `"Ring on"` |  |  | `"Stop"` |  |
+
+### Grain Cloud · `grain`
+
+| Setting | Name | Values | Unit | Scale | Default | Automation |
+|---|---|---|---|---|---|---|
+| `spot` | Place in the sound | 0 to 1 | 1 = 100% |  | `0.35` | yes |
+| `travel` | Speed of the cloud | -2 to 2 | factor |  | `0.15` | yes |
+| `scatter` | Scatter of the grains | 0 to 1 | 1 = 100% |  | `0.15` | yes |
+| `size` | Size of a grain | 0.008 to 0.6 | s | log, step 0.001 | `0.13` | yes |
+| `density` | Density of the cloud | 1 to 200 | a second | log, step 0.1 | `38` | yes |
+| `tune` | Pitch of the grains | -24 to 24 | semitones |  | `0` | yes |
+| `sparkle` | Grains an octave higher | 0 to 1 | 1 = 100% |  | `0` |  |
+| `back` | Grains that play backwards | 0 to 1 | 1 = 100% |  | `0` |  |
+| `width` | Width of the cloud | 0 to 1 | 1 = 100% |  | `0.7` |  |
+| `tone` | Brightness of the cloud | 150 to 18000 | Hz | log, step 1 | `18000` | yes |
+| `rise` | Attack of the cloud | 0.003 to 6 | s | log, step 0.001 | `0.12` |  |
+| `fade` | Release of the cloud | 0.02 to 10 | s | log, step 0.001 | `0.9` |  |
+| `root` | Key of the sound | 0 to 127, whole | key number |  | `64` |  |
+| `edge` | Shape of a grain | `"Soft"`, `"Hard"`, `"Plucked"` |  |  | `"Soft"` |  |
+| `freeze` | Freeze | `"Off"`, `"On"` |  |  | `"Off"` |  |
+
 ### Sampler · `sampler`
 
 | Setting | Name | Values | Unit | Scale | Default | Automation |
@@ -332,6 +370,16 @@ or a macro may move. `log` settings move evenly in ratio, as [FORMAT.md](FORMAT.
 | Setting | Name | Values | Unit | Scale | Default | Automation |
 |---|---|---|---|---|---|---|
 | `ring` | Ring | 0.04 to 3 | s | log, step 0.001 | `0.8` |  |
+
+### Open instrument · `openInstrument`
+
+| Setting | Name | Values | Unit | Scale | Default | Automation |
+|---|---|---|---|---|---|---|
+| `plugin` | Plugin | `null`, or which plugin it is |  |  | `null` |  |
+| `knobs` | Knobs | pairs of knob ID and value |  |  | `[]` |  |
+| `state` | State | the plugin’s own data, base64, up to 1 MB |  |  | `""` |  |
+| `moves` | Automated knobs | up to 8 automated knobs |  |  | `[]` |  |
+| `move1`, `move2`, `move3`, `move4`, `move5`, `move6`, `move7`, `move8` | Automated knob 1 | 0 to 1 |  |  | `0` | yes |
 
 ### Built-in drums
 
@@ -431,6 +479,7 @@ The keys count up from 48, so pad A1 has `key` 48 and B16 has 79. A layer:
 | `limiter2` | 1 | Limiter | 1 |
 | `hall` | 2. Version 1 opens and becomes 2 | Reverb | 0.28 |
 | `shape` | 1 | Soft clipper / shaper | 1 |
+| `openEffect` | 1 | Open effect | 1 |
 
 ### High-pass · `highpass`
 
@@ -714,3 +763,13 @@ The keys count up from 48, so pad A1 has `key` 48 and B16 has 79. A layer:
 | `tone` | Tone | 200 to 20000 | Hz | log, step 1 | `16000` | yes |
 | `output` | Output | -36 to 6 | dB |  | `-6` | yes |
 | `oversample` | 2× oversampling | `"Off"`, `"On"` |  |  | `"On"` |  |
+
+### Open effect · `openEffect`
+
+| Setting | Name | Values | Unit | Scale | Default | Automation |
+|---|---|---|---|---|---|---|
+| `plugin` | Plugin | `null`, or which plugin it is |  |  | `null` |  |
+| `knobs` | Knobs | pairs of knob ID and value |  |  | `[]` |  |
+| `state` | State | the plugin’s own data, base64, up to 1 MB |  |  | `""` |  |
+| `moves` | Automated knobs | up to 8 automated knobs |  |  | `[]` |  |
+| `move1`, `move2`, `move3`, `move4`, `move5`, `move6`, `move7`, `move8` | Automated knob 1 | 0 to 1 |  |  | `0` | yes |

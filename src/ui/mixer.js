@@ -37,6 +37,7 @@ function setOutput(id,to){
  if(!canRoute(id,to)){toast('That route would create a feedback loop.');return false;}
  mixerEdit('Route '+stripLabel(id),()=>stripById(id).output=to);return true;
 }
+const stopsPeaks=type=>effectTypes[type]?.limits===true;
 function putEffect(id,index,type){
  const data=stripById(id);
  if(!data||index<0||index>=limits.SLOTS||!Object.hasOwn(effectTypes,type))return;
@@ -49,9 +50,12 @@ function putEffect(id,index,type){
  const label=(data.slots[index]?'Replace with ':'Add ')+effectTypes[type].label;
  mixView.id=id;mixView.slot=index;
  const fx=makeFx(type,amount);
+ // A new effect behind the last limiter of the Master could push the song over its ceiling again. So it goes in front of it.
+ const last=data.slots.findLastIndex(Boolean),keeper=effectTypes[data.slots[last]?.type]?.label,guard=id===0&&last>=0&&last<index&&stopsPeaks(data.slots[last].type)&&!stopsPeaks(type);
  // Reached through a channel's FX button: say who else the effect changes.
  mixView.shared=mixView.via&&byId(mixView.via)?.route===id?{channel:mixView.via,fx:fx.id}:null;mixView.ask=null;
- mixerEdit(label,()=>data.slots[index]=fx);
+ mixerEdit(label,()=>{if(guard){data.slots[last+1]=data.slots[last];data.slots[mixView.slot=last]=fx;}else data.slots[index]=fx;});
+ if(guard)toast(effectTypes[type].label+' is now in front of '+keeper+', so '+keeper+' still stops the peaks. Drag it to change the order.');
 }
 function removeEffect(id,index){
  const data=stripById(id),fx=data.slots[index];

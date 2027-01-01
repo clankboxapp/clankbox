@@ -4,13 +4,14 @@ import {debugScore,testMode} from '../environment.js';
 import {Project,createProject,opensIn,performanceSettings,relinkSounds,reserveId,sampleRefs,soundSlots,startupChannel,
  stateMark as markOf,toDocument} from '../core/project.js';
 import {missingPlugins,plugins} from '../core/registry.js';
+import {lookAll,pluginsIn,whyNot} from '../storage/open-plugins.js';
 import {credited,itemId,library,projectSamples,sizeLabel} from '../storage/library.js';
 import {acquireStorage,libraryReady,noteLibraryChange,reviewBefore,savingBlocked,storageFailure,storagePanel,storageState,
  UNSAVEABLE,updateStorageNotice} from './storage.js';
 import {AudioEngine,disposeGraph,engine,setEngine} from '../engine/audio-engine.js';
 import {alignSplits,timeline} from '../core/clips.js';
 import {paintTransport,setOpenedLevel,startAudio} from './transport.js';
-import {$,btn,el,toast} from './dom.js';
+import {$,btn,el,toast,keyNames} from './dom.js';
 import {musicalSnapshot,recordEdit} from '../core/history.js';
 import {historyButtons,historyQueue,setLastMusic,travelHistory,waitingForSamples} from './history.js';
 import {mixView,renderMixer} from './mixer.js';
@@ -200,7 +201,7 @@ function saveNow(){
  if(!unnamed()||$('dialog').open||savingProject||projectBusy||rendering)return saveProject();
  applyTyping();
  const box=modal('Save in browser'),{input,value}=nameField(box);
- const save=btn('Save','Save to this browser · Ctrl+S',safe(async()=>{
+ const save=btn('Save',keyNames('Save to this browser · Ctrl+S'),safe(async()=>{
   save.disabled=true;
   try{await saveProject(value());$('dialog').close();}finally{save.disabled=false;}
  }),'primary','save');
@@ -220,8 +221,8 @@ function checkDirty(){
  dirty=typed||mark!==savedState;requested=dirty&&!typed&&mark===requestedState;stored=mark===storedState;
  $('saveNow').classList.toggle('unsaved',dirty&&!requested);
  $('saveNow').classList.toggle('requested',requested);
- $('saveNow').title=requested?'Download requested · Check that the file arrived, or save in this browser (Ctrl+S)':
-  dirty?'Unsaved changes · Save project (Ctrl+S)':'Save project (Ctrl+S)';
+ $('saveNow').title=requested?keyNames('Download requested · Check that the file arrived, or save in this browser (Ctrl+S)'):
+  dirty?keyNames('Unsaved changes · Save project (Ctrl+S)'):keyNames('Save project (Ctrl+S)');
  return dirty;
 }
 // A download the user just asked for is not a save. Asking again would nag, but
@@ -494,12 +495,15 @@ async function loadDocument(documentData,key=null,recovery=null,opened=false){
   }
   syncDirty();
   const unavailable=missingPlugins(Project);
+  // Plugins that somebody opened from a file elsewhere, and whose file is not here.
+  const opened=pluginsIn(Project);if(opened.length)await lookAll(Project);
+  const lacking=[...new Map(opened.filter(p=>whyNot(p)?.startsWith('needs')).map(p=>[p.sha+p.id,p])).values()],away=lacking.length&&onPhone();
   const faults=engine.workletsReady?null:playbackIssues();
   const missingLanes=Project.playlist.clips.filter(c=>c.type==='automation'&&!targetInfo(c.target,Project));
   const missingMaps=Project.channels.flatMap(c=>c.macros.flatMap(m=>m.mappings.filter(link=>!targetInfo(link.target,Project))
    .map(link=>c.name+' · '+m.name+' → '+targetLabel(link.target))));
-  if(strange.length||dropped.length||repaired.length||absent.size||unavailable.length||missingLanes.length||missingMaps.length||loose.length||faults){
-   const box=modal(dropped.length?'Project migration':repaired.length?'Project repaired':missingLanes.length||missingMaps.length?'Missing project targets':unavailable.length?(absent.size?'Missing plugins and samples':'Missing plugins'):absent.size?'Missing samples':faults?'Playback status':strange.length?'Unknown parts':'Split clips');
+  if(strange.length||dropped.length||repaired.length||absent.size||unavailable.length||lacking.length||missingLanes.length||missingMaps.length||loose.length||faults){
+   const box=modal(dropped.length?'Project migration':repaired.length?'Project repaired':missingLanes.length||missingMaps.length?'Missing project targets':away?'Needs your computer':unavailable.length||lacking.length?(absent.size?'Missing plugins and samples':'Missing plugins'):absent.size?'Missing samples':faults?'Playback status':strange.length?'Unknown parts':'Split clips');
    if(strange.length)box.append(el('p','warning','This build does not know these parts of the song and does not play them · '+strange.join(', ')),
     el('p','infoLine','They stay in the song and are saved again. A newer Clankbox may use them.'));
    if(dropped.length){
@@ -518,6 +522,10 @@ async function loadDocument(documentData,key=null,recovery=null,opened=false){
     if(unavailable.some(p=>p.version>(plugins.get(p.id)?.version??Infinity)))box.append(el('p','warning',newerPlugin()));
     box.append(el('p','infoLine','Unavailable instruments are silent. Unavailable effects pass dry audio. Saving keeps their settings.'));
    }
+   if(away)box.append(el('p','warning','This song uses plugins that play only on a computer · '+lacking.map(p=>p.name).join(', ')),
+    el('p','infoLine','Those parts are silent here, and everything else plays. Nothing in the song is lost.'));
+   else if(lacking.length)box.append(el('p','warning','These plugins come from a file that is not on this computer · '+lacking.map(p=>p.name+' ('+p.file+')').join(', ')),
+    el('p','infoLine','Open the file in the window of its channel or effect. Until then these instruments are silent, and these effects let the sound pass. Nothing in the song is lost.'));
    if(absent.size)box.append(el('p','infoLine','These sounds are muted. Other tracks will play. Restore the matching .clankerbank backup and reopen the project, or replace the missing sounds. The project keeps its references until you do.'));
    if(absent.size)soundRows(box);
    if(faults)box.append(faults,el('p','infoLine','This page could not load its sound processors. Open Clankbox on localhost or in an up-to-date browser.'));
@@ -631,7 +639,7 @@ async function showProjects(openOnly=false){
   const name=field(box,'Project name',el('input'));
   name.type='text';name.value=sessionName;name.maxLength=limits.PROJECT_NAME;
   const value=()=>name.value.trim()||sessionName;
-  const save=btn('Save','Save to this browser · Ctrl+S',safe(async()=>{await saveProject(value());$('dialog').close();}),'primary','save');
+  const save=btn('Save',keyNames('Save to this browser · Ctrl+S'),safe(async()=>{await saveProject(value());$('dialog').close();}),'primary','save');
   save.dataset.save='';
   actions.append(save,
    btn('Save as new','Save a separate copy',safe(async()=>{await saveProject(value(),true);$('dialog').close();})),
@@ -657,7 +665,7 @@ async function listProjects(box,list,openOnly){
  const note=keepNote(savingRisk(navigator.userAgent),linksWork());if(note)list.append(el('p','infoLine',note));
  const newest=(a,b)=>(b[1]?.updated||0)-(a[1]?.updated||0),recent=sessions.find(([key])=>key==='last')?.[1];
  if(!list.isConnected)return;
- if(!songs.length)list.append(el('p','infoLine',onPhone()?'Nothing saved here yet.':'No saved projects yet. Press Ctrl+S to save this session.'));
+ if(!songs.length)list.append(el('p','infoLine',onPhone()?'Nothing saved here yet.':keyNames('No saved projects yet. Press Ctrl+S to save this session.')));
  for(const [key,r] of songs.sort(newest)){
   const remove=openOnly&&!onPhone()?[]:[btn('Delete','Delete this saved copy',()=>confirmAction(onPhone()?'Delete this song':'Delete saved project',onPhone()?'“'+called(r)+'” is gone from this phone afterwards.':'Remove “'+called(r)+'” from this browser? Your samples are kept.',safe(async()=>{
     await library.write(['projects'],s=>s('projects').delete(key));

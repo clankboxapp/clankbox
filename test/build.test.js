@@ -39,7 +39,7 @@ test('a check that is not last in the bundle stops the build',()=>{
 test('Phase 26.1 · T11 the build refuses a setting named like a field of the channel, and names it',()=>{
  for(const def of plugins.values())if(def.kind==='instrument'&&!def.valueKey){
   checkSettings(def.id,def);
-  const own=Object.keys(makeChannel(def.id)).filter(key=>!(key in def.params)&&key!=='glide');
+  const own=Object.keys(makeChannel(def.id)).filter(key=>!(key in def.params)&&key!=='glide'&&!def.capabilities.refs.includes(key));
   assert.deepEqual(own.filter(key=>!channelFields.includes(key)),[],def.id+' has a field that the list does not name');
  }
  withCopy((put,node)=>{

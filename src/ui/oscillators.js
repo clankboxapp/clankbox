@@ -237,9 +237,9 @@ function openWindow(c,title,kind='oscEditor',size=c.type){
  },{once:true});
  return box;
 }
-function windowFoot(c,other){
+function windowFoot(c,other,follows='Changes apply to new notes.'){
  const dialog=$('dialog');
- $('dialogFoot').append(el('span','grow patchInfo','A to K play notes. Z and X change octave. Changes apply to new notes.'),
+ $('dialogFoot').append(el('span','grow patchInfo','A to K play notes. Z and X change octave. '+follows),
   ...(other?[other]:[]),btn('Piano Roll','Draw notes for this instrument',()=>{dialog.close();openRoll(c);},'','piano'));
  actionButton('Done',()=>{});
  $('closeDialog').focus();

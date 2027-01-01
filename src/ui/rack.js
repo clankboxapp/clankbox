@@ -1,14 +1,14 @@
 import {canvasFont,colors,sizes} from '../theme.js';
 import * as limits from '../core/limits.js';
 import {clamp,pad,range} from '../core/math.js';
-import {Project,soundSlots,makeChannel,newId,newStep,patternById,selectedPattern} from '../core/project.js';
+import {Project,byId,soundSlots,makeChannel,newId,newStep,patternById,selectedPattern} from '../core/project.js';
 import {library} from '../storage/library.js';
 import {engine} from '../engine/audio-engine.js';
 import {nameWith} from '../core/free-name.js';
 import {commitEdit} from './history.js';
 import {pluginPicker} from './plugin-picker.js';
 import {capabilities,instrumentFor} from '../core/registry.js';
-import {showPicker} from './browser.js';
+import {loadSounds,showPicker} from './browser.js';
 import {releaseInputs} from './live.js';
 import {$,btn,canvas2d,el,options,paths,pct,semis,toast,toggle,tint} from './dom.js';
 import {drawRoll,openRoll,patternHere,seekRoll,syncEditors} from './piano-roll.js';
@@ -53,9 +53,15 @@ function addChannel(type,source=null){
    if(target.kind==='channel'&&target.id===source.id){target.id=c.id;return true;}
    skipped++;return false;
   });
-  if(skipped)toast('Kept '+skipped+' shared macro destination(s) on the original channel only.');
+  // Its clips in the Timeline move the original, and a copy of such a clip would do so too.
+  const moved=Project.playlist.clips.some(({target})=>target?.kind==='channel'&&target.id===source.id);
+  const said=[...(skipped?['Kept '+skipped+' shared macro destination(s) on the original channel only.']:[]),...(moved?['The copy has no automation. Right-click one of its knobs to make some.']:[])];
+  if(said.length)toast(said.join(' '),null,moved?6000:3100);
  }
  insertChannel(c,source);
+ // An instrument that plays a sound fetches it first. Until then it is silent.
+ const wanted=capabilities(c).refs.map(key=>c[key]).filter(id=>library.item(id)&&!library.cache.has(id));
+ if(wanted.length)loadSounds(wanted).then(()=>{if(byId(c.id)!==c)return;renderRack();if($('dialog').editor?.channel===c)$('dialog').editor.refresh();});
  if(!source&&instrumentRegistry[type].openOnAdd)settings(c);
 }
 function insertChannel(c,source=null){return insertChannels([c],source,source?'Clone channel':'Add channel');}
@@ -351,7 +357,7 @@ function renderRack(patternId){
   route.onchange=()=>routeChannel(c,Number(route.value));left.append(route);
   const channel=el('div','channel');
   const def=instrumentFor(c);
-  const lost=def?.id==='sampler'?!library.cache.has(c.sampleId):def?.id==='drumPads'&&soundSlots(c).some(slot=>!library.cache.has(slot.sampleId));
+  const lost=def&&(def.capabilities.refs.some(key=>!library.cache.has(c[key]))||def.id==='drumPads'&&soundSlots(c).some(slot=>!library.cache.has(slot.sampleId)));
   if(!def||lost){channel.classList.add('lost');channel.title=def?'Missing sample · Double-click to replace':unavailableName(c);}
   channel.append(btn('','Play '+c.name+(index<8?' ('+(index+1)+')':''),()=>audition(c),'audition',def&&Object.hasOwn(paths,c.type)?c.type:'synth'),
     btn(c.name,'Select '+c.name+' • Double-click for settings • Right-click for menu',e=>{

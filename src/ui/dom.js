@@ -118,9 +118,18 @@ function pointIn(node,e){
  return {x:(e.clientX-r.left)*scale,y:(e.clientY-r.top)*scale};
 }
 
+// On a Mac the Cmd key does what Ctrl does elsewhere, and Ctrl with a click is its right click.
+const onMac=()=>/^Mac/.test(navigator.platform),copies=e=>e.ctrlKey||e.metaKey;
+// So a Ctrl-click there copies like Cmd and never erases, whichever button the browser calls it.
+const erases=e=>e.button===2&&!(onMac()&&e.ctrlKey);
+const keyNames=text=>onMac()?text.replace(/Ctrl \/ Cmd|Ctrl/g,'Cmd'):text;
 function installDom(){
+ if(onMac()){
+  for(const n of document.querySelectorAll('[title*=Ctrl]'))n.title=keyNames(n.title);
+  for(const id of ['plHint','rollTip'])$(id).textContent=keyNames($(id).textContent);
+ }
  document.getElementById('bankFile').accept+=','+LEGACY_BANK_EXTENSION;
  document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 }
 
-export {$,btn,canvas2d,el,gainText,icon,installDom,options,paths,pct,placeToast,pointIn,semis,tabColor,tint,tintAgain,toast,toggle};
+export {$,btn,canvas2d,copies,el,erases,gainText,icon,installDom,keyNames,onMac,options,paths,pct,placeToast,pointIn,semis,tabColor,tint,tintAgain,toast,toggle};

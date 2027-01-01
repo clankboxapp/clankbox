@@ -43,7 +43,7 @@ export function targetInfo(t,p){
   }else if(key==='pan'||key==='volume'){
    spec=key==='pan'?pan:gain(limits.CHANNEL_GAIN);value=owner[key];
   }else if(def.automated?.includes(key)){
-   spec=def.params[key];value=(def.valueKey?owner[def.valueKey]:owner)[key];voice=true;
+   spec=def.params[key];value=(def.valueKey?owner[def.valueKey]:owner)[key];voice=!def.steady;
   }
   label=owner.name;
  }else if(kind==='strip'){
@@ -63,9 +63,11 @@ export function targetInfo(t,p){
   value=key==='mix'?owner.mix:owner.values[key];label=strip.name+' · '+def.label;
  }
  if(!spec||!Number.isFinite(value))return null;
+ // A place for a knob that somebody else named, or that nobody has filled yet.
+ const named=spec.named?.(owner.values??owner);if(spec.named&&!named)return null;
  // `idle` says why this control does nothing now. Its automation stays valid.
  const idle=owner.values&&spec.idle?.(owner.values)||'';
- return {owner,strip,spec,value,voice,macro,idle,label:label+' · '+(spec.full??spec.label),
+ return {owner,strip,spec,value,voice,macro,idle,label:label+' · '+(named??spec.full??spec.label),
   axis:parameterAxis(spec.min,spec.max,spec.step,spec.scale)};
 }
 

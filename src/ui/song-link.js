@@ -4,7 +4,7 @@ import {isSongLink,linksWork,makeLink,readLink} from '../core/song-link.js';
 import {validateDocument} from '../core/validation.js';
 import {starter} from '../core/starter.js';
 import {act} from '../core/journal.js';
-import {$,btn,el,toast} from './dom.js';
+import {$,btn,el,toast,keyNames} from './dom.js';
 import {modal} from './controls.js';
 import {safe} from './browser.js';
 import {startAudio} from './transport.js';
@@ -107,7 +107,7 @@ async function showCopyLink(){
    // Some browsers and pages do not allow it. Then the marked text can be copied by hand.
    let field=box.querySelector('textarea');
    if(!field){field=el('textarea','linkText');field.readOnly=true;field.setAttribute('aria-label','Link to this song');box.append(field);}
-   field.value=l.address;field.focus();field.select();toast(onPhone()?'Hold a finger on the marked link to copy it.':'Press Ctrl + C to copy the marked link.');return;
+   field.value=l.address;field.focus();field.select();toast(onPhone()?'Hold a finger on the marked link to copy it.':keyNames('Press Ctrl + C to copy the marked link.'));return;
   }
   act('Link copied');turnSent();
   // On a phone a long message would stand over the parts. It stays in this window instead.

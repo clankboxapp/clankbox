@@ -4,7 +4,7 @@ import {act} from '../core/journal.js';
 import {commitEdit} from './history.js';
 import {controlHelp} from './control-help.js';
 import {parseEntry} from '../core/value-entry.js';
-import {$,btn,el,pct,gainText,placeToast,toast} from './dom.js';
+import {$,btn,el,pct,gainText,placeToast,toast,keyNames,copies} from './dom.js';
 import {createAutomation} from './automation.js';
 import {closePanel} from './export.js';
 import {installTyping,saveKey,songDraft} from './typing.js';
@@ -78,7 +78,7 @@ function scrollParameter(e){
  e.preventDefault();e.stopPropagation();
  const delta=wheelDelta(e);
  if(!delta)return;
- const modifier=e.shiftKey?.2:e.ctrlKey||e.altKey?5:1;
+ const modifier=e.shiftKey?.2:copies(e)||e.altKey?5:1;
  if(wheelBurst?.identity!==identity){
   flushWheel();wheelBurst={identity,action:spec.action||'Adjust '+label,remainder:0};
  }
@@ -153,7 +153,7 @@ function editable(out,{label,range,text,enter,render,done=()=>{},song=true}){
 // A level as a share of full level. Typed text may also be dB below full level.
 const levelText=value=>Number((value*100).toFixed(1))+'%';
 // `full` is the whole name where the label on the panel is short.
-function parameter({label,full=label,help,min=0,max=1,step=.01,reset,get,set,format=pct,kind='knob',scale='linear',action='Adjust '+label,target}){
+function parameter({label,full=label,help,min=0,max=1,step=.01,reset,get,set,format=pct,kind='knob',scale='linear',action='Adjust '+label,target,prepare}){
  const axis=parameterAxis(min,max,step,scale);
  const whole=scale==='log'&&Number.isInteger(step),gain=format===gainText,timed=format===formatTimeParam,level=format===levelText;
  if(whole){
@@ -212,7 +212,7 @@ function parameter({label,full=label,help,min=0,max=1,step=.01,reset,get,set,for
     dialog.append($('menu'));
     dialog.addEventListener('close',()=>{document.body.append($('menu'));$('menu').hidden=true;},{once:true});
    }
-   popup(e,[...(target?[['Create automation clip',()=>createAutomation(target)]]:[]),['Type value',typeValue]]);
+   popup(e,[...(target||prepare?[['Create automation clip',()=>{const t=prepare?prepare():target;if(t)createAutomation(t);}]]:[]),['Type value',typeValue]]);
   };
  }
  // A knob with its middle at zero, such as Pan, fills its ring from there to both sides.
@@ -226,7 +226,7 @@ function parameter({label,full=label,help,min=0,max=1,step=.01,reset,get,set,for
   control.style.setProperty('--rot',(n*270-135)+'deg');
   control.setAttribute('aria-valuenow',whole?Math.round(val):val);
   control.setAttribute('aria-valuetext',format(val));
-  control.title=full+' • '+format(val)+' • '+(help||controlHelp(label))+' • Drag or scroll · Shift fine · Ctrl/Alt coarse scroll · Double-click resets · '+(control.readout?'Click the number to type':'Press Enter to type')+(target?' · Right-click to automate':'');
+  control.title=full+' • '+format(val)+' • '+(help||controlHelp(label))+keyNames(' • Drag or scroll · Shift fine · Ctrl/Alt coarse scroll · Double-click resets · ')+(control.readout?'Click the number to type':'Press Enter to type')+(target?' · Right-click to automate':'');
   if(control.readout&&!control.readout.querySelector('input'))control.readout.textContent=format(val);
  }
  function update(val){
@@ -264,7 +264,7 @@ function parameter({label,full=label,help,min=0,max=1,step=.01,reset,get,set,for
   const delta={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];
   if(delta||['Home','End'].includes(e.key)){
    e.preventDefault();e.stopPropagation();
-   const move=scale==='log'?axis.value(clamp(axis.unit(get())+delta*.016*(e.shiftKey?.2:e.ctrlKey||e.altKey?5:1),0,1)):
+   const move=scale==='log'?axis.value(clamp(axis.unit(get())+delta*.016*(e.shiftKey?.2:copies(e)||e.altKey?5:1),0,1)):
     get()+delta*step*(e.shiftKey?10:1);
    const next=whole&&Math.round(move)===Math.round(get())?Math.round(get())+delta:move;
    update(delta?next:e.key==='Home'?min:max);

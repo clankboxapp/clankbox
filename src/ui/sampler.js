@@ -7,7 +7,7 @@ import {commitEdit} from './history.js';
 import {byId,performanceSettings,sampleRateFor,setBoundary} from '../core/project.js';
 import {loadMapping,safe,showPicker,stopPreview} from './browser.js';
 import {inputOff,inputOn,releaseInputs} from './live.js';
-import {$,btn,canvas2d,el,options,pct,pointIn,semis,tabColor,toast,toggle} from './dom.js';
+import {$,btn,canvas2d,el,options,pct,pointIn,semis,tabColor,toast,toggle,keyNames,copies} from './dom.js';
 import {startAudio} from './transport.js';
 import {renderRack,routeChannel,routes} from './rack.js';
 import {actionButton,drag,editable,fieldControl,flushWheel,formatTimeParam,modal,wheelDelta} from './controls.js';
@@ -90,7 +90,7 @@ function sampleEditor(c,colorFocus){
   btn('Replace','Load a different source and reset the region',()=>{dialog.addEventListener('close',()=>showPicker(c),{once:true});dialog.close();},'','folder'));
  const waveBox=el('div','waveBox'),canvas=el('canvas'),motion=el('canvas');
  canvas.id='waveEditor';motion.id='waveMotion';
- canvas.title='Drag orange trim or green loop markers · Ctrl+wheel zooms · Scroll to pan when zoomed';
+ canvas.title=keyNames('Drag orange trim or green loop markers · Ctrl+wheel zooms · Scroll to pan when zoomed');
  waveBox.append(canvas,motion);
  const fields=el('div','trimFields'),modes=el('div','samplerModes');
  const banks=el('div','sampleBanks'),keys=el('div'),kbInfo=el('div','flex keyboardInfo');
@@ -108,10 +108,10 @@ function sampleEditor(c,colorFocus){
  canvas.addEventListener('wheel',e=>{
   const w=canvas.clientWidth;
   if(w<=20)return;
-  if(!e.ctrlKey&&waveZoom===1)return;
+  if(!copies(e)&&waveZoom===1)return;
   e.preventDefault();
   const fraction=clamp((pointIn(canvas,e).x-10)/(w-20),0,1);
-  if(e.ctrlKey){
+  if(copies(e)){
    const anchor=waveStart+fraction*d/waveZoom;
    waveZoom=clamp(waveZoom*1.25**wheelDelta(e),1,limits.WAVE_ZOOM);
    waveStart=anchor-fraction*d/waveZoom;

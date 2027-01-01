@@ -140,6 +140,7 @@ the hit is silent.
 | `hint` | A line under the controls. Longer texts go into `docs/GUIDE.md` | none |
 | `automated` | Parameters that can be automated | all of an effect's numbers, none of an instrument's |
 | `capabilities`, `defaults`, `oneShot` | Instruments: `pitched`, `sustains`, and the color (one of `channelColors` in `src/theme.js`), volume and route of a new channel | see `core/registry.js` |
+| `capabilities.refs`, `withSound(item)`, `soundMenu` | Instruments that play a sound of the library: the fields that hold its ID, with a built-in one in `defaults`. The song then brings it along. `withSound` gives the settings for a sound that somebody opens from its menu, `soundMenu` is the line there, see `src/plugins/grain/` | none |
 | `version`, `migrate(values,from)` | Raise when saved songs need other values | 1 |
 | `presetVersion`, `migratePreset(values,from)` | The same for presets a user saved | 1 |
 

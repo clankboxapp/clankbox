@@ -93,11 +93,11 @@ export async function carry(job){
    v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);[...'data'].forEach((c,i)=>v.setUint8(36+i,c.charCodeAt()));v.setUint32(40,n*2,true);
    for(let i=0;i<n;i++)v.setInt16(44+i*2,12000*Math.sin(2*Math.PI*freq*i/rate)*(1-i/n),true);return v.buffer;};
   const ctx=new AudioContext(),out=ctx.createMediaStreamDestination(),osc=ctx.createOscillator(),chunks=[],rec=new MediaRecorder(out.stream);osc.connect(out);osc.start();
-  rec.ondataavailable=e=>chunks.push(e.data);const done=new Promise(ok=>{rec.onstop=ok;});
-  // On a busy machine the sound clock begins late, and a recording by time alone is an empty file. So it goes on until there is something in it.
-  rec.start(100);await until(()=>chunks.reduce((n,c)=>n+c.size,0)>3000,'the recording has no sound');rec.stop();await done;await ctx.close();
+  rec.ondataavailable=e=>chunks.push(e.data);const done=new Promise(ok=>{rec.onstop=ok;});rec.start(100);
+  // A busy computer may bring the sound late. A recording without any is only a header of 110 bytes, and Clankbox rightly refuses it.
+  await nap(600);await until(()=>chunks.reduce((n,c)=>n+c.size,0)>2000,'sound in the recording');rec.stop();await done;await ctx.close();
   const list=[new File(chunks,'Recording.'+(rec.mimeType.includes('ogg')?'ogg':'webm'),{type:rec.mimeType}),...[220,262,330,392].map(f=>new File([tone(f)],'Tone '+f+'.wav',{type:'audio/wav'}))];
-  put('audioFiles',...list);await until(()=>{if($('dialog').open)throw Error('The import says: '+$('content').textContent);return /^5 imported/.test($('toast').textContent);},'import');
+  put('audioFiles',...list);const report=await until(()=>/^5 imported/.test($('toast').textContent)?'5':$('libraryReport')?.textContent,'import');if(report!=='5')throw Error('import · '+report);
   const hash=async f=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join('');
   let doc=job.song;for(const [i,f] of list.entries())doc=doc.replaceAll('@hash'+i+'@',await hash(f)).replaceAll('"@size'+i+'@"',f.size);
   put('loadProjectFile',new File([doc],'x.json'));
