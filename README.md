@@ -71,7 +71,7 @@ The whole studio is that one file. Double-click it, and it works without the int
 | WebKit, the engine inside Safari | Automatic tests of the phone pages only, without sound. **Voice** and **Tune** were not tested there |
 | A real Mac, in Safari | One person made beats with it for 20 to 30 minutes, before 2.0 |
 | A real MIDI keyboard | Not tried yet, only a simulated one |
-| Linux | Not tried yet |
+| Linux | It works on Arch, by the way. |
 
 Something doesn't work on yours? [Tell me](../../issues/new/choose).
 
